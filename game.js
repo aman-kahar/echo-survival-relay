@@ -63,11 +63,11 @@ $("hudMapBtn").onclick=()=>setHudPanel("map");
 $("hudPowersBtn").onclick=()=>setHudPanel("powers");
 $("hudDetailsBtn").onclick=()=>setHudPanel("details");
 $("hudHelpBtn").onclick=()=>setHudPanel("help");
-let arcFiring=false,arcHeld=false,arcRepeat=0,runCheckpoint=null,checkpointMark=0,damageDirT=0,damageAngle=0;
+let arcFiring=false,arcHeld=false,arcRepeat=0,arcPointerId=null,runCheckpoint=null,checkpointMark=0,damageDirT=0,damageAngle=0;
 let renderScale=1,frameAverage=1/60,fxBudget=1;
 let moveVelocity={x:0,z:0},keyLookVelocity=0,keyPitchVelocity=0,lookInputT=0,steerYaw=Math.atan2(-12,22),steerRate=0;
-let controlStyle=(window.matchMedia?.("(pointer: coarse)")?.matches||navigator.maxTouchPoints>0)?"buttons":"mouse",virtualKeys=new Map(),buttonLookWasActive=false,touchMove={x:0,z:0},touchMovePointer=null,touchLookPointer=null,touchLookPoint={x:0,y:0};
-try{let savedControls=localStorage.getItem("echo-controls");if(savedControls==="mouse"||savedControls==="buttons")controlStyle=savedControls}catch{}
+const touchDevice=window.matchMedia?.("(pointer: coarse)")?.matches??(navigator.maxTouchPoints>0);
+let controlStyle=touchDevice?"buttons":"mouse",virtualKeys=new Map(),buttonLookWasActive=false,touchMove={x:0,z:0},touchMovePointer=null,touchLookPointer=null,touchLookPoint={x:0,y:0},touchOrigin={x:0,y:0};
 let camYaw=Math.atan2(-12,22),lookYaw=camYaw,moveBasis=camYaw,inputSig="",camMotion={v:0,dir:1},playerFace=-Math.PI/2,playerTurn={v:0,dir:1},boom=1,cameraDt=0,stride=0,walkBlend=0,travel=0,footprints=[],footT=0,tryingMove=false,cue="",cueT=0,milestones=[],milestoneT=0,collected=0,reinforceT=12,orbiting=false,orbitX=0,orbitY=0,lookPitch=.4,camPitch=.4,mouseLocked=false,hadLock=false,manualView=false,pressure=1,cycleT=11,relocations=[],relocateCount=0,shiftPlanned=false;
 let mode="menu",runType="endless",stage=1,score=0,best=0,stageTime=24,total=0,hp=100,combo=1,comboTime=0;
 let player={x:0,z:8},enemies=[],hazards=[],particles=[],keys={},cool={},jumpT=0,jumpDuration=.9,airBase=0,doubleUsed=false,dashT=0,dashDir={x:0,z:-1},facing={x:0,z:-1},inv=0,slowT=0,charge=0,mods={},spawnT=0,eventT=0,flowT=0,flow=[],last=0,visualT=0,muted=false,audio=null,overlayKind="menu";
@@ -186,7 +186,7 @@ function beginStage(){
  hazards=[];enemies=[];flowT=0;
  banner("ARENA WAVE "+stage);sfx("stage")
 }
-function startRun(){relayClear();mirrorRun=null;realityClearEvent();reality=null;resetFlowPlay();arcFiring=false;runCheckpoint=null;checkpointMark=0;arcHeld=false;arcRepeat=0;endlessDirector=newDirector();resetHudPanel();peakCombo=1;nextRoute=null;expRunSaved=false;expState=null;phaseT=0;cloneT=0;evolution=false;steerYaw=Math.atan2(-12,22);steerRate=0;moveVelocity={x:0,z:0};keyLookVelocity=0;keyPitchVelocity=0;lookInputT=0;resetAdvanced();initAudio();runRecord=best;recordCelebrated=false;blocks.splice(0,blocks.length,...initialBlocks.map(b=>b.slice()));navDirty=true;pressure=1;endlessGate=25;cycleT=runType==="endless"?Infinity:11;relocations=[];relocateCount=0;shiftPlanned=false;camYaw=Math.atan2(-12,22);lookYaw=camYaw;moveBasis=camYaw;inputSig="";camMotion={v:0,dir:1};playerFace=lookYaw-Math.PI/2;steerYaw=playerFace;playerTurn={v:0,dir:1};boom=1;stride=0;walkBlend=0;travel=0;footprints=[];footT=0;tryingMove=false;cue="";cueT=0;milestones=[];milestoneT=0;collected=0;reinforceT=12;facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};orbiting=false;manualView=controlStyle==="buttons";buttonLookWasActive=false;virtualKeys.clear();clearTouchControls();lookPitch=.4;camPitch=.4;stage=runType==="staged"?campaignStart:1;score=0;total=0;defeated=0;dashHits.clear();attackFx=[];floaters=[];hp=100;combo=1;comboTime=0;charge=0;inv=1;slowT=0;jumpT=0;jumpDuration=.9;airBase=0;doubleUsed=false;dashT=0;player={x:0,z:8};enemies=[];hazards=[];particles=[];keys={};cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0};mods={speed:0,armor:0,dash:0,pulse:0,field:0,score:0,power:0};mods[classes[meta.playerClass][2]]++;if(meta.playerClass===1)hp+=20;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;beginStage();if(runType==="mirror")mirrorStart();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);milestoneT=Infinity;hud();if(runType==="staged")showBriefing(expState.main)}
+function startRun(){relayClear();mirrorRun=null;realityClearEvent();reality=null;resetFlowPlay();arcFiring=false;runCheckpoint=null;checkpointMark=0;arcHeld=false;arcRepeat=0;arcPointerId=null;endlessDirector=newDirector();resetHudPanel();peakCombo=1;nextRoute=null;expRunSaved=false;expState=null;phaseT=0;cloneT=0;evolution=false;steerYaw=Math.atan2(-12,22);steerRate=0;moveVelocity={x:0,z:0};keyLookVelocity=0;keyPitchVelocity=0;lookInputT=0;resetAdvanced();initAudio();runRecord=best;recordCelebrated=false;blocks.splice(0,blocks.length,...initialBlocks.map(b=>b.slice()));navDirty=true;pressure=1;endlessGate=25;cycleT=runType==="endless"?Infinity:11;relocations=[];relocateCount=0;shiftPlanned=false;camYaw=Math.atan2(-12,22);lookYaw=camYaw;moveBasis=camYaw;inputSig="";camMotion={v:0,dir:1};playerFace=lookYaw-Math.PI/2;steerYaw=playerFace;playerTurn={v:0,dir:1};boom=1;stride=0;walkBlend=0;travel=0;footprints=[];footT=0;tryingMove=false;cue="";cueT=0;milestones=[];milestoneT=0;collected=0;reinforceT=12;facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};orbiting=false;manualView=controlStyle==="buttons";buttonLookWasActive=false;virtualKeys.clear();clearTouchControls();lookPitch=.4;camPitch=.4;stage=runType==="staged"?campaignStart:1;score=0;total=0;defeated=0;dashHits.clear();attackFx=[];floaters=[];hp=100;combo=1;comboTime=0;charge=0;inv=1;slowT=0;jumpT=0;jumpDuration=.9;airBase=0;doubleUsed=false;dashT=0;player={x:0,z:8};enemies=[];hazards=[];particles=[];keys={};cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0};mods={speed:0,armor:0,dash:0,pulse:0,field:0,score:0,power:0};mods[classes[meta.playerClass][2]]++;if(meta.playerClass===1)hp+=20;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;beginStage();if(runType==="mirror")mirrorStart();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);milestoneT=Infinity;hud();if(runType==="staged")showBriefing(expState.main)}
 function updateStartButton(){if(mode==="menu"||mode==="end")$("primary").textContent=runType==="staged"?"Start Staged Run →":"Start Endless Run →"}
 function panel(kind,title,desc,button){document.body.classList.remove("compactPlay");resetHudPanel();$("expHud").hidden=true;$("pause").hidden=true;overlayKind=kind;$("overlay").hidden=false;$("hud").hidden=true;$("title").innerHTML=title;$("desc").textContent=desc;$("primary").textContent=button;$("primary").hidden=false;$("modes").hidden=kind!=="menu"&&kind!=="end";$("controlSelect").hidden=!["menu","end","paused"].includes(kind);$("upgrade").hidden=true;$("upgrade").replaceChildren();$("record").textContent="PERSONAL BEST · "+String(best).padStart(6,"0");if(kind==="menu"||kind==="end")updateStartButton()}
 function endRun(win){if(demoRun){location.reload();return}if(relayMode){location.reload();return}relayClear();if(practiceActive){exitPractice();return}
@@ -381,7 +381,7 @@ function novaBurst(){
 }
 const tutorialPages=[
  {title:"Your mission",body:"<p>Choose <b>Endless</b> for an evolving run with rising pressure, or <b>Staged</b> for 100 missions across ten worlds. Read the objective card before each task and follow its marker.</p><p>Defeat Echoes, break marked barriers, survive hazards, and clear the chapter boss every tenth level.</p>"},
- {title:"Movement",body:"<ul><li><b>Desktop:</b> move with WASD or arrow keys and look with the mouse. <b>Mobile:</b> drag the joystick at lower left to move and drag the right side of the screen to look. Touch controls also work with a keyboard.</li><li><b>Shift</b> dashes. <b>Space</b> jumps and double-jumps. <b>Z</b> slides.</li></ul>"},
+ {title:"Movement",body:"<ul><li><b>Desktop:</b> move with WASD or arrow keys and look with the mouse. <b>Mobile:</b> touch and drag anywhere on the field to move. A second finger can look around, and you can tap powers while moving.</li><li><b>Shift</b> dashes. <b>Space</b> jumps and double-jumps. <b>Z</b> slides.</li></ul>"},
  {title:"Powers",body:"<ul><li>Hold <b>F</b> for Arc. <b>E</b> fires a stun pulse, <b>R</b> uses Nova, and <b>Q</b> slows nearby threats.</li><li><b>C</b> rewinds your movement to solve Echo Relay tasks. <b>X</b> spends full charge. Use E in the air for a landing pulse.</li></ul>"},
  {title:"Read each task",body:"<ul><li>The objective panel shows <b>DO THIS</b> and <b>PROGRESS</b>. Follow its arrow and distance. Press <b>G</b> only when the interaction prompt appears.</li><li>For Counterhunt, read the shield marker and match it: Arc with F, Pulse with E, or Nova with R. Echo Relay asks you to record the route with C.</li><li>Every Staged chapter has a signature challenge at levels 1, 4 and 7, then a boss level that tests that chapter’s rule. Threats arrive one at a time with warnings.</li></ul>"}
 ];
@@ -706,20 +706,11 @@ function drawMap(){
 }
 function refreshControls(){
  document.body.classList.toggle("buttonsMode",controlStyle==="buttons");
- $("virtualControls").hidden=controlStyle!=="buttons";
- $("mouseHint").textContent=controlStyle==="buttons"?"Touch joystick moves · drag right side to look · tap powers below":"Click arena to capture mouse · Right-drag to look";
- for(let b of document.querySelectorAll("[data-control]")){
-  let selected=b.dataset.control===controlStyle;b.classList.toggle("selected",selected);b.setAttribute("aria-pressed",String(selected))
- }
+ $("virtualControls").hidden=!touchDevice;
+ $("controlTitle").textContent=touchDevice?"TOUCH CONTROLS":"DESKTOP CONTROLS";
+ $("controlSummary").textContent=touchDevice?"Drag anywhere to move · second finger looks · tap powers anytime":"WASD / arrow keys move · mouse looks and aims";
+ $("mouseHint").textContent=touchDevice?"Touch and drag to move · second finger looks · tap powers anytime":"Click arena to capture mouse · Right-drag to look";
 }
-function selectControls(style){
- if(style!=="mouse"&&style!=="buttons")return;
- if(style!==controlStyle){releaseMouse();virtualKeys.clear();clearTouchControls()}
- controlStyle=style;manualView=style==="buttons";
- try{localStorage.setItem("echo-controls",style)}catch{}
- refreshControls()
-}
-for(let b of document.querySelectorAll("[data-control]"))b.onclick=()=>selectControls(b.dataset.control);
 function pressed(code){if(keys[code])return true;for(let v of virtualKeys.values())if(v===code)return true;return false}
 for(let b of document.querySelectorAll("[data-key]")){
  b.addEventListener("pointerdown",e=>{
@@ -732,43 +723,46 @@ for(let b of document.querySelectorAll("[data-key]")){
 }
 function clearTouchControls(){
  touchMove.x=0;touchMove.z=0;touchMovePointer=null;touchLookPointer=null;
- let thumb=$("moveThumb"),stick=$("moveStick"),look=$("lookZone");
+ let thumb=$("moveThumb"),stick=$("floatingStick");
  if(thumb){thumb.style.left="50%";thumb.style.top="50%"}
- if(stick)stick.classList.remove("active");
- if(look)look.classList.remove("active")
+ if(stick)stick.hidden=true
 }
 function updateTouchStick(e){
- let base=$("moveStick").querySelector(".stickBase").getBoundingClientRect(),radius=Math.max(1,Math.min(base.width,base.height)*.37);
- let dx=e.clientX-(base.left+base.width/2),dy=e.clientY-(base.top+base.height/2),length=Math.hypot(dx,dy);
+ let base=$("floatingStick").querySelector(".stickBase").getBoundingClientRect(),thumb=$("moveThumb").getBoundingClientRect(),radius=Math.max(1,(Math.min(base.width,base.height)-thumb.width)/2);
+ let dx=e.clientX-touchOrigin.x,dy=e.clientY-touchOrigin.y,length=Math.hypot(dx,dy);
  if(length>radius){dx=dx/length*radius;dy=dy/length*radius;length=radius}
  let magnitude=length/radius,dead=.12;
  if(magnitude<dead){touchMove.x=0;touchMove.z=0}else{let scaled=(magnitude-dead)/(1-dead);touchMove.x=dx/radius/magnitude*scaled;touchMove.z=dy/radius/magnitude*scaled}
  $("moveThumb").style.left="calc(50% + "+dx+"px)";$("moveThumb").style.top="calc(50% + "+dy+"px)";
 }
-$("moveStick").addEventListener("pointerdown",e=>{
- if(mode!=="playing"||controlStyle!=="buttons")return;
- e.preventDefault();touchMovePointer=e.pointerId;$("moveStick").classList.add("active");
- try{$("moveStick").setPointerCapture(e.pointerId)}catch{}
- updateTouchStick(e)
-});
-$("moveStick").addEventListener("pointermove",e=>{if(e.pointerId===touchMovePointer&&controlStyle==="buttons")updateTouchStick(e)});
-function releaseMoveStick(e){if(e.pointerId===touchMovePointer){touchMovePointer=null;$("moveStick").classList.remove("active");touchMove.x=0;touchMove.z=0;$("moveThumb").style.left="50%";$("moveThumb").style.top="50%"}}
-$("moveStick").addEventListener("pointerup",releaseMoveStick);$("moveStick").addEventListener("pointercancel",releaseMoveStick);$("moveStick").addEventListener("lostpointercapture",releaseMoveStick);
-$("lookZone").addEventListener("pointerdown",e=>{
- if(mode!=="playing"||controlStyle!=="buttons")return;
- e.preventDefault();touchLookPointer=e.pointerId;touchLookPoint={x:e.clientX,y:e.clientY};$("lookZone").classList.add("active");
- try{$("lookZone").setPointerCapture(e.pointerId)}catch{}
-});
-$("lookZone").addEventListener("pointermove",e=>{
- if(touchLookPointer!==e.pointerId||controlStyle!=="buttons")return;
- let dx=e.clientX-touchLookPoint.x,dy=e.clientY-touchLookPoint.y;touchLookPoint={x:e.clientX,y:e.clientY};
- lookYaw+=dx*.006;lookPitch=clamp(lookPitch+dy*.006,.08,1.12);lookInputT=.18;manualView=true
-});
-function releaseLookTouch(e){if(touchLookPointer===e.pointerId){touchLookPointer=null;$("lookZone").classList.remove("active")}}
-$("lookZone").addEventListener("pointerup",releaseLookTouch);$("lookZone").addEventListener("pointercancel",releaseLookTouch);$("lookZone").addEventListener("lostpointercapture",releaseLookTouch);
+function startTouchPointer(e){
+ if(mode!=="playing"||controlStyle!=="buttons"||(e.pointerType!=="touch"&&e.pointerType!=="pen"))return;
+ let target=e.target instanceof Element?e.target:null;
+ if(target?.closest("button,input,select,textarea,a,[role=button],dialog")||document.querySelector("dialog[open]"))return;
+ e.preventDefault();
+ if(touchMovePointer===null){
+  touchMovePointer=e.pointerId;touchOrigin={x:e.clientX,y:e.clientY};
+  let stick=$("floatingStick");stick.style.left=e.clientX+"px";stick.style.top=e.clientY+"px";stick.hidden=false;
+  updateTouchStick(e)
+ }else if(touchLookPointer===null){touchLookPointer=e.pointerId;touchLookPoint={x:e.clientX,y:e.clientY}}
+ try{canvas.setPointerCapture(e.pointerId)}catch{}
+}
+function moveTouchPointer(e){
+ if(e.pointerId===touchMovePointer&&controlStyle==="buttons")updateTouchStick(e);
+ else if(e.pointerId===touchLookPointer&&controlStyle==="buttons"){
+  let dx=e.clientX-touchLookPoint.x,dy=e.clientY-touchLookPoint.y;touchLookPoint={x:e.clientX,y:e.clientY};
+  lookYaw+=dx*.006;lookPitch=clamp(lookPitch+dy*.006,.08,1.12);lookInputT=.18;manualView=true
+ }
+}
+function releaseTouchPointer(e){
+ if(e.pointerId===touchMovePointer){touchMovePointer=null;touchMove.x=0;touchMove.z=0;$("floatingStick").hidden=true;$("moveThumb").style.left="50%";$("moveThumb").style.top="50%"}
+ if(e.pointerId===touchLookPointer)touchLookPointer=null
+}
+document.addEventListener("pointerdown",startTouchPointer,true);document.addEventListener("pointermove",moveTouchPointer,true);
+document.addEventListener("pointerup",releaseTouchPointer,true);document.addEventListener("pointercancel",releaseTouchPointer,true);
 for(let b of document.querySelectorAll("[data-action]")){
  if(b.dataset.action==="KeyF"){
-  b.addEventListener("pointerdown",e=>{if(mode==="playing"&&(controlStyle==="buttons"||hudPanel==="powers")){beginArcHold()}});
+  b.addEventListener("pointerdown",e=>{if(mode==="playing"&&(controlStyle==="buttons"||hudPanel==="powers")){e.preventDefault();arcPointerId=e.pointerId;beginArcHold()}});
   b.onclick=e=>{if(e.detail===0&&(controlStyle==="buttons"||hudPanel==="powers"))action("KeyF")};
  }else b.onclick=()=>{if(controlStyle==="buttons"||hudPanel==="powers")action(b.dataset.action)}
 }
@@ -789,8 +783,9 @@ document.addEventListener("pointerlockchange",()=>{
 });
 document.addEventListener("pointerlockerror",()=>{$("mouseHint").textContent="Right-drag to look"});
 canvas.addEventListener("pointerdown",e=>{if(mode==="playing"&&controlStyle==="mouse"&&mouseLocked&&e.button===0){beginArcHold()}});
-window.addEventListener("pointerup",()=>{arcHeld=false});
-window.addEventListener("blur",()=>{arcHeld=false;arcRepeat=0});
+function releaseArcPointer(e){if(arcPointerId===null||arcPointerId===e.pointerId){arcHeld=false;arcPointerId=null}}
+window.addEventListener("pointerup",releaseArcPointer);window.addEventListener("pointercancel",releaseArcPointer);
+window.addEventListener("blur",()=>{arcHeld=false;arcPointerId=null;arcRepeat=0});
 canvas.addEventListener("click",()=>{if(mode==="playing"&&controlStyle==="mouse"){if(!mouseLocked)captureMouse()}});
 document.addEventListener("mousemove",e=>{
  if(mode==="playing"&&controlStyle==="mouse"&&mouseLocked){lookYaw+=e.movementX*.0028;if(e.movementX)lookInputT=.18;lookPitch=clamp(lookPitch+e.movementY*.0028,.08,1.12);manualView=true}
