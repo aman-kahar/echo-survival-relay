@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090e1a"><title>Echo Survival · 3D Action</title><link rel="stylesheet" href="style.css"></head>
 <body><canvas id="world"></canvas><div class="shade"></div>
-<header><div class="brand"><span class="logo">◈</span><div><b>ECHO SURVIVAL</b><small>3D ACTION · ENDLESS / STAGED</small></div></div><div class="tools"><button id="sound">♪ Sound on</button><button id="pause" hidden>Ⅱ Pause</button></div></header>
+<header><div class="brand"><span class="logo">◈</span><div><b>ECHO SURVIVAL</b><small>3D ACTION · ENDLESS / STAGED</small></div></div><div class="tools"><button id="sound">♪ Sound on</button><button id="fullscreenBtn" hidden>⛶ Fullscreen</button><button id="pause" hidden>Ⅱ Pause</button></div></header>
 <div id="hud" hidden><canvas id="combatUI"></canvas><div class="stats"><div><small id="stageLabel">STAGE</small><strong id="stage">01</strong></div><div><small>SCORE</small><strong id="score">000000</strong></div><div><small id="clockLabel">SECTOR TIME</small><strong id="clock">24</strong></div></div>
 <div class="left"><small>PHASE INTEGRITY</small><div class="health"><i id="hpbar"></i></div><b id="hp">100 / 100</b><div class="combo" id="combo">×1 COMBO</div></div>
 <div class="right"><small>THREAT LEVEL</small><b id="threat">I · LOW</b><p id="event">Awaiting wave</p><div class="counts"><small>ECHOES</small><b id="echoCount">1</b><small>MILESTONES</small><b id="milestoneCount">0</b><small>DESTROYED</small><b id="defeated">0</b></div><div class="shiftinfo"><small>NEXT FIELD SHIFT</small><b id="cycle">11s</b><small id="pressure">LEVEL 1</small></div></div>
@@ -12,7 +12,7 @@
 <button id="hudDetailsBtn" aria-pressed="false" title="Details (V)">Stats <kbd>V</kbd></button>
 <button id="hudHelpBtn" aria-pressed="false" title="Help (H)">Help <kbd>H</kbd></button>
 <button id="mobileMoreBtn" aria-expanded="false" aria-controls="mobileMoreMenu">More</button>
-<div id="mobileMoreMenu" hidden><button id="mobileMapBtn">Map</button><button id="mobileStatsBtn">Stats</button><button id="mobileHelpBtn">Help</button></div>
+<div id="mobileMoreMenu" hidden><button id="mobileMapBtn">Map</button><button id="mobileStatsBtn">Stats</button><button id="mobileHelpBtn">Help</button><button id="mobileFullscreenBtn">Fullscreen</button></div>
 </nav>
 <div id="playerTag"><b>YOU</b><span id="tagAction">Ready</span></div>
 <div id="coach"><small>YOUR OBJECTIVE</small><b>Survive the wave</b><span id="coachHint">Explore the arena and follow the colored rifts.</span><div class="activity"><i></i><strong id="activity">Ready</strong></div><div id="mouseHint">Click arena to capture mouse · Right-drag to look</div><div id="advancedStatus"></div><div id="coverStatus" hidden>◆ IN COVER</div><button id="helpBtn">Tutorial</button></div>
@@ -24,7 +24,7 @@
 <button type="button" class="skill" data-action="KeyZ" aria-label="Slide" title="Slide"><kbd>Z</kbd><b>Slide</b><small>MOVE</small><span class="touchIcon" aria-hidden="true">⇣</span></button><div id="expPowers" aria-label="Equipped powers"></div></div></div>
 <div id="banner"></div>
 <div id="combatFeedback" hidden role="status"></div><div id="combatReticle" hidden aria-hidden="true">✛</div><div id="damageDirection" hidden aria-hidden="true">▲</div>
-<section id="rotatePrompt" hidden aria-live="polite"><div class="rotateCard"><small>LANDSCAPE RECOMMENDED</small><span class="rotateGlyph" aria-hidden="true">▱ ↻</span><h2>Turn your phone sideways</h2><p>Landscape gives you more room for the field, movement, and powers.</p><button id="portraitContinue">Continue in portrait</button></div></section>
+<section id="rotatePrompt" hidden aria-live="assertive"><div class="rotateCard"><small>LANDSCAPE REQUIRED</small><span class="rotateGlyph" aria-hidden="true">▱ ↻</span><h2>Turn your phone sideways</h2><p>The game is paused until your screen is in landscape. You can also try fullscreen.</p><button id="rotateFullscreen">Try fullscreen</button></div></section>
 <section id="overlay"><div class="panel"><small class="eyebrow" id="eyebrow">3D ECHO SURVIVAL</small><h1 id="title">Echo<br><em>Survival</em></h1><p id="desc">Fight through changing Echo threats in Endless, or take on 100 staged missions across 10 worlds.</p>
 <div id="controlSelect"><small id="controlTitle">DESKTOP CONTROLS</small><p id="controlSummary">WASD / arrow keys move · mouse looks and aims</p></div>
 <div id="modes" hidden><small>PLAY A CORE MODE</small><div class="choices"><button class="choice selected" data-mode="endless"><b>Endless</b><span>Take new tasks as Echoes grow stronger</span></button><button class="choice" data-mode="staged"><b>Staged</b><span>100 missions across 10 themed chapters</span></button></div></div>

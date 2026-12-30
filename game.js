@@ -68,6 +68,16 @@ $("mobileMoreBtn").onclick=()=>{if(hudPanel)setHudPanel(hudPanel);let open=$("mo
 $("mobileMapBtn").onclick=()=>setHudPanel("map");
 $("mobileStatsBtn").onclick=()=>setHudPanel("details");
 $("mobileHelpBtn").onclick=()=>setHudPanel("help");
+$("mobileFullscreenBtn").onclick=()=>{toggleMobileFullscreen();$("mobileMoreMenu").hidden=true;$("mobileMoreBtn").setAttribute("aria-expanded","false")};
+$("fullscreenBtn").onclick=toggleMobileFullscreen;
+async function toggleMobileFullscreen(){
+ if(!touchDevice)return;
+ if(document.fullscreenElement){try{await document.exitFullscreen()}catch{};return}
+ try{await document.documentElement.requestFullscreen({navigationUI:"hide"})}catch{try{await document.documentElement.requestFullscreen()}catch{}}
+ try{await screen.orientation?.lock?.("landscape")}catch{}
+}
+function syncFullscreenButtons(){let label=document.fullscreenElement?"⛶ Exit fullscreen":"⛶ Fullscreen";$("fullscreenBtn").textContent=label;$("mobileFullscreenBtn").textContent=document.fullscreenElement?"Exit fullscreen":"Fullscreen"}
+document.addEventListener("fullscreenchange",syncFullscreenButtons);
 let arcFiring=false,arcHeld=false,arcRepeat=0,arcPointerId=null,runCheckpoint=null,checkpointMark=0,damageDirT=0,damageAngle=0;
 let renderScale=1,frameAverage=1/60,fxBudget=1;
 let moveVelocity={x:0,z:0},keyLookVelocity=0,keyPitchVelocity=0,lookInputT=0,steerYaw=Math.atan2(-12,22),steerRate=0;
@@ -193,7 +203,7 @@ function beginStage(){
 }
 function startRun(){relayClear();mirrorRun=null;realityClearEvent();reality=null;resetFlowPlay();arcFiring=false;runCheckpoint=null;checkpointMark=0;arcHeld=false;arcRepeat=0;arcPointerId=null;endlessDirector=newDirector();resetHudPanel();peakCombo=1;nextRoute=null;expRunSaved=false;expState=null;phaseT=0;cloneT=0;evolution=false;steerYaw=Math.atan2(-12,22);steerRate=0;moveVelocity={x:0,z:0};keyLookVelocity=0;keyPitchVelocity=0;lookInputT=0;resetAdvanced();initAudio();runRecord=best;recordCelebrated=false;blocks.splice(0,blocks.length,...initialBlocks.map(b=>b.slice()));navDirty=true;pressure=1;endlessGate=25;cycleT=runType==="endless"?Infinity:11;relocations=[];relocateCount=0;shiftPlanned=false;camYaw=Math.atan2(-12,22);lookYaw=camYaw;moveBasis=camYaw;inputSig="";camMotion={v:0,dir:1};playerFace=lookYaw-Math.PI/2;steerYaw=playerFace;playerTurn={v:0,dir:1};boom=1;stride=0;walkBlend=0;travel=0;footprints=[];footT=0;tryingMove=false;cue="";cueT=0;milestones=[];milestoneT=0;collected=0;reinforceT=12;facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};orbiting=false;manualView=controlStyle==="buttons";buttonLookWasActive=false;virtualKeys.clear();clearTouchControls();lookPitch=.4;camPitch=.4;stage=runType==="staged"?campaignStart:1;score=0;total=0;defeated=0;dashHits.clear();attackFx=[];floaters=[];hp=100;combo=1;comboTime=0;charge=0;inv=1;slowT=0;jumpT=0;jumpDuration=.9;airBase=0;doubleUsed=false;dashT=0;player={x:0,z:8};enemies=[];hazards=[];particles=[];keys={};cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0};mods={speed:0,armor:0,dash:0,pulse:0,field:0,score:0,power:0};mods[classes[meta.playerClass][2]]++;if(meta.playerClass===1)hp+=20;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;beginStage();if(runType==="mirror")mirrorStart();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);milestoneT=Infinity;hud();if(runType==="staged")showBriefing(expState.main)}
 function updateStartButton(){if(mode==="menu"||mode==="end")$("primary").textContent=runType==="staged"?"Start Staged Run →":"Start Endless Run →"}
-function panel(kind,title,desc,button){$("mobileBriefing").hidden=true;document.body.classList.remove("compactPlay");resetHudPanel();$("expHud").hidden=true;$("pause").hidden=true;overlayKind=kind;$("overlay").hidden=false;$("hud").hidden=true;$("title").innerHTML=title;$("desc").textContent=desc;$("primary").textContent=button;$("primary").hidden=false;$("modes").hidden=kind!=="menu"&&kind!=="end";$("controlSelect").hidden=!["menu","end","paused"].includes(kind);$("upgrade").hidden=true;$("upgrade").replaceChildren();$("record").textContent="PERSONAL BEST · "+String(best).padStart(6,"0");if(kind==="menu"||kind==="end")updateStartButton()}
+function panel(kind,title,desc,button){$("mobileBriefing").hidden=true;document.body.classList.remove("compactPlay");document.body.dataset.overlay=kind;resetHudPanel();$("expHud").hidden=true;$("pause").hidden=true;overlayKind=kind;$("overlay").hidden=false;$("hud").hidden=true;$("title").innerHTML=title;$("desc").textContent=desc;$("primary").textContent=button;$("primary").hidden=false;$("modes").hidden=kind!=="menu"&&kind!=="end";$("controlSelect").hidden=kind!=="menu"&&kind!=="end";$("upgrade").hidden=true;$("upgrade").replaceChildren();$("record").textContent="PERSONAL BEST · "+String(best).padStart(6,"0");if(kind==="menu"||kind==="end")updateStartButton()}
 function endRun(win){if(demoRun){location.reload();return}if(relayMode){location.reload();return}relayClear();if(practiceActive){exitPractice();return}
  if(mirrorRun){
   mode="mirrorRetry";releaseMouse();keys={};arcHeld=false;arcFiring=false;
@@ -713,16 +723,16 @@ function refreshControls(){
  document.body.classList.toggle("buttonsMode",controlStyle==="buttons");
  document.body.classList.toggle("touchDevice",touchDevice);
  $("virtualControls").hidden=!touchDevice;
- $("controlTitle").textContent=touchDevice?"TOUCH CONTROLS":"DESKTOP CONTROLS";
+ $("fullscreenBtn").hidden=!touchDevice;$("controlTitle").textContent=touchDevice?"TOUCH CONTROLS":"DESKTOP CONTROLS";
  $("controlSummary").textContent=touchDevice?"Drag anywhere to move · second finger looks · tap powers anytime":"WASD / arrow keys move · mouse looks and aims";
  $("mouseHint").textContent=touchDevice?"Touch and drag to move · second finger looks · tap powers anytime":"Click arena to capture mouse · Right-drag to look";
 }
-let portraitPromptDismissed=false,mobileLayoutState="",lastMobilePlaying=false,lastPortraitOrientation=false,touchLookHintUntil=0,touchLookHintDismissed=false;
+let mobileLayoutState="",lastMobilePlaying=false,lastPortraitOrientation=false,touchLookHintUntil=0,touchLookHintDismissed=false;
 function syncMobileLayout(){
  let portrait=touchDevice&&innerHeight>innerWidth;
- if(!portrait)portraitPromptDismissed=false;
  let modalOpen=$("tutorialDialog").open||$("expDialog").open||$("campaignDialog").open;
- let showPrompt=portrait&&mode==="playing"&&$("overlay").hidden&&!modalOpen&&!portraitPromptDismissed;
+ let activeRun=["playing","briefing","tutorial"].includes(mode)&&$("overlay").hidden;
+ let showPrompt=portrait&&activeRun&&!modalOpen;
  let playing=touchDevice&&mode==="playing"&&$("overlay").hidden&&!modalOpen;
  if(playing&&!lastMobilePlaying){touchLookHintUntil=performance.now()+6500;touchLookHintDismissed=false}
  if(portrait!==lastPortraitOrientation&&playing&&!portrait){touchLookHintUntil=performance.now()+6500;touchLookHintDismissed=false}
@@ -732,9 +742,10 @@ function syncMobileLayout(){
  $("touchLookHint").hidden=!(playing&&!showPrompt&&!taskCardBusy&&!touchLookHintDismissed&&performance.now()<touchLookHintUntil);
  let state=portrait+"|"+showPrompt;
  if(state===mobileLayoutState)return;
+ if(showPrompt){virtualKeys.clear();clearTouchControls()}
  mobileLayoutState=state;document.body.classList.toggle("touchPortrait",portrait);$("rotatePrompt").hidden=!showPrompt
 }
-$("portraitContinue").onclick=()=>{portraitPromptDismissed=true;touchLookHintUntil=performance.now()+6500;touchLookHintDismissed=false;syncMobileLayout()};
+$("rotateFullscreen").onclick=toggleMobileFullscreen;
 window.addEventListener("resize",syncMobileLayout);window.addEventListener("orientationchange",syncMobileLayout);
 function pressed(code){if(keys[code])return true;for(let v of virtualKeys.values())if(v===code)return true;return false}
 for(let b of document.querySelectorAll("[data-key]")){
@@ -861,7 +872,7 @@ function damage(amount,source=null){if(inv>0||adv.shieldT>0)return;
 if(expState)expState.hurt=true;amount*=([.8,1,1.2][meta.modifier]||1);adv.kills=0;document.body.classList.remove("hurt");void document.body.offsetWidth;document.body.classList.add("hurt");setCue("Hit · recover");hp=Math.max(0,hp-amount*(Math.pow(.88,mods.armor)));inv=1.25;combo=1;comboTime=0;sfx("hit");burst(player.x,player.z,pink,18);if(hp<=0)offerCheckpoint()}
 function reward(perfect=false){if(perfect&&reality){reality.perfect++;if(reality.perfect>=3){reality.perfect=0;slowT=Math.max(slowT,3);flowNotice("PERFECT FOCUS - TIME SLOW",3)}}if(perfect){score+=150;charge=Math.min(100,charge+15);banner("PERFECT DODGE · +150");sfx("near")}combo=Math.min(8,combo+1);comboTime=4;score+=100*combo*(1+mods.score*.2);charge=Math.min(100,charge+9);sfx("near");if(!perfect)banner("NEAR MISS · ×"+combo)}
 function tick(dt){
- if(mode!=="playing")return;
+ if(mode!=="playing"||(touchDevice&&innerHeight>innerWidth))return;
  if(pressed("KeyF")||arcHeld){
   arcRepeat-=dt;if(arcRepeat<=0){arcStrike(arcFiring);arcFiring=true;arcRepeat=.18}
  }else{arcRepeat=0;arcFiring=false}
