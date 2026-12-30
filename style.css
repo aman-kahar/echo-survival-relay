@@ -492,3 +492,36 @@ body.touchDevice.compactPlay #fullscreenBtn{display:none!important}
 @media(pointer:coarse) and (orientation:landscape) and (max-width:760px){
  body.touchDevice.compactPlay #mobileBriefing{top:calc(94px + env(safe-area-inset-top));width:min(420px,calc(100vw - 16px));max-height:min(28dvh,112px)}
 }
+/* Final touch layout: landscape gate across every mobile screen. */
+#expHud .mirrorSteps{display:none}
+#expHud.mirrorActive .mirrorSteps{display:flex}
+@media(pointer:coarse) and (orientation:landscape){
+ body.touchDevice.compactPlay #expHud{grid-template-areas:"objective toggle" "progress progress";grid-template-rows:auto auto;row-gap:4px;min-height:48px;max-height:62px}
+ body.touchDevice.compactPlay #expHud #expObjective{grid-area:objective;grid-row:1;align-self:center}
+ body.touchDevice.compactPlay #expHud #taskToggle{grid-area:toggle;grid-row:1}
+ body.touchDevice.compactPlay #expHud #expProgress{grid-area:progress;grid-row:2;min-width:0;line-height:1.1;white-space:nowrap}
+ body.touchDevice.compactPlay #expHud #expDetail{grid-column:1/-1;grid-row:3}
+ body.touchDevice.compactPlay #expHud #expNav{grid-column:1/-1;grid-row:4}
+ body.touchDevice.compactPlay #expHud #relayRewindBtn,
+ body.touchDevice.compactPlay #expHud #expInteract{grid-column:1/-1;grid-row:5}
+ body.touchDevice.compactPlay #expHud.mirrorActive{grid-template-areas:"steps steps" "objective toggle" "progress progress";grid-template-rows:5px auto auto;min-height:56px;max-height:68px}
+ body.touchDevice.compactPlay #expHud.mirrorActive .mirrorSteps{grid-area:steps;margin:0}
+ body.touchDevice.compactPlay #expHud.taskExpanded{max-height:min(28dvh,136px);grid-template-rows:auto auto auto auto auto;align-content:start}
+
+ /* Three primary powers stay on screen; situational powers live in the drawer. */
+ body.touchDevice.compactPlay.buttonsMode:not(.hudPowers) .footer{display:grid;grid-template-columns:repeat(3,58px);gap:5px;right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));z-index:7}
+ body.touchDevice.compactPlay.buttonsMode:not(.hudPowers) .footer .quickPower{display:grid!important;width:58px;height:60px;min-height:60px;grid-template-rows:17px 13px 10px;align-content:center;gap:2px;border-radius:11px}
+ body.touchDevice.compactPlay.buttonsMode:not(.hudPowers) .footer .secondaryPower{display:none!important}
+ body.touchDevice.compactPlay .footer .quickPower b{display:block;max-width:54px;font-size:8px}
+ body.touchDevice.compactPlay .footer .quickPower small{display:block;font-size:7px}
+ body.touchDevice.compactPlay .footer .quickPower .touchIcon{font-size:17px}
+ body.touchDevice.compactPlay.hudPowers .footer{grid-template-columns:repeat(3,46px);gap:4px;max-width:158px;max-height:min(48dvh,190px);padding:7px;bottom:calc(8px + env(safe-area-inset-bottom))}
+ body.touchDevice.compactPlay.hudPowers .footer .quickPower{display:none!important}
+ body.touchDevice.compactPlay.hudPowers .footer .secondaryPower{display:grid!important;width:46px;height:46px;min-height:46px;grid-template-rows:13px 10px 9px;align-content:center;gap:1px;border-radius:10px}
+ body.touchDevice.compactPlay.hudPowers .footer .secondaryPower b{display:block;max-width:42px;font-size:6.5px}
+ body.touchDevice.compactPlay.hudPowers .footer .secondaryPower small{display:block;font-size:6.5px}
+ body.touchDevice.compactPlay.hudPowers .footer .secondaryPower .touchIcon{font-size:14px}
+ body.touchDevice.compactPlay.hudPowers .footer::before{content:"OTHER POWERS";grid-column:1/-1;color:#7bddec;font:8px Consolas,monospace;letter-spacing:.7px}
+ body.touchDevice.compactPlay.hudPowers .footer #expPowers{grid-template-columns:1fr}
+ body.touchDevice.compactPlay.hudPowers .footer #expPowers button{min-height:32px;font-size:8px}
+}

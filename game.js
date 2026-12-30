@@ -730,12 +730,11 @@ function refreshControls(){
 let mobileLayoutState="",lastMobilePlaying=false,lastPortraitOrientation=false,touchLookHintUntil=0,touchLookHintDismissed=false;
 function syncMobileLayout(){
  let portrait=touchDevice&&innerHeight>innerWidth;
+ if(portrait&&!lastPortraitOrientation){for(let dialog of [$("tutorialDialog"),$("expDialog"),$("campaignDialog")])if(dialog.open)dialog.close()}
  let modalOpen=$("tutorialDialog").open||$("expDialog").open||$("campaignDialog").open;
- let activeRun=["playing","briefing","tutorial"].includes(mode)&&$("overlay").hidden;
- let showPrompt=portrait&&activeRun&&!modalOpen;
+ let showPrompt=portrait;
  let playing=touchDevice&&mode==="playing"&&$("overlay").hidden&&!modalOpen;
- if(playing&&!lastMobilePlaying){touchLookHintUntil=performance.now()+6500;touchLookHintDismissed=false}
- if(portrait!==lastPortraitOrientation&&playing&&!portrait){touchLookHintUntil=performance.now()+6500;touchLookHintDismissed=false}
+ if(playing&&!lastMobilePlaying){touchLookHintUntil=performance.now()+3000;touchLookHintDismissed=false}
  lastMobilePlaying=playing;
  lastPortraitOrientation=portrait;
  let taskCardBusy=!$("expHud").hidden&&($("expHud").classList.contains("taskExpanded")||$("expHud").classList.contains("hasInteract")||$("expHud").classList.contains("hasRewind"));

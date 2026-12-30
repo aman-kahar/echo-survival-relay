@@ -209,7 +209,9 @@ function mirrorOverlay(cam,aspect,c,w,h){
  }
 }
 function mirrorHud(){
- let m=mirrorRun;if(!m||practiceActive||mode!=="playing")return false;
+ let m=mirrorRun,active=!!m&&!practiceActive&&mode==="playing";
+ $("expHud").classList.toggle("mirrorActive",active);
+ if(!active)return false;
  $("expHud").hidden=false;$("expNav").hidden=true;$("expInteract").hidden=true;
  $("expObjective").textContent="MIRROR RUN · "+(m.phase+1)+"/4 · "+mirrorPhases[m.phase][0];
  for(let i=0;i<4;i++){

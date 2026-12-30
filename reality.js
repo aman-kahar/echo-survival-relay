@@ -85,7 +85,7 @@ function realityEvent(){
  let names={blackout:"BLACKOUT - follow the glow",gravity:"GRAVITY FLIP - jump higher",
   collapse:"FLOOR COLLAPSE - leave the marked areas",rift:"TIME RIFT - avoid your past",
   invasion:"ECHO INVASION - rival faction",bridge:"BRIDGE RISE - a platform emerged"};
- flowNotice(names[kind],3);banner(names[kind]);sfx("danger");
+ banner(names[kind]);sfx("danger");
 }
 function realityPortals(){
  let r=reality;r.open=true;r.portals=[];
