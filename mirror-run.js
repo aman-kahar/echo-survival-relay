@@ -214,6 +214,7 @@ function mirrorHud(){
  if(!active)return false;
  $("expHud").hidden=false;$("expNav").hidden=true;$("expInteract").hidden=true;
  $("expObjective").textContent="MIRROR RUN · "+(m.phase+1)+"/4 · "+mirrorPhases[m.phase][0];
+ $("expProgress").textContent=m.phase===0?"GATE "+Math.min(m.rings.length,(m.ring||0)+1)+" / "+m.rings.length:"SECTION "+(m.phase+1)+" / 4";
  for(let i=0;i<4;i++){
   let el=$("mirrorStep"+i);if(el)el.className=i<=m.phase?"lit":""
  }

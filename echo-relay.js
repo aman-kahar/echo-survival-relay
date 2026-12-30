@@ -154,6 +154,7 @@ function relayHud(){
  $("relayRewindBtn").hidden=dist(player,t.pad)>1.7;
  $("expDetail").textContent=hint;$("expInteract").hidden=true;$("expNav").hidden=false;
  let target=relayTarget(),angle=Math.atan2(target.x-player.x,-(target.z-player.z))-camYaw;
+ $("expProgress").textContent="NEXT TARGET · "+Math.round(dist(player,target))+"m";
  $("expNavArrow").style.transform="rotate("+angle+"rad)";
  $("expNavDist").textContent=Math.round(dist(player,target))+"m";
  $("stage").textContent=(r.index+1)+" / 3";$("stageLabel").textContent="TRIAL";
