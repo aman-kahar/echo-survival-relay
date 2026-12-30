@@ -515,8 +515,11 @@ body.touchDevice.compactPlay #fullscreenBtn{display:none!important}
  body.touchDevice.compactPlay .footer .quickPower b{display:block;max-width:54px;font-size:8px}
  body.touchDevice.compactPlay .footer .quickPower small{display:block;font-size:7px}
  body.touchDevice.compactPlay .footer .quickPower .touchIcon{font-size:17px}
- body.touchDevice.compactPlay.hudPowers .footer{grid-template-columns:repeat(3,46px);gap:4px;max-width:158px;max-height:min(48dvh,190px);padding:7px;bottom:calc(8px + env(safe-area-inset-bottom))}
- body.touchDevice.compactPlay.hudPowers .footer .quickPower{display:none!important}
+ body.touchDevice.compactPlay.hudPowers .footer{grid-template-columns:repeat(3,46px);gap:4px;max-width:158px;max-height:min(48dvh,190px);padding:7px;bottom:calc(76px + env(safe-area-inset-bottom))}
+ body.touchDevice.compactPlay.hudPowers .footer .quickPower{position:fixed;right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));z-index:9;display:grid!important;width:58px;height:60px;min-height:60px;grid-template-rows:17px 13px 10px;align-content:center;gap:2px;border-radius:11px}
+ body.touchDevice.compactPlay.hudPowers .footer .quickPower b{display:block;max-width:54px;font-size:8px}
+ body.touchDevice.compactPlay.hudPowers .footer .quickPower small{display:block;font-size:7px}
+ body.touchDevice.compactPlay.hudPowers .footer .quickPower .touchIcon{font-size:17px}
  body.touchDevice.compactPlay.hudPowers .footer .secondaryPower{display:grid!important;width:46px;height:46px;min-height:46px;grid-template-rows:13px 10px 9px;align-content:center;gap:1px;border-radius:10px}
  body.touchDevice.compactPlay.hudPowers .footer .secondaryPower b{display:block;max-width:42px;font-size:6.5px}
  body.touchDevice.compactPlay.hudPowers .footer .secondaryPower small{display:block;font-size:6.5px}
@@ -525,3 +528,40 @@ body.touchDevice.compactPlay #fullscreenBtn{display:none!important}
  body.touchDevice.compactPlay.hudPowers .footer #expPowers{grid-template-columns:1fr}
  body.touchDevice.compactPlay.hudPowers .footer #expPowers button{min-height:32px;font-size:8px}
 }
+/* Settings live in the header corner, while the sound and fullscreen controls stay at the opposite edge. */
+header .tools{margin-left:auto}
+#expMenuBtn.settingsIcon{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;min-height:40px;margin:0 10px 0 0;padding:0;border:1px solid #34536b;border-radius:9px;background:#101d30df;color:#bceefa;font:22px/1 Segoe UI,Arial,sans-serif;pointer-events:auto}
+#expMenuBtn.settingsIcon:hover{border-color:#67e8fb;background:#163248}
+body.compactPlay #expMenuBtn{display:none!important}
+body.touchDevice:not(.compactPlay) header{top:calc(10px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right))}
+body.touchDevice:not(.compactPlay) header .tools{gap:7px}
+body.touchDevice:not(.compactPlay) header .tools button{min-height:40px;padding:7px 10px;font-size:11px;white-space:nowrap}
+body.touchDevice:not(.compactPlay) #fullscreenBtn{display:inline-flex;align-items:center;justify-content:center}
+body.touchDevice.compactPlay #hudTools>button#hudTaskBtn{display:block;min-width:48px;min-height:38px;padding:5px 7px;font-size:10px}
+body.touchDevice.compactPlay #hudTools{gap:5px}
+
+/* Task preview appears for five seconds; its toolbar button brings back the full goal. */
+@media(pointer:coarse) and (orientation:landscape){
+ body.touchDevice.compactPlay #expHud{right:calc(205px + env(safe-area-inset-right))}
+ body.touchDevice.compactPlay #expHud.taskActionsOnly{top:calc(94px + env(safe-area-inset-top));left:auto;right:calc(205px + env(safe-area-inset-right));width:max-content;max-width:calc(100vw - 220px);min-height:0;max-height:none;display:flex;align-items:center;gap:5px;padding:5px 7px;overflow:visible}
+ body.touchDevice.compactPlay #expHud.taskActionsOnly #expObjective,
+ body.touchDevice.compactPlay #expHud.taskActionsOnly #taskToggle,
+ body.touchDevice.compactPlay #expHud.taskActionsOnly #expDetail,
+ body.touchDevice.compactPlay #expHud.taskActionsOnly #expProgress,
+ body.touchDevice.compactPlay #expHud.taskActionsOnly #expStatus,
+ body.touchDevice.compactPlay #expHud.taskActionsOnly #expNav,
+ body.touchDevice.compactPlay #expHud.taskActionsOnly .mirrorSteps{display:none!important}
+ body.touchDevice.compactPlay #expHud.taskActionsOnly #expInteract:not([hidden]),
+ body.touchDevice.compactPlay #expHud.taskActionsOnly #relayRewindBtn:not([hidden]){display:inline-flex;align-items:center;min-height:34px;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0;padding:5px 8px;font-size:9px}
+}
+
+/* Settings groups keep only player-facing controls; test navigation and duplicate stat lists stay out of Settings. */
+#expContent .settingGroup{display:grid;gap:8px;padding:11px 12px;border:1px solid #2d4860;border-radius:10px;background:#0b1728}
+#expContent .settingGroup h3{margin:0;color:#75e7f7;font:700 11px Consolas,monospace;letter-spacing:1px;text-transform:uppercase}
+#expContent .settingGroup p.settingNote{margin:0;color:#adc4d5;font:11px/1.45 Consolas,monospace}
+#expContent .loadoutSettings{padding:10px 12px;border:1px solid #36536c;border-radius:9px;background:#0c1a2b}
+#expContent .loadoutSettings summary{cursor:pointer;color:#d8f4fb;font:600 13px Segoe UI,Arial,sans-serif}
+#expContent .loadoutSlots{display:grid;gap:8px;margin-top:10px}
+#expContent .settingGroup label,#expContent .loadoutSlots label{min-width:0;font-size:12px}
+#expContent .settingGroup select,#expContent .loadoutSlots select{width:min(62%,280px)}
+#expContent input[type=range]{accent-color:#67e8fb}

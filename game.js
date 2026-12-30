@@ -201,7 +201,7 @@ function beginStage(){
  hazards=[];enemies=[];flowT=0;
  banner("ARENA WAVE "+stage);sfx("stage")
 }
-function startRun(){relayClear();mirrorRun=null;realityClearEvent();reality=null;resetFlowPlay();arcFiring=false;runCheckpoint=null;checkpointMark=0;arcHeld=false;arcRepeat=0;arcPointerId=null;endlessDirector=newDirector();resetHudPanel();peakCombo=1;nextRoute=null;expRunSaved=false;expState=null;phaseT=0;cloneT=0;evolution=false;steerYaw=Math.atan2(-12,22);steerRate=0;moveVelocity={x:0,z:0};keyLookVelocity=0;keyPitchVelocity=0;lookInputT=0;resetAdvanced();initAudio();runRecord=best;recordCelebrated=false;blocks.splice(0,blocks.length,...initialBlocks.map(b=>b.slice()));navDirty=true;pressure=1;endlessGate=25;cycleT=runType==="endless"?Infinity:11;relocations=[];relocateCount=0;shiftPlanned=false;camYaw=Math.atan2(-12,22);lookYaw=camYaw;moveBasis=camYaw;inputSig="";camMotion={v:0,dir:1};playerFace=lookYaw-Math.PI/2;steerYaw=playerFace;playerTurn={v:0,dir:1};boom=1;stride=0;walkBlend=0;travel=0;footprints=[];footT=0;tryingMove=false;cue="";cueT=0;milestones=[];milestoneT=0;collected=0;reinforceT=12;facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};orbiting=false;manualView=controlStyle==="buttons";buttonLookWasActive=false;virtualKeys.clear();clearTouchControls();lookPitch=.4;camPitch=.4;stage=runType==="staged"?campaignStart:1;score=0;total=0;defeated=0;dashHits.clear();attackFx=[];floaters=[];hp=100;combo=1;comboTime=0;charge=0;inv=1;slowT=0;jumpT=0;jumpDuration=.9;airBase=0;doubleUsed=false;dashT=0;player={x:0,z:8};enemies=[];hazards=[];particles=[];keys={};cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0};mods={speed:0,armor:0,dash:0,pulse:0,field:0,score:0,power:0};mods[classes[meta.playerClass][2]]++;if(meta.playerClass===1)hp+=20;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;beginStage();if(runType==="mirror")mirrorStart();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);milestoneT=Infinity;hud();if(runType==="staged")showBriefing(expState.main)}
+function startRun(){relayClear();mirrorRun=null;realityClearEvent();reality=null;resetFlowPlay();arcFiring=false;runCheckpoint=null;checkpointMark=0;arcHeld=false;arcRepeat=0;arcPointerId=null;endlessDirector=newDirector();resetHudPanel();peakCombo=1;nextRoute=null;expRunSaved=false;expState=null;phaseT=0;cloneT=0;evolution=false;steerYaw=Math.atan2(-12,22);steerRate=0;moveVelocity={x:0,z:0};keyLookVelocity=0;keyPitchVelocity=0;lookInputT=0;resetAdvanced();initAudio();runRecord=best;recordCelebrated=false;blocks.splice(0,blocks.length,...initialBlocks.map(b=>b.slice()));navDirty=true;pressure=1;endlessGate=25;cycleT=runType==="endless"?Infinity:11;relocations=[];relocateCount=0;shiftPlanned=false;camYaw=Math.atan2(-12,22);lookYaw=camYaw;moveBasis=camYaw;inputSig="";camMotion={v:0,dir:1};playerFace=lookYaw-Math.PI/2;steerYaw=playerFace;playerTurn={v:0,dir:1};boom=1;stride=0;walkBlend=0;travel=0;footprints=[];footT=0;tryingMove=false;cue="";cueT=0;milestones=[];milestoneT=0;collected=0;reinforceT=12;facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};orbiting=false;manualView=controlStyle==="buttons";buttonLookWasActive=false;virtualKeys.clear();clearTouchControls();lookPitch=.4;camPitch=.4;stage=runType==="staged"?campaignStart:1;score=0;total=0;defeated=0;dashHits.clear();attackFx=[];floaters=[];hp=100;combo=1;comboTime=0;charge=0;inv=1;slowT=0;jumpT=0;jumpDuration=.9;airBase=0;doubleUsed=false;dashT=0;player={x:0,z:8};enemies=[];hazards=[];particles=[];keys={};cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0};mods={speed:0,armor:0,dash:0,pulse:0,field:0,score:0,power:0};mods[classes[meta.playerClass][2]]++;if(meta.playerClass===1)hp+=20;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;beginStage();if(runType==="mirror")mirrorStart();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);milestoneT=Infinity;resetTaskCardPreview();hud();if(runType==="staged")showBriefing(expState.main)}
 function updateStartButton(){if(mode==="menu"||mode==="end")$("primary").textContent=runType==="staged"?"Start Staged Run →":"Start Endless Run →"}
 function panel(kind,title,desc,button){$("mobileBriefing").hidden=true;document.body.classList.remove("compactPlay");document.body.dataset.overlay=kind;resetHudPanel();$("expHud").hidden=true;$("pause").hidden=true;overlayKind=kind;$("overlay").hidden=false;$("hud").hidden=true;$("title").innerHTML=title;$("desc").textContent=desc;$("primary").textContent=button;$("primary").hidden=false;$("modes").hidden=kind!=="menu"&&kind!=="end";$("controlSelect").hidden=kind!=="menu"&&kind!=="end";$("upgrade").hidden=true;$("upgrade").replaceChildren();$("record").textContent="PERSONAL BEST · "+String(best).padStart(6,"0");if(kind==="menu"||kind==="end")updateStartButton()}
 function endRun(win){if(demoRun){location.reload();return}if(relayMode){location.reload();return}relayClear();if(practiceActive){exitPractice();return}
@@ -254,7 +254,7 @@ function pause(){arcFiring=false;arcHeld=false;arcRepeat=0;if(mode!=="playing")r
  }
 }
 function primaryAction(){initAudio();if((mode==="menu"||mode==="end")&&runType==="staged"){campaignOpenSelect();return}if(mode==="paused"){mode="playing";$("overlay").hidden=true;$("hud").hidden=false;$("pause").hidden=false;captureMouse();return}if(mode==="checkpoint"){restoreCheckpoint();return}
- if(mode==="briefing"){$("mobileBriefing").hidden=true;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;$("pause").hidden=false;hud();captureMouse();return}
+ if(mode==="briefing"){$("mobileBriefing").hidden=true;mode="playing";resetTaskCardPreview();$("overlay").hidden=true;$("hud").hidden=false;$("pause").hidden=false;hud();captureMouse();return}
  if(mode==="mirrorRetry"||mode==="mirrorEnd"){returnToMenu();return}
  startRun();captureMouse()}
 $("primary").onclick=primaryAction;
@@ -723,7 +723,7 @@ function refreshControls(){
  document.body.classList.toggle("buttonsMode",controlStyle==="buttons");
  document.body.classList.toggle("touchDevice",touchDevice);
  $("virtualControls").hidden=!touchDevice;
- $("fullscreenBtn").hidden=!touchDevice;$("controlTitle").textContent=touchDevice?"TOUCH CONTROLS":"DESKTOP CONTROLS";
+ $("fullscreenBtn").hidden=!touchDevice;$("expMenuBtn").setAttribute("aria-label","Settings");$("controlTitle").textContent=touchDevice?"TOUCH CONTROLS":"DESKTOP CONTROLS";
  $("controlSummary").textContent=touchDevice?"Drag anywhere to move · second finger looks · tap powers anytime":"WASD / arrow keys move · mouse looks and aims";
  $("mouseHint").textContent=touchDevice?"Touch and drag to move · second finger looks · tap powers anytime":"Click arena to capture mouse · Right-drag to look";
 }
@@ -1045,24 +1045,31 @@ function hud(){
  $("advancedStatus").textContent=advancedStatus();
  $("ultimateSkill").classList.toggle("cool",charge<100);$("ultimated").textContent=Math.floor(charge)+"%";$("defeated").textContent=defeated;demoHud();
 }
-let taskCardText="",taskCardExpanded=false,taskCardPinned=false,taskCardUntil=0;
+let taskCardText="",taskCardSource=null,taskCardExpanded=false,taskCardPinned=false,taskCardUntil=0,taskCardVisible=false;
+function resetTaskCardPreview(){taskCardText="";taskCardSource=null;taskCardExpanded=true;taskCardPinned=false;taskCardVisible=true;taskCardUntil=performance.now()+5200}
 function syncTaskCard(){
  let card=$("expHud"),title=$("expObjective").textContent,button=$("taskToggle"),now=performance.now();
- if(title!==taskCardText){taskCardText=title;taskCardExpanded=false;taskCardPinned=false;taskCardUntil=0}
- if(!taskCardPinned&&now>=taskCardUntil)taskCardExpanded=false;
- let active=touchDevice&&!card.hidden;
- card.classList.toggle("taskExpanded",active&&taskCardExpanded);
- card.classList.toggle("hasInteract",active&&!$("expInteract").hidden);
- card.classList.toggle("hasRewind",active&&!$("relayRewindBtn").hidden);
- button.hidden=!active;button.textContent=taskCardExpanded?"Task −":"Task +";
- button.setAttribute("aria-expanded",String(active&&taskCardExpanded));
- button.setAttribute("aria-label",taskCardExpanded?"Hide task instructions":"Show task instructions")
+ let active=touchDevice&&mode==="playing"&&!practiceActive&&!$("hud").hidden&&(!!expState||!!mirrorRun);
+ let source=expState?.risk||expState?.main||expState||mirrorRun;
+ let hasAction=!$("expInteract").hidden||!$("relayRewindBtn").hidden;
+ if(title!==taskCardText||source!==taskCardSource){taskCardText=title;taskCardSource=source;taskCardExpanded=true;taskCardPinned=false;taskCardVisible=active;taskCardUntil=now+5200}
+ if(!taskCardPinned&&now>=taskCardUntil)taskCardVisible=false;
+ card.hidden=!active||(!taskCardVisible&&!hasAction);
+ card.classList.toggle("taskExpanded",active&&taskCardVisible&&taskCardExpanded);
+ card.classList.toggle("taskActionsOnly",active&&!taskCardVisible&&hasAction);
+ card.classList.toggle("hasInteract",active&&hasAction&&!$("expInteract").hidden);
+ card.classList.toggle("hasRewind",active&&hasAction&&!$("relayRewindBtn").hidden);
+ button.hidden=!active||!taskCardVisible;button.textContent="Close";
+ button.setAttribute("aria-expanded",String(active&&taskCardVisible&&taskCardExpanded));
+ button.setAttribute("aria-label","Close task instructions");
+ let recall=$("hudTaskBtn");recall.hidden=!active;recall.setAttribute("aria-pressed",String(active&&taskCardVisible));
 }
-$("taskToggle").onclick=()=>{
- taskCardPinned=!taskCardExpanded;taskCardExpanded=taskCardPinned;
- if(!taskCardPinned)taskCardUntil=0;
+$("hudTaskBtn").onclick=()=>{
+ if(taskCardVisible&&taskCardPinned){taskCardVisible=false;taskCardPinned=false;taskCardExpanded=false;taskCardUntil=0}
+ else{taskCardVisible=true;taskCardExpanded=true;taskCardPinned=true}
  syncTaskCard()
 };
+$("taskToggle").onclick=()=>{taskCardVisible=false;taskCardExpanded=false;taskCardPinned=false;taskCardUntil=0;syncTaskCard()};
 function aim(x,y,z,tx,ty,tz){return {x,y,z,yaw:Math.atan2(tx-x,-(tz-z)),pitch:Math.atan2(ty-y,Math.hypot(tx-x,tz-z))}}
 function circle(x,z,r,c,y=.055,n=32){
  if(r>5){
@@ -2178,6 +2185,7 @@ function expHud(){
    $("expNavArrow").style.transform="rotate("+angle+"rad)";$("expNavDist").textContent=p.name+" "+Math.round(dist(player,p))+"m"}
   let near=r.portals.find(v=>dist(v,player)<2.1);
   $("expInteract").hidden=!near;$("expInteract").textContent=near?"G - "+near.name:"G";
+  for(let i=0;i<8;i++){let b=$("expPower"+i);if(b)b.textContent=(i+1)+" · "+(meta.xp<powerXP[meta.equipped[i]]?"Locked":powerList[meta.equipped[i]][0])+(expCooldowns[meta.equipped[i]]>0?" "+Math.ceil(expCooldowns[meta.equipped[i]])+"s":"")}
   return
  }
  if(show&&expState.arena){
@@ -2217,34 +2225,26 @@ function expHud(){
 }
 function showExpMenu(){
  let root=$("expContent");root.replaceChildren();
- function row(label,control){let l=document.createElement("label");l.textContent=label+" ";l.append(control);root.append(l)}
+ function group(title){let box=document.createElement("section");box.className="settingGroup";let h=document.createElement("h3");h.textContent=title;box.append(h);root.append(box);return box}
+ function row(target,label,control){let l=document.createElement("label");l.textContent=label+" ";l.append(control);target.append(l)}
  function select(options,value,change){
   let s=document.createElement("select");
   options.forEach(([v,label,disabled])=>{let o=document.createElement("option");o.value=v;o.textContent=label;o.disabled=!!disabled;s.append(o)});
   s.value=String(value);s.onchange=()=>change(Number(s.value));return s
  }
- let stages=Array.from({length:100},(_,i)=>[i+1,(Math.floor(i/10)+1)+". "+worlds[Math.floor(i/10)][0]+" · Stage "+(i%10+1)+(meta.stars[i+1]?" · "+meta.stars[i+1]+" stars":""),i+1>meta.unlocked]);
- row("Campaign checkpoint",select(stages,campaignStart,v=>campaignStart=v));
- row("Mission previews",select([[0,"Off"],[1,"On"]],meta.briefings===false?0:1,v=>{meta.briefings=!!v;saveMeta()}));
+ let sound=group("Sound & controls");
  for(let [label,key,def] of [["Effects volume","sfxVolume",.8],["Interface volume","uiVolume",.7]]){
-  let slider=document.createElement("input");slider.type="range";slider.min=0;slider.max=100;
-  slider.value=Math.round((meta[key]??def)*100);slider.oninput=()=>{meta[key]=Number(slider.value)/100;saveMeta()};row(label,slider)
+  let slider=document.createElement("input");slider.type="range";slider.min=0;slider.max=100;slider.value=Math.round((meta[key]??def)*100);
+  slider.oninput=()=>{meta[key]=Number(slider.value)/100;saveMeta()};row(sound,label,slider)
  }
- if(touchDevice){let slider=document.createElement("input");slider.type="range";slider.min=50;slider.max=200;slider.step=10;slider.value=Math.round((meta.lookSensitivity??1)*100);slider.setAttribute("aria-label","Touch camera sensitivity, "+slider.value+" percent");slider.oninput=()=>{meta.lookSensitivity=Number(slider.value)/100;slider.setAttribute("aria-label","Touch camera sensitivity, "+slider.value+" percent");saveMeta()};row("Touch camera sensitivity",slider)}
- row("Class",select(classes.map((c,i)=>[i,c[0]+" · "+c[1]]),meta.playerClass,v=>{meta.playerClass=v;saveMeta()}));
- row("Difficulty modifier",select([[0,"Relaxed"],[1,"Standard"],[2,"Intense"]],meta.modifier,v=>{meta.modifier=v;saveMeta()}));
- row("Replay rules",select([[0,"Standard"],[1,"Challenge · faster hazards"]],meta.challenge,v=>{meta.challenge=v;saveMeta()}));
- row("Character color",select(skins.map((s,i)=>[i,s[0]+(meta.xp<s[2]?" · Locked":""),meta.xp<s[2]]),meta.skin,v=>{meta.skin=v;saveMeta()}));
- let p=document.createElement("p");p.textContent="Mastery XP "+meta.xp+" · Runs "+meta.runs+" · Echoes "+meta.kills+" · Best survival "+meta.longest+"s · Best combo ×"+meta.bestCombo;root.append(p);
- if(meta.bestBuild){
-  let b=meta.bestBuild,line=document.createElement("p");
-  line.textContent="Best build · "+classes[b.classId][0]+" · "+b.mode+" · Score "+b.score+" · "+b.powers.map(i=>powerList[i][0]).join(", ");
-  root.append(line)
- }
- let badge=document.createElement("p");
- badge.textContent="Achievements · "+[["First run",meta.runs>0],["Echo hunter",meta.kills>=50],["Explorer",meta.unlocked>=11],["Survivor",meta.longest>=300],["Master",meta.xp>=5000]].map(([n,v])=>(v?"✓ ":"○ ")+n).join(" · ");root.append(badge);
- let k=periodKeys(),m=document.createElement("p");m.textContent="Daily Echoes "+Math.min(12,meta.missions[k[0]]?.progress||0)+"/12 · Weekly survival "+Math.min(300,meta.missions[k[1]]?.progress||0)+"/300s";root.append(m);
- for(let i=0;i<8;i++)row("Power slot "+(i+1),select(powerList.map((p,j)=>[j,p[0]+" · "+(meta.xp<powerXP[j]?"Unlock at "+powerXP[j]+" XP":p[1]),meta.xp<powerXP[j]]),meta.equipped[i],v=>{meta.equipped[i]=v;saveMeta()}));
+ if(touchDevice){let slider=document.createElement("input");slider.type="range";slider.min=50;slider.max=200;slider.step=10;slider.value=Math.round((meta.lookSensitivity??1)*100);slider.setAttribute("aria-label","Touch camera sensitivity, "+slider.value+" percent");slider.oninput=()=>{meta.lookSensitivity=Number(slider.value)/100;slider.setAttribute("aria-label","Touch camera sensitivity, "+slider.value+" percent");saveMeta()};row(sound,"Camera sensitivity",slider)}
+ let gameplay=group("Gameplay");
+ row(gameplay,"Class",select(classes.map((c,i)=>[i,c[0]+" · "+c[1]]),meta.playerClass,v=>{meta.playerClass=v;saveMeta()}));
+ row(gameplay,"Difficulty",select([[0,"Relaxed"],[1,"Standard"],[2,"Intense"]],meta.modifier,v=>{meta.modifier=v;saveMeta()}));
+ row(gameplay,"Challenge rules",select([[0,"Standard"],[1,"Faster hazards"]],meta.challenge,v=>{meta.challenge=v;saveMeta()}));
+ row(gameplay,"Character color",select(skins.map((s,i)=>[i,s[0]+(meta.xp<s[2]?" · Locked":""),meta.xp<s[2]]),meta.skin,v=>{meta.skin=v;saveMeta()}));
+ let loadout=document.createElement("details");loadout.className="loadoutSettings";let summary=document.createElement("summary");summary.textContent="Power loadout · 8 slots";loadout.append(summary);let slots=document.createElement("div");slots.className="loadoutSlots";loadout.append(slots);root.append(loadout);
+ for(let i=0;i<8;i++)row(slots,"Slot "+(i+1),select(powerList.map((p,j)=>[j,p[0]+" · "+(meta.xp<powerXP[j]?"Unlock at "+powerXP[j]+" XP":p[1]),meta.xp<powerXP[j]]),meta.equipped[i],v=>{meta.equipped[i]=v;saveMeta()}));
 }
 $("expMenuBtn").onclick=()=>{showExpMenu();$("expDialog").showModal()};
 $("expClose").onclick=()=>$("expDialog").close();
@@ -2402,7 +2402,7 @@ function restoreCheckpoint(){
  expCooldowns,phaseT,cloneT,evolution,peakCombo,checkpointMark}=s);
  blocks.splice(0,blocks.length,...s.layout);navDirty=true;flow=[];flowT=0;particles=[];attackFx=[];floaters=[];
  keys={};virtualKeys.clear();moveVelocity={x:0,z:0};inputSig="";inv=2;jumpT=0;dashT=0;arcHeld=false;arcFiring=false;arcRepeat=0;
- resetFlowPlay();mode="playing";$("overlay").hidden=true;$("hud").hidden=false;hud();captureMouse();banner("CHECKPOINT RESTORED")
+ resetFlowPlay();mode="playing";$("overlay").hidden=true;$("hud").hidden=false;resetTaskCardPreview();hud();captureMouse();banner("CHECKPOINT RESTORED")
 }
 function showBriefing(o){
  mode="briefing";releaseMouse();keys={};arcHeld=false;arcFiring=false;

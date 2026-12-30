@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090e1a"><title>Echo Survival · 3D Action</title><link rel="stylesheet" href="style.css"></head>
 <body><canvas id="world"></canvas><div class="shade"></div>
-<header><div class="brand"><span class="logo">◈</span><div><b>ECHO SURVIVAL</b><small>3D ACTION · ENDLESS / STAGED</small></div></div><div class="tools"><button id="sound">♪ Sound on</button><button id="fullscreenBtn" hidden>⛶ Fullscreen</button><button id="pause" hidden>Ⅱ Pause</button></div></header>
+<header><button id="expMenuBtn" class="settingsIcon" type="button" aria-label="Settings" title="Settings">⚙</button><div class="brand"><span class="logo">◈</span><div><b>ECHO SURVIVAL</b><small>3D ACTION · ENDLESS / STAGED</small></div></div><div class="tools"><button id="sound">♪ Sound on</button><button id="fullscreenBtn" hidden>⛶ Fullscreen</button><button id="pause" hidden>Ⅱ Pause</button></div></header>
 <div id="hud" hidden><canvas id="combatUI"></canvas><div class="stats"><div><small id="stageLabel">STAGE</small><strong id="stage">01</strong></div><div><small>SCORE</small><strong id="score">000000</strong></div><div><small id="clockLabel">SECTOR TIME</small><strong id="clock">24</strong></div></div>
 <div class="left"><small>PHASE INTEGRITY</small><div class="health"><i id="hpbar"></i></div><b id="hp">100 / 100</b><div class="combo" id="combo">×1 COMBO</div></div>
 <div class="right"><small>THREAT LEVEL</small><b id="threat">I · LOW</b><p id="event">Awaiting wave</p><div class="counts"><small>ECHOES</small><b id="echoCount">1</b><small>MILESTONES</small><b id="milestoneCount">0</b><small>DESTROYED</small><b id="defeated">0</b></div><div class="shiftinfo"><small>NEXT FIELD SHIFT</small><b id="cycle">11s</b><small id="pressure">LEVEL 1</small></div></div>
 <section id="practicePanel" hidden><small>TRAINING ARENA</small><b>Practice goals</b><ul id="practiceGoals"></ul><button id="exitPractice">Exit practice</button><span>Esc to pause · T to exit</span></section>
 <nav id="hudTools" aria-label="Gameplay panels">
 <button id="hudMapBtn" aria-pressed="false" title="Map (M)">Map <kbd>M</kbd></button>
-<button id="hudPowersBtn" aria-pressed="false" title="Powers (P)">Powers <kbd>P</kbd></button>
+<button id="hudPowersBtn" aria-pressed="false" aria-label="Open other powers" title="Other powers (P)">Powers <kbd>P</kbd></button><button id="hudTaskBtn" aria-pressed="false" aria-label="Show current task" title="Show current task">Task</button>
 <button id="hudDetailsBtn" aria-pressed="false" title="Details (V)">Stats <kbd>V</kbd></button>
 <button id="hudHelpBtn" aria-pressed="false" title="Help (H)">Help <kbd>H</kbd></button>
 <button id="mobileMoreBtn" aria-expanded="false" aria-controls="mobileMoreMenu">More</button>
@@ -29,7 +29,7 @@
 <div id="controlSelect"><small id="controlTitle">DESKTOP CONTROLS</small><p id="controlSummary">WASD / arrow keys move · mouse looks and aims</p></div>
 <div id="modes" hidden><small>PLAY A CORE MODE</small><div class="choices"><button class="choice selected" data-mode="endless"><b>Endless</b><span>Take new tasks as Echoes grow stronger</span></button><button class="choice" data-mode="staged"><b>Staged</b><span>100 missions across 10 themed chapters</span></button></div></div>
 <div id="upgrade" hidden></div>
-<div class="startActions"><button id="primary">Start Endless →</button><button id="tutorialStart" class="tutorialButton">Tutorial</button><button id="expMenuBtn" class="tutorialButton">Settings</button></div>
+<div class="startActions"><button id="primary">Start Endless →</button><button id="tutorialStart" class="tutorialButton">Tutorial</button></div>
 <div class="record" id="record">PERSONAL BEST · —</div></div></section>
 <dialog id="tutorialDialog" aria-labelledby="tutorialTitle">
 <div class="tutorialHead"><small>FIELD GUIDE</small><button id="tutorialClose" aria-label="Close tutorial">✕</button></div>
