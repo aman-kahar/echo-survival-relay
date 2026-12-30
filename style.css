@@ -806,3 +806,17 @@ body.compactPlay:not(.touchDevice) #coach{bottom:145px;max-width:min(420px,calc(
 /* Keep mobile support abilities available without opening the More panel. */
 body.touchDevice.compactPlay.buttonsMode:not(.hudPowers) .footer .supportGroup{display:contents!important}
 body.touchDevice.compactPlay.buttonsMode:not(.hudPowers) .footer .supportGroup .secondaryPower{display:grid!important;pointer-events:auto!important}
+
+/* Final HUD cleanup: keep the objective centered above the action without
+   covering the player, and leave only useful status and controls visible. */
+body.compactPlay:not(.touchDevice) #expHud{
+ top:94px!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+ width:min(460px,44vw)!important;max-width:460px!important;max-height:116px;
+ padding:8px 12px;background:#091426ef;border-color:#35556b;text-align:center
+}
+body.compactPlay:not(.touchDevice) #expObjective{font-size:14px;line-height:1.25}
+body.compactPlay:not(.touchDevice) #expDetail{margin-top:4px;font-size:11px;line-height:1.3}
+body.compactPlay:not(.touchDevice) #expProgress{margin-top:3px;font-size:9px!important;line-height:1.25}
+body.compactPlay:not(.touchDevice) #coach{display:none!important}
+body.compactPlay .left .combo{display:none!important}
+@media(max-width:1050px) and (min-width:701px){body.compactPlay:not(.touchDevice) #expHud{width:min(420px,48vw)!important}}

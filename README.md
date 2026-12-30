@@ -25,6 +25,10 @@ Desktop uses WASD or arrow-key movement (S or Down moves back), drag the arena t
 
 The game needs WebGL. If graphics cannot start, the home screen explains how to check browser hardware acceleration. Mobile performance depends on the device's GPU and browser; rotate to landscape for a wider control layout if needed.
 
+## Score
+
+Score is earned through play: defeating Echoes, collecting milestones, landing skillful near-miss dodges, and completing objectives. Time survived is shown as a run timer and does not add points by itself.
+
 ## Play flow
 
 Choose a mode, then press **Start**. Staged opens the level selector before a mission. Each mission shows **GOAL** and **DO THIS** before play; its on-screen card keeps the current action visible. Pause during play to resume or return to the home screen.

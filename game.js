@@ -889,7 +889,7 @@ function tick(dt){
  flowTick(dt);cameraDt=dt;cueT=Math.max(0,cueT-dt);total+=dt;stageTime-=dt;inv=Math.max(0,inv-dt);slowT=Math.max(0,slowT-dt);jumpT=Math.max(0,jumpT-dt);if(jumpT===0){airBase=0;doubleUsed=false}dashT=Math.max(0,dashT-dt);slideT=Math.max(0,slideT-dt);slideCooldown=Math.max(0,slideCooldown-dt);
  for(let k in cool)cool[k]=Math.max(0,cool[k]-dt);
  comboTime-=dt;if(comboTime<=0)combo=1;
- charge=Math.min(100,charge+dt*1.25);score+=dt*10*(1+mods.score*.2);
+ charge=Math.min(100,charge+dt*1.25);
  if(inv<=0)hp=Math.min(100+mods.armor*20,hp+dt*1.2);
  lookInputT=Math.max(0,lookInputT-dt);
  let lookActive=false;
@@ -1051,7 +1051,7 @@ function coaching(){
 function hud(){
  $("pause").hidden=mode!=="playing";document.body.classList.add("compactPlay");flowHud();peakCombo=Math.max(peakCombo,combo);expHud();syncTaskCard();campaignRender();checkPersonalBest();
  $("stage").textContent=practiceActive?"PRACTICE":mirrorRun?String(mirrorRun.phase+1).padStart(2,"0"):String(stage).padStart(2,"0");$("score").textContent=String(Math.floor(score)).padStart(6,"0");$("clock").textContent=practiceActive?"∞":expState?.arena?Math.floor(runType==="endless"?total:expState.main.time)+"s":String(Math.max(0,Math.ceil(stageTime))).padStart(2,"0");
- $("clockLabel").textContent=mirrorRun?"RUN TIME":runType==="endless"?"TIME SURVIVED":"SECTOR TIME";$("stageLabel").textContent=mirrorRun?"SECTION":runType==="endless"?"LEVEL":"STAGE";
+ $("clockLabel").textContent=mirrorRun?"RUN TIME":runType==="endless"?"RUN TIME":"SECTOR TIME";$("stageLabel").textContent=mirrorRun?"SECTION":runType==="endless"?"LEVEL":"STAGE";
  let state=playerState();$("coverStatus").hidden=!playerInCover();$("activity").textContent=state;$("tagAction").textContent=state;$("coachHint").textContent=coaching();
  let max=100+mods.armor*20;$("hp").textContent=Math.ceil(hp)+" / "+max;$("hpbar").style.width=(hp/max*100)+"%";
  $("echoCount").textContent=enemies.length;$("milestoneCount").textContent=collected;
@@ -2232,7 +2232,7 @@ function expHud(){
    $("expNavArrow").style.transform="rotate("+angle+"rad)";$("expNavDist").textContent=p.name+" "+Math.round(dist(player,p))+"m"}
   let near=r.portals.find(v=>dist(v,player)<2.1);
   $("expInteract").hidden=!near;$("expInteract").textContent=near?(touchDevice?"ENTER · "+near.name:"G · "+near.name):"G";
-  for(let i=0;i<8;i++){let b=$("expPower"+i);if(b)b.textContent=(i+1)+" · "+(meta.xp<powerXP[meta.equipped[i]]?"Locked":powerList[meta.equipped[i]][0])+(expCooldowns[meta.equipped[i]]>0?" "+Math.ceil(expCooldowns[meta.equipped[i]])+"s":"")}
+  for(let i=0;i<8;i++){let b=$("expPower"+i);if(b){b.hidden=meta.xp<powerXP[meta.equipped[i]];b.textContent=(i+1)+" · "+powerList[meta.equipped[i]][0]+(expCooldowns[meta.equipped[i]]>0?" "+Math.ceil(expCooldowns[meta.equipped[i]])+"s":"")}}$("expPowers").hidden=!meta.equipped.some(id=>meta.xp>=powerXP[id]);
   return
  }
  if(show&&expState.arena){
@@ -2243,9 +2243,9 @@ function expHud(){
   $("expNav").hidden=true;
   $("expInteract").hidden=!(expState.secretRoom||(!expState.secretFound&&expState.secret&&dist(player,expState.secret)<2.2));
   $("expInteract").textContent=expState.secretRoom?"G - Return":"G - Enter secret room";
-  for(let i=0;i<8;i++){
-   let b=$("expPower"+i);if(b)b.textContent=(i+1)+" - "+(meta.xp<powerXP[meta.equipped[i]]?"Locked":powerList[meta.equipped[i]][0])+(expCooldowns[meta.equipped[i]]>0?" "+Math.ceil(expCooldowns[meta.equipped[i]])+"s":"")
-  }
+   for(let i=0;i<8;i++){
+    let b=$("expPower"+i);if(b){b.hidden=meta.xp<powerXP[meta.equipped[i]];b.textContent=(i+1)+" - "+powerList[meta.equipped[i]][0]+(expCooldowns[meta.equipped[i]]>0?" "+Math.ceil(expCooldowns[meta.equipped[i]])+"s":"")}
+   }$("expPowers").hidden=!meta.equipped.some(id=>meta.xp>=powerXP[id]);
   return
  }
  $("expHud").hidden=!show;if(!show)return;
@@ -2267,9 +2267,9 @@ function expHud(){
  $("expInteract").hidden=!(taskNearby||e.risk||e.secretRoom||cacheNearby||riskNearby);
  let interact=e.secretRoom?"G · Return":e.risk?"G · Leave trial":taskNearby?taskInteractionLabel(o):cacheNearby?"G · Enter cache":riskNearby?"G · Start risk trial":"G · Interact";
  $("expInteract").textContent=touchDevice?interact.replace(/^G\s*·?\s*/,"TAP · "):interact;
- for(let i=0;i<8;i++){
-  let b=$("expPower"+i);if(b)b.textContent=(i+1)+" · "+(meta.xp<powerXP[meta.equipped[i]]?"Locked":powerList[meta.equipped[i]][0])+(expCooldowns[meta.equipped[i]]>0?" "+Math.ceil(expCooldowns[meta.equipped[i]])+"s":"")
- }
+  for(let i=0;i<8;i++){
+   let b=$("expPower"+i);if(b){b.hidden=meta.xp<powerXP[meta.equipped[i]];b.textContent=(i+1)+" · "+powerList[meta.equipped[i]][0]+(expCooldowns[meta.equipped[i]]>0?" "+Math.ceil(expCooldowns[meta.equipped[i]])+"s":"")}
+  }$("expPowers").hidden=!meta.equipped.some(id=>meta.xp>=powerXP[id]);
 }
 function showExpMenu(){
  let root=$("expContent");root.replaceChildren();
