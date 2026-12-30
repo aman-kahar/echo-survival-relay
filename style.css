@@ -262,3 +262,31 @@ body.buttonsMode .pad small{font-size:10px}
  button{touch-action:manipulation}
  #hudTools button,#expHud button,.tools button{min-height:44px}
 }
+
+/* Direct touch movement and camera look */
+#virtualControls{position:fixed;z-index:1;inset:0;pointer-events:none}
+#moveStick{position:absolute;left:calc(10px + env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));width:142px;height:158px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+#moveStick small{color:#b9e7f1;font:700 10px Consolas,monospace;letter-spacing:1px;text-shadow:0 1px 5px #000}
+.stickBase{position:relative;width:132px;height:132px;border:1px solid #81dced88;border-radius:50%;background:radial-gradient(circle,#163951b8 0,#0c1a2bd1 62%,#102034d9 63%);box-shadow:inset 0 0 22px #4ddcf322,0 4px 18px #0007;touch-action:none}
+.stickBase::before,.stickBase::after{content:"";position:absolute;pointer-events:none;background:#8adce526}
+.stickBase::before{width:1px;height:72%;left:50%;top:14%}.stickBase::after{height:1px;width:72%;left:14%;top:50%}
+#moveThumb{position:absolute;left:50%;top:50%;width:48px;height:48px;transform:translate(-50%,-50%);border:1px solid #a6f5ff;border-radius:50%;background:radial-gradient(circle at 35% 30%,#8bf4ff,#2387a9 72%);box-shadow:0 0 18px #28c8e878;pointer-events:none;transition:background .1s}
+#moveStick.active #moveThumb{background:radial-gradient(circle at 35% 30%,#d2fcff,#38bed6 72%)}
+.lookZone{position:absolute;top:122px;right:0;bottom:calc(166px + env(safe-area-inset-bottom));width:min(48vw,560px);min-height:130px;padding:10px;display:flex;justify-content:flex-end;align-items:flex-start;border:1px solid #7cdbed12;border-right:0;border-radius:18px 0 0 18px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.lookZone span{padding:6px 9px;border:1px solid #6ab9c533;border-radius:12px;background:#09152666;color:#abd5e1aa;font:9px Consolas,monospace;letter-spacing:.7px;pointer-events:none}
+.lookZone.active{background:linear-gradient(90deg,#26d8ff0c,transparent);border-color:#7cdbed33}
+.lookZone.active span{color:#c5f5ff;background:#091526aa}
+@media(max-width:700px){
+ #moveStick{left:calc(6px + env(safe-area-inset-left));bottom:calc(7px + env(safe-area-inset-bottom));width:128px;height:140px}
+ .stickBase{width:120px;height:120px}
+ #moveThumb{width:46px;height:46px}
+ .lookZone{top:135px;bottom:calc(158px + env(safe-area-inset-bottom));width:48vw;min-height:100px;padding:8px}
+ body.compactPlay.buttonsMode:not(.hudPowers) .footer,body.compactPlay.hudPowers .footer{bottom:calc(180px + env(safe-area-inset-bottom))}
+}
+@media(max-height:520px) and (max-width:1000px){
+ #moveStick{width:116px;height:124px;bottom:calc(5px + env(safe-area-inset-bottom))}
+ .stickBase{width:104px;height:104px}
+ #moveThumb{width:40px;height:40px}
+ .lookZone{top:94px;bottom:calc(138px + env(safe-area-inset-bottom));min-height:80px}
+ body.compactPlay.buttonsMode:not(.hudPowers) .footer,body.compactPlay.hudPowers .footer{bottom:calc(142px + env(safe-area-inset-bottom))}
+}

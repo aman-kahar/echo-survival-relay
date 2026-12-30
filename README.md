@@ -21,7 +21,7 @@ Before a staged level begins, its briefing shows the goal and chapter signature 
 
 ## Controls
 
-On desktop, choose Mouse + keyboard for mouse look and WASD or arrow-key movement. On touch devices, the game defaults to Keyboard / touch buttons: use the on-screen move and look pads, plus the visible power buttons. The same mode also supports a physical keyboard. You can change the control style on the home screen, and your choice is saved on that device. Use the Powers panel for the rest of the abilities. Shift dashes, Space jumps, Z slides, C rewinds, and Esc pauses when using a keyboard. Tutorial includes an arena to practice movement and powers.
+On desktop, choose Mouse + keyboard for mouse look and WASD or arrow-key movement. On touch devices, the game defaults to Touch controls: drag the joystick at the lower left to move, drag the right side of the play area to look around, and tap the visible power buttons. A physical keyboard also works in this mode. You can change the control style on the home screen, and your choice is saved on that device. Use the Powers panel for the rest of the abilities. Shift dashes, Space jumps, Z slides, C rewinds, and Esc pauses when using a keyboard. Tutorial includes an arena to practice movement and powers.
 
 The game needs WebGL. If graphics cannot start, the home screen explains how to check browser hardware acceleration. Mobile performance depends on the device's GPU and browser; rotate to landscape for a wider control layout if needed.
 
