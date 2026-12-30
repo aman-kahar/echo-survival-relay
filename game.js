@@ -247,7 +247,19 @@ function renderSupportPowerPicker(){
  $("powerPickStart").disabled=count!==4;
  $("powerPickStart").textContent=pendingPowerLaunch?.kind==="campaignLaunch"?"Start level "+pendingPowerLaunch.level+" →":pendingPowerLaunch?.kind==="campaignContinue"?"Resume level →":"Start run →";
  let requiredCount=required.size;
- $("powerPickHint").textContent=requiredCount?"Rewind is required for Echo Trap. Choose three more support powers; your four main actions stay available.":"Choose exactly four support powers for this run. Your four main actions stay available."
+ let launchKind=pendingPowerLaunch?.kind;
+ if(launchKind==="endless")$("powerPickHint").textContent="First task: defeat one Echo. Rewind is set for a later Echo Trap. Choose three more supports.";
+ else if(launchKind==="campaignLaunch"){
+  let goal=objectiveText(campaignObjectivePreview(pendingPowerLaunch.level));
+  $("powerPickHint").textContent="Level "+pendingPowerLaunch.level+" goal: "+goal+". "+(requiredCount?"Rewind is required; choose three more.":"Choose four supports.")
+ }else if(requiredCount)$("powerPickHint").textContent="This level has an Echo Trap. Rewind is required; choose three more supports.";
+ else if(launchKind==="campaignContinue")$("powerPickHint").textContent="Choose four supports for your saved level. Your four main actions stay available.";
+ else $("powerPickHint").textContent="Choose four support powers. Dash, Jump, Arc Strike, and Slide stay available.";
+}
+function chooseRecommendedSupportPowers(){
+ let chosen=new Set(pendingPowerLaunch?.required||[]);
+ for(let id of ["pulse","slow","nova","rewind","ultimateSkill"])if(chosen.size<4)chosen.add(id);
+ powerPickerSelection=chosen;renderSupportPowerPicker()
 }
 function openSupportPowerPicker(kind,level=null,required=[],returnToCampaign=false){
  pendingPowerLaunch={kind,level,required:[...required],returnToCampaign};powerPickerSelection=new Set(required);
@@ -465,7 +477,7 @@ function novaBurst(){
 }
 const tutorialPages=[
  {title:"Your mission",body:"<p>Choose <b>Endless</b> for an evolving run with rising pressure, or <b>Staged</b> for 100 missions across ten worlds. Read the objective card before each task and follow its marker.</p><p>Defeat Echoes, break marked barriers, survive hazards, and clear the chapter boss every tenth level.</p>"},
- {title:"Movement",body:"<ul><li><b>Desktop:</b> move with WASD or arrow keys and look with the mouse. <b>Mobile:</b> touch and drag anywhere on the field to move. A second finger can look around, and you can tap powers while moving.</li><li><b>Shift</b> dashes. <b>Space</b> jumps and double-jumps. <b>Z</b> slides.</li></ul>"},
+ {title:"Movement",body:"<ul><li><b>Desktop:</b> WASD or arrow keys move; S or Down moves backward. Move the mouse over the arena to turn the camera and character. You can click powers or use their key labels.</li><li><b>Mobile:</b> drag on the left side to move, use a second finger on the field to look, and tap powers while moving.</li></ul>"},
  {title:"Powers",body:"<ul><li>Hold <b>F</b> for Arc. <b>E</b> fires a stun pulse, <b>R</b> uses Nova, and <b>Q</b> slows nearby threats.</li><li><b>C</b> rewinds your movement to solve Echo Relay tasks. <b>X</b> spends full charge. Use E in the air for a landing pulse.</li></ul>"},
  {title:"Read each task",body:"<ul><li>The objective panel shows <b>DO THIS</b> and <b>PROGRESS</b>. Follow its arrow and distance. Press <b>G</b> only when the interaction prompt appears.</li><li>For Counterhunt, read the shield marker and match it: Arc with F, Pulse with E, or Nova with R. Echo Relay asks you to record the route with C.</li><li>Every Staged chapter has a signature challenge at levels 1, 4 and 7, then a boss level that tests that chapter’s rule. Threats arrive one at a time with warnings.</li></ul>"}
 ];
@@ -802,8 +814,8 @@ function refreshControls(){
  document.body.classList.toggle("touchDevice",touchDevice);
  $("virtualControls").hidden=!touchDevice;
  $("fullscreenBtn").hidden=!touchDevice;$("expMenuBtn").setAttribute("aria-label","Settings");$("controlTitle").textContent=touchDevice?"TOUCH CONTROLS":"DESKTOP CONTROLS";
-  $("controlSummary").textContent=touchDevice?"Left side moves · right side looks · tap a power":"WASD / arrows move · mouse looks · S / ↓ backs up";
- $("mouseHint").textContent=touchDevice?"Left side moves · second finger looks · tap a power":"Move mouse over the arena to look · drag to fine-adjust";
+  $("controlSummary").textContent=touchDevice?"Left side moves · right side looks · tap a power":"WASD / arrows move · mouse turns view + character · S / ↓ backs up";
+ $("mouseHint").textContent=touchDevice?"Left side moves · second finger looks · tap a power":"Move mouse over arena to turn view + character · drag to fine-adjust";
 }
 let mobileLayoutState="",lastMobilePlaying=false,lastPortraitOrientation=false,touchLookHintUntil=0,touchLookHintDismissed=false;
 function syncMobileLayout(){
@@ -893,7 +905,7 @@ for(let b of document.querySelectorAll("[data-action]")){
 }
 refreshControls();
 function captureMouse(){
- if(controlStyle==="mouse")$("mouseHint").textContent="Move mouse over the arena to look · drag to fine-adjust"
+ if(controlStyle==="mouse")$("mouseHint").textContent="Move mouse over arena to turn view + character · drag to fine-adjust"
 }
 function queueMouseLook(dx,dy,gain){
  dx=clamp(dx,-120,120);dy=clamp(dy,-120,120);
@@ -909,10 +921,10 @@ function releaseMouse(){
 }
 document.addEventListener("pointerlockchange",()=>{
  mouseLocked=document.pointerLockElement===canvas;
-  if(mouseLocked){hadLock=true;manualView=true;$("mouseHint").textContent="WASD / arrows move · mouse look active · Esc releases"}
-  else{let was=hadLock;hadLock=false;$("mouseHint").textContent="Move mouse over the arena to look · drag to fine-adjust";if(was&&mode==="playing")pause()}
+  if(mouseLocked){hadLock=true;manualView=true;$("mouseHint").textContent="WASD / arrows move · mouse turns view + character · Esc releases"}
+  else{let was=hadLock;hadLock=false;$("mouseHint").textContent="Move mouse over arena to turn view + character · drag to fine-adjust";if(was&&mode==="playing")pause()}
 });
-document.addEventListener("pointerlockerror",()=>{$("mouseHint").textContent="Move mouse over the arena to look · drag to fine-adjust"});
+document.addEventListener("pointerlockerror",()=>{$("mouseHint").textContent="Move mouse over arena to turn view + character · drag to fine-adjust"});
 canvas.addEventListener("pointerdown",e=>{if(mode==="playing"&&controlStyle==="mouse"&&mouseLocked&&e.button===0){beginArcHold()}});
 function releaseArcPointer(e){if(arcPointerId===null||arcPointerId===e.pointerId){arcHeld=false;arcPointerId=null}}
 window.addEventListener("pointerup",releaseArcPointer);window.addEventListener("pointercancel",releaseArcPointer);
@@ -2413,7 +2425,7 @@ function showExpMenu(){
  let gameplay=group("Gameplay");
  row(gameplay,"Class",select(classes.map((c,i)=>[i,c[0]+" · "+c[1]]),meta.playerClass,v=>{meta.playerClass=v;saveMeta()}));
  row(gameplay,"Difficulty",select([[0,"Relaxed"],[1,"Standard"],[2,"Intense"]],meta.modifier,v=>{meta.modifier=v;saveMeta()}));
- row(gameplay,"Challenge rules",select([[0,"Standard"],[1,"Faster hazards"]],meta.challenge,v=>{meta.challenge=v;saveMeta()}));
+ row(gameplay,"Completed Staged replay rule",select([[0,"Standard"],[1,"Faster hazards"]],meta.challenge,v=>{meta.challenge=v;saveMeta()}));
  row(gameplay,"Character color",select(skins.map((s,i)=>[i,s[0]+(meta.xp<s[2]?" · Locked":""),meta.xp<s[2]]),meta.skin,v=>{meta.skin=v;saveMeta()}));
 }
 $("expMenuBtn").onclick=()=>{showExpMenu();$("expDialog").showModal()};
@@ -2597,6 +2609,7 @@ $("campaignClose").onclick=()=>$("campaignDialog").close();
 $("campaignLaunch").onclick=()=>openSupportPowerPicker("campaignLaunch",campaignSelected,requiredSupportPowers(campaignSelected),true);
 $("campaignContinue").onclick=()=>{let saved=campaignCheckpointInfo(),level=saved?.stage||meta.campaignResume,required=saved?.state?.expState?.main?.type==="echoLink"?["rewind"]:requiredSupportPowers(level);openSupportPowerPicker("campaignContinue",level,required,true)};
 $("powerPickCancel").onclick=cancelSupportPowerPicker;
+$("powerPickRecommended").onclick=chooseRecommendedSupportPowers;
 $("powerPickStart").onclick=confirmSupportPowerPicker;
 $("powerPickDialog").addEventListener("cancel",e=>{e.preventDefault();cancelSupportPowerPicker()});
 $("relayRewindBtn").onclick=()=>["staged","endless"].includes(runType)&&expState?.main?.type==="echoLink"?rewindTime():relayRewind();

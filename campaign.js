@@ -2,9 +2,8 @@
 let campaignSelected=1;
 let campaignCheckpointT=0;
 const campaignMapVersion=6;
-// Keep every stage available during development. Set false after final playtesting
-// to restore the normal sequential level unlocks.
-const campaignTestingUnlockAll=true;
+// Public release uses the normal sequential campaign progression.
+const campaignTestingUnlockAll=false;
 const campaignChapterRules=[
  {type:"echoLink",name:"Echo trap",detail:"Lead an Echo across the pink trap, rewind your route, then strike while it is stunned."},
  {type:"evade",name:"Precision dodge",detail:"Read each warning and dodge at the last safe moment."},

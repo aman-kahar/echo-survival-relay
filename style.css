@@ -1265,3 +1265,15 @@ body.compactPlay #hud #powerPanel:not(.powerBoxClosed) .supportGroup{
  background:rgba(9,20,38,.72)!important;
  box-shadow:0 5px 16px rgba(0,0,0,.28)!important
 }
+body.compactPlay:not(.touchDevice) #powerPanel .secondaryPower{position:relative!important}
+body.compactPlay:not(.touchDevice) #powerPanel .quickPower kbd,
+body.compactPlay:not(.touchDevice) #powerPanel .secondaryPower kbd{
+ display:block!important;position:absolute;top:3px;right:3px;z-index:2;margin:0;padding:1px 3px;
+ border:1px solid #35566a;border-radius:4px;background:#091426d9;color:#a9eaf2;
+ font:700 6px/1.1 Consolas,monospace;letter-spacing:0
+}
+body.compactPlay:not(.touchDevice) button,
+body.compactPlay:not(.touchDevice) a,
+body.compactPlay:not(.touchDevice) select,
+body.compactPlay:not(.touchDevice) input[type="range"],
+body.compactPlay:not(.touchDevice) [role="button"]{cursor:pointer!important}
