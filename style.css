@@ -1199,3 +1199,61 @@ body.compactPlay.hudHelp #hud #coach{
  body.compactPlay.hudDetails #hud .right{right:8px!important;top:54px!important;width:145px!important}
  body.compactPlay.hudHelp #hud #coach{right:8px!important;top:54px!important;width:min(220px,calc(100vw - 16px))!important}
 }
+
+/* Final top edge and two clearly separated power groups. */
+body.compactPlay:not(.touchDevice) #expHud{
+ top:0!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translateX(-50%)!important;
+ width:max-content!important;min-width:min(360px,calc(100vw - 320px))!important;max-width:min(680px,calc(100vw - 320px))!important
+}
+body.touchDevice.compactPlay #expHud{
+ top:0!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translateX(-50%)!important;
+ width:max-content!important;min-width:min(300px,calc(100vw - 320px))!important;max-width:min(620px,calc(100vw - 320px))!important
+}
+body.compactPlay #hud #powerPanel:not(.powerBoxClosed){
+ right:16px!important;bottom:28px!important;width:min(280px,calc(100vw - 24px))!important;max-width:280px!important;
+ max-height:min(58dvh,420px)!important;overflow-x:hidden!important;overflow-y:auto!important;
+ gap:8px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important
+}
+body.compactPlay #hud #powerPanel:not(.powerBoxClosed) .quickGroup,
+body.compactPlay #hud #powerPanel:not(.powerBoxClosed) .supportGroup{
+ display:grid!important;width:100%!important;min-width:0!important;margin:0!important;
+ padding:8px!important;border:1px solid #35556b!important;border-radius:12px!important;background:#091426ed!important;
+ box-shadow:0 5px 18px #0005!important
+}
+body.compactPlay #hud #powerPanel:not(.powerBoxClosed) .quickGroup{
+ grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px!important
+}
+body.compactPlay #hud #powerPanel:not(.powerBoxClosed) .quickPower{width:100%!important;aspect-ratio:1/1!important}
+body.compactPlay #hud #powerPanel:not(.powerBoxClosed) .supportGroup{
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important
+}
+body.compactPlay #hud #powerPanel:not(.powerBoxClosed) .supportGroup::before{content:"CHOSEN SUPPORT POWERS"!important;grid-column:1/-1!important}
+body.compactPlay #hud #powerPanel:not(.powerBoxClosed) .secondaryPower[hidden]{display:none!important}
+body.compactPlay #hud #powerPanel:not(.powerBoxClosed) .secondaryPower{height:38px!important;min-height:38px!important;border-radius:8px!important}
+body.compactPlay #hud #powerPanel:not(.powerBoxClosed) #expPowers{display:none!important}
+body.touchDevice.compactPlay #hud #powerPanel:not(.powerBoxClosed){
+ right:12px!important;bottom:calc(24px + env(safe-area-inset-bottom))!important;width:min(250px,calc(100vw - 16px))!important;
+ max-width:250px!important;max-height:min(54dvh,320px)!important;gap:6px!important
+}
+body.touchDevice.compactPlay #hud #powerPanel:not(.powerBoxClosed) .quickGroup,
+body.touchDevice.compactPlay #hud #powerPanel:not(.powerBoxClosed) .supportGroup{padding:6px!important}
+body.touchDevice.compactPlay #hud #powerPanel:not(.powerBoxClosed) .quickGroup{gap:4px!important}
+body.touchDevice.compactPlay #hud #powerPanel:not(.powerBoxClosed) .quickPower{grid-template-rows:13px auto 8px!important}
+body.touchDevice.compactPlay #hud #powerPanel:not(.powerBoxClosed) .quickPower .touchIcon{font-size:12px!important}
+body.touchDevice.compactPlay #hud #powerPanel:not(.powerBoxClosed) .quickPower b{font-size:6.5px!important}
+body.touchDevice.compactPlay #hud #powerPanel:not(.powerBoxClosed) .quickPower small{font-size:6px!important}
+body.touchDevice.compactPlay #hud #powerPanel:not(.powerBoxClosed) .supportGroup{gap:4px!important}
+body.touchDevice.compactPlay #hud #powerPanel:not(.powerBoxClosed) .secondaryPower{height:34px!important;min-height:34px!important}
+
+#powerPickDialog{width:min(540px,92vw);max-height:88dvh;overflow:auto;color:#dceefa;background:#0c1829;border:1px solid #426780;border-radius:12px;padding:20px;box-shadow:0 20px 80px #0009}
+#powerPickDialog::backdrop{background:#040a15c9;backdrop-filter:blur(3px)}
+#powerPickDialog h2{margin:8px 0;font-size:clamp(22px,4vw,30px)}
+#powerPickDialog p{margin:6px 0;color:#b8ccdc;font:12px/1.45 Consolas,monospace}
+#powerPickOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.powerPickOption{display:grid;align-content:center;gap:4px;min-width:0;min-height:66px;padding:9px 11px;border:1px solid #35536c;border-radius:9px;background:#122237;color:#dceefa;text-align:left;touch-action:manipulation}
+.powerPickOption b{font-size:13px;color:#e8faff}.powerPickOption span{font-size:10px;line-height:1.25;color:#a9c5d8}.powerPickOption small{font:8px Consolas,monospace;letter-spacing:.4px;color:#86bac8}
+.powerPickOption[aria-pressed="true"]{border-color:#5ce8f7;background:#124052;box-shadow:inset 0 0 0 1px #5ce8f766}
+.powerPickOption[aria-pressed="true"] small{color:#8ff5fb}
+#powerPickDialog .startActions{justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid #294259}
+#powerPickStart:disabled{opacity:.45;cursor:not-allowed;transform:none}
+@media(max-width:560px){#powerPickDialog{padding:14px}#powerPickOptions{gap:6px}.powerPickOption{min-height:60px;padding:7px 8px}.powerPickOption b{font-size:12px}.powerPickOption span{font-size:9px}}
