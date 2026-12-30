@@ -284,3 +284,71 @@ body.buttonsMode{touch-action:none}
  #moveThumb{width:40px;height:40px}
  body.compactPlay.buttonsMode:not(.hudPowers) .footer,body.compactPlay.hudPowers .footer{bottom:calc(142px + env(safe-area-inset-bottom))}
 }
+
+/* Mobile play HUD: objective, integrity, pause and compact powers */
+.touchIcon{display:none}
+#mobileMoreBtn,#mobileMoreMenu{display:none}
+body.touchDevice.compactPlay .stats,
+body.touchDevice.compactPlay .right,
+body.touchDevice.compactPlay .mapbox,
+body.touchDevice.compactPlay #coach,
+body.touchDevice.compactPlay #waypoint{display:none!important}
+body.touchDevice.compactPlay header{top:8px;right:8px;left:auto}
+body.touchDevice.compactPlay header .brand,
+body.touchDevice.compactPlay #sound{display:none}
+body.touchDevice.compactPlay #pause{width:44px;height:44px;padding:0;font-size:0;display:grid;place-items:center}
+body.touchDevice.compactPlay #pause::after{content:"Ⅱ";font:20px Consolas,monospace}
+body.touchDevice.compactPlay .left{top:8px;left:8px;width:116px;padding:6px 8px;background:#101b2ce8}
+body.touchDevice.compactPlay .left>small{font-size:8px;letter-spacing:.5px}
+body.touchDevice.compactPlay .left .health{margin:5px 0;height:5px}
+body.touchDevice.compactPlay .left>b{font-size:10px}
+body.touchDevice.compactPlay .left .combo{display:none}
+body.touchDevice.compactPlay #hudTools{top:54px;right:8px;left:auto;gap:0}
+body.touchDevice.compactPlay #hudTools>button:not(#hudPowersBtn):not(#mobileMoreBtn){display:none}
+body.touchDevice.compactPlay #hudPowersBtn{min-width:68px;min-height:42px;padding:5px 9px;font-size:11px}
+body.touchDevice.compactPlay #hudPowersBtn kbd{display:none}
+body.touchDevice.compactPlay #mobileMoreBtn{display:block;min-width:54px;min-height:42px;padding:5px 8px;font-size:11px}
+body.touchDevice.compactPlay #mobileMoreMenu{position:absolute;top:48px;right:0;display:grid;gap:5px;padding:7px;background:#0d192bf2;border:1px solid #36536a;border-radius:10px;box-shadow:0 8px 24px #0007}
+body.touchDevice.compactPlay #mobileMoreMenu[hidden]{display:none!important}
+body.touchDevice.compactPlay #mobileMoreMenu button{min-width:88px;min-height:42px;padding:7px 10px;border:1px solid #35536c;border-radius:7px;background:#14243a;color:#c8e8f2;text-align:left;font-size:11px}
+body.touchDevice.compactPlay.hudMap .mapbox{display:block!important;top:72px;left:8px;width:150px;z-index:5}
+body.touchDevice.compactPlay.hudDetails .right{display:block!important;top:72px;right:8px;width:145px;z-index:5}
+body.touchDevice.compactPlay.hudDetails .stats{display:flex!important;top:72px;left:50%;transform:translateX(-50%);gap:12px;padding:6px 10px;z-index:5}
+body.touchDevice.compactPlay.hudDetails .stats strong{font-size:14px}
+body.touchDevice.compactPlay.hudHelp #coach{display:block!important;top:72px;right:8px;left:auto;bottom:auto;width:190px;z-index:5}
+body.touchDevice.compactPlay #expHud{top:8px;left:50%;transform:translateX(-50%);width:min(48vw,480px);max-height:72px;overflow:hidden;padding:6px 9px;background:#0a1729d9;border-radius:8px}
+body.touchDevice.compactPlay #expObjective{font-size:12px;line-height:1.2}
+body.touchDevice.compactPlay #expDetail{margin-top:3px;font-size:10px;line-height:1.2}
+body.touchDevice.compactPlay #expProgress{margin-top:2px;font-size:9px!important}
+body.touchDevice.compactPlay #expStatus{display:none}
+body.touchDevice.compactPlay #expNav{margin-top:2px;font-size:9px}
+body.touchDevice.compactPlay.buttonsMode:not(.hudPowers) .footer{display:grid;position:fixed;left:auto;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:max-content;grid-template-columns:repeat(2,46px);gap:5px;padding:0;background:transparent;border:0;pointer-events:auto}
+body.touchDevice.compactPlay.buttonsMode:not(.hudPowers) .footer .skill{display:grid;width:46px;height:46px;min-height:46px;padding:0;place-items:center;border-radius:14px;background:#101c30d9;text-align:center;box-shadow:0 3px 12px #0005}
+body.touchDevice.compactPlay.buttonsMode:not(.hudPowers) .footer .skill:nth-child(1),
+body.touchDevice.compactPlay.buttonsMode:not(.hudPowers) .footer .skill:nth-child(2),
+body.touchDevice.compactPlay.buttonsMode:not(.hudPowers) .footer .skill:nth-child(3),
+body.touchDevice.compactPlay.buttonsMode:not(.hudPowers) .footer .skill:nth-child(5){display:grid}
+body.touchDevice.compactPlay .footer .skill kbd,
+body.touchDevice.compactPlay .footer .skill b,
+body.touchDevice.compactPlay .footer .skill small{display:none}
+body.touchDevice.compactPlay .footer .skill .touchIcon{display:block;font:22px/1 Segoe UI,Arial,sans-serif;color:#b8f5ff}
+body.touchDevice.compactPlay.hudPowers .footer{display:grid;position:fixed;left:auto;right:calc(10px + env(safe-area-inset-right));bottom:calc(66px + env(safe-area-inset-bottom));transform:none;width:max-content;max-width:calc(100vw - 20px);max-height:min(52dvh,230px);grid-template-columns:repeat(3,46px);gap:5px;overflow:auto;padding:8px;background:#0d192bf2;border:1px solid #36536a;border-radius:12px;z-index:5;pointer-events:auto}
+body.touchDevice.compactPlay.hudPowers .footer .skill{display:grid;width:46px;height:46px;min-height:46px;padding:0;place-items:center;border-radius:14px;text-align:center}
+body.touchDevice.compactPlay.hudPowers #expPowers{grid-column:1/-1;max-width:100%}
+body.touchDevice.compactPlay.hudPowers #expPowers button{min-height:40px}
+body.touchDevice.compactPlay #rotatePrompt[hidden]{display:none!important}
+#rotatePrompt{position:fixed;z-index:12;inset:0;display:grid;place-items:center;padding:18px;background:#050b18d9;backdrop-filter:blur(5px)}
+.rotateCard{width:min(360px,92vw);padding:22px;border:1px solid #467289;border-radius:14px;background:#0c1829;text-align:center;box-shadow:0 20px 80px #000b}
+.rotateCard small{color:#73e5f4;font:10px Consolas,monospace;letter-spacing:1.2px}
+.rotateGlyph{display:block;margin:10px 0;color:#72e9fa;font:46px/1 Segoe UI,Arial,sans-serif}
+.rotateCard h2{font-size:22px;margin:8px 0;color:#ecfaff}
+.rotateCard p{color:#abc4d5;font-size:13px;line-height:1.4;margin:8px 0 14px}
+#portraitContinue{min-height:44px;padding:9px 16px;border:1px solid #4a718b;border-radius:8px;background:#142b40;color:#c9eff7}
+@media(orientation:portrait){
+ body.touchDevice.compactPlay #expHud{top:106px;width:calc(100vw - 16px);max-height:82px}
+ body.touchDevice.compactPlay #hudTools{top:54px}
+ body.touchDevice.compactPlay.hudMap .mapbox{top:198px;width:128px}
+ body.touchDevice.compactPlay.hudDetails .right,body.touchDevice.compactPlay.hudHelp #coach{top:198px}
+ body.touchDevice.compactPlay.hudDetails .stats{top:198px}
+ body.touchDevice.compactPlay.buttonsMode:not(.hudPowers) .footer{right:8px;bottom:calc(10px + env(safe-area-inset-bottom))}
+}

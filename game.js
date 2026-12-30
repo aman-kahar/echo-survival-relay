@@ -55,6 +55,7 @@ function setHudPanel(name){
   document.body.classList.toggle(cls,hudPanel===key);
   $(id).setAttribute?.("aria-pressed",String(hudPanel===key))
  }
+ if($("mobileMoreMenu")){$("mobileMoreMenu").hidden=true;$("mobileMoreBtn").setAttribute("aria-expanded","false")}
 }
 function resetHudPanel(){
  if(hudPanel)setHudPanel(hudPanel)
@@ -63,6 +64,10 @@ $("hudMapBtn").onclick=()=>setHudPanel("map");
 $("hudPowersBtn").onclick=()=>setHudPanel("powers");
 $("hudDetailsBtn").onclick=()=>setHudPanel("details");
 $("hudHelpBtn").onclick=()=>setHudPanel("help");
+$("mobileMoreBtn").onclick=()=>{if(hudPanel)setHudPanel(hudPanel);let open=$("mobileMoreMenu").hidden;$("mobileMoreMenu").hidden=!open;$("mobileMoreBtn").setAttribute("aria-expanded",String(open))};
+$("mobileMapBtn").onclick=()=>setHudPanel("map");
+$("mobileStatsBtn").onclick=()=>setHudPanel("details");
+$("mobileHelpBtn").onclick=()=>setHudPanel("help");
 let arcFiring=false,arcHeld=false,arcRepeat=0,arcPointerId=null,runCheckpoint=null,checkpointMark=0,damageDirT=0,damageAngle=0;
 let renderScale=1,frameAverage=1/60,fxBudget=1;
 let moveVelocity={x:0,z:0},keyLookVelocity=0,keyPitchVelocity=0,lookInputT=0,steerYaw=Math.atan2(-12,22),steerRate=0;
@@ -706,11 +711,24 @@ function drawMap(){
 }
 function refreshControls(){
  document.body.classList.toggle("buttonsMode",controlStyle==="buttons");
+ document.body.classList.toggle("touchDevice",touchDevice);
  $("virtualControls").hidden=!touchDevice;
  $("controlTitle").textContent=touchDevice?"TOUCH CONTROLS":"DESKTOP CONTROLS";
  $("controlSummary").textContent=touchDevice?"Drag anywhere to move · second finger looks · tap powers anytime":"WASD / arrow keys move · mouse looks and aims";
  $("mouseHint").textContent=touchDevice?"Touch and drag to move · second finger looks · tap powers anytime":"Click arena to capture mouse · Right-drag to look";
 }
+let portraitPromptDismissed=false,mobileLayoutState="";
+function syncMobileLayout(){
+ let portrait=touchDevice&&innerHeight>innerWidth;
+ if(!portrait)portraitPromptDismissed=false;
+ let modalOpen=$("tutorialDialog").open||$("expDialog").open||$("campaignDialog").open;
+ let showPrompt=portrait&&mode==="playing"&&$("overlay").hidden&&!modalOpen&&!portraitPromptDismissed;
+ let state=portrait+"|"+showPrompt;
+ if(state===mobileLayoutState)return;
+ mobileLayoutState=state;document.body.classList.toggle("touchPortrait",portrait);$("rotatePrompt").hidden=!showPrompt
+}
+$("portraitContinue").onclick=()=>{portraitPromptDismissed=true;syncMobileLayout()};
+window.addEventListener("resize",syncMobileLayout);window.addEventListener("orientationchange",syncMobileLayout);
 function pressed(code){if(keys[code])return true;for(let v of virtualKeys.values())if(v===code)return true;return false}
 for(let b of document.querySelectorAll("[data-key]")){
  b.addEventListener("pointerdown",e=>{
@@ -1156,6 +1174,7 @@ function render(){
  for(let p of particles){if(p.ring){circle(p.x,p.z,p.ring*(1-p.life/.4),p.c,.09,24)}else box(p.x,Math.max(.1,p.y),p.z,.13,.13,.13,p.c,1)}
 }
 function loop(t){
+ syncMobileLayout();
  let raw=last?(t-last)/1000:0;
  if(raw>0&&raw<.25){
   frameAverage=frameAverage*.95+raw*.05;

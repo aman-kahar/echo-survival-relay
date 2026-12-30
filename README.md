@@ -21,7 +21,7 @@ Before a staged level begins, its briefing shows the goal and chapter signature 
 
 ## Controls
 
-Desktop shows mouse and keyboard guidance. On mobile, touch and drag anywhere on the play field to move; a second finger can look around, and power buttons can be tapped while the movement finger stays down. Use the Powers panel for the remaining abilities. Shift dashes, Space jumps, Z slides, C rewinds, and Esc pauses when using a keyboard. Tutorial includes an arena to practice movement and powers.
+Desktop shows mouse and keyboard guidance. Mobile favors landscape and offers a rotate prompt with a portrait continue option. Touch and drag anywhere on the play field to move; a second finger can look around, and compact power buttons can be tapped while the movement finger stays down. Use the Powers panel for the remaining abilities. Shift dashes, Space jumps, Z slides, C rewinds, and Esc pauses when using a keyboard. Tutorial includes an arena to practice movement and powers.
 
 The game needs WebGL. If graphics cannot start, the home screen explains how to check browser hardware acceleration. Mobile performance depends on the device's GPU and browser; rotate to landscape for a wider control layout if needed.
 
