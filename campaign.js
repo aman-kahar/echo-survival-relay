@@ -2,8 +2,8 @@
 let campaignSelected=1;
 let campaignCheckpointT=0;
 const campaignMapVersion=6;
-// Public release uses the normal sequential campaign progression.
-const campaignTestingUnlockAll=false;
+// Keep every mission available while the campaign is being tested.
+const campaignTestingUnlockAll=true;
 const campaignChapterRules=[
  {type:"echoLink",name:"Echo trap",detail:"Lead an Echo across the pink trap, rewind your route, then strike while it is stunned."},
  {type:"evade",name:"Precision dodge",detail:"Read each warning and dodge at the last safe moment."},
@@ -432,7 +432,9 @@ function campaignRender(){
   event?.kind==="hazard"?"DODGE THE SINGLE HAZARD":event?.kind==="enemy"?"ONE ECHO · NEXT EVENT AFTER CLEAR":
   expState.campaignThreatWait>0?"NEXT EVENT IN "+Math.ceil(expState.campaignThreatWait)+"s":"CLEAR THE CURRENT THREAT";
  $("expProgress").textContent=objectiveProgressText(o);
- let signature=o.chapterSignature?"SIGNATURE · "+campaignChapterRule(chapter).name+" · TIER "+(o.chapterTier+1)+"/4 · ":"";
+ let rule=campaignChapterRule(chapter);
+ let signature="CHAPTER "+String(chapter+1).padStart(2,"0")+" · "+rule.name+(o.chapterSignature?" · SIGNATURE TIER "+(o.chapterTier+1)+"/4":"");
+ signature+=" · ";
  $("expStatus").textContent=signature+pace+(o.bossGate&&enemies.some(e=>e.boss&&!e.dead)?" · CHAPTER BOSS ACTIVE":"");
  let nav=$("expNav");nav.hidden=!p;
  if(p){let angle=Math.atan2(p.x-player.x,-(p.z-player.z))-camYaw;$("expNavArrow").style.transform="rotate("+angle+"rad)";$("expNavDist").textContent=Math.round(dist(player,p))+"m"}

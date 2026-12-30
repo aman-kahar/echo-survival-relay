@@ -435,9 +435,10 @@ function damageEcho(e,amount,kind){
   if(e.rival)adv.drops.push({x:e.x,z:e.z,type:"fury",life:25});
   if(e.boss||Math.random()<.12)adv.drops.push({x:e.x,z:e.z,type:e.boss?"legacy":["over","shield","charge","fury"][Math.floor(rand(0,4))],life:35});
   combo=Math.min(8,combo+1);comboTime=4;
-  score+=120*combo*(1+mods.score*.2)*(e.boss?4:1);charge=Math.min(100,charge+12);
+  let reward=Math.floor(120*combo*(1+mods.score*.2)*(e.boss?4:1));score+=reward;charge=Math.min(100,charge+12);
   burst(e.x,e.z,e.boss?gold:violet,e.boss?40:18);
   floaters.push({x:e.x,z:e.z,y:2.2,text:e.boss?"LEGACY DESTROYED":"DESTROYED",life:1,color:"#ffda65"});
+  floaters.push({x:e.x,z:e.z,y:2.75,text:"+"+reward,life:.9,color:"#8ff5ff"});
   tone(620,.16,"triangle",.045,1100)
  }
  return true
@@ -1738,7 +1739,7 @@ function quickObjectiveAction(o){
   counterhunt:"Match each Echo shield with the shown power.",
   echoLink:o.replayTriggered?(touchDevice?"Echo trapped · tap Arc Strike now.":"Echo trapped · face it and press F / click Arc Strike."):o.linkArmed?(touchDevice?"Your Echo is replaying · wait for violet, then tap Arc Strike.":"Your Echo is replaying · wait for violet, then press F / click Arc Strike."):(adv.history.length<40?"This Echo copies your last 4 seconds. Move through PINK, then return to CYAN.":!reality?.record?.slice(-40).some(p=>Math.hypot(p.x-o.q.x,p.z-o.q.z)<1.9)?(touchDevice?"Cross PINK, return CYAN, then tap Rewind.":"Cross PINK, return CYAN, then press C to rewind."):dist(player,o.p)>2.8?(touchDevice?"Return to CYAN, then tap Rewind.":"Return to CYAN, then press C to rewind."):(touchDevice?"Tap Rewind. Your Echo will copy the route through PINK.":"Press C to rewind. Your Echo will copy the route through PINK."))
  })[o.type]||"Follow the cyan arrow and finish the goal.";
- return touchDevice?line.replace(/tap G/gi,"tap the prompt"):line;
+ return touchDevice?line.replace(/tap G/gi,"tap the prompt"):line.replace(/tap G/gi,"press G");
 }
 function objectiveProgressText(o){
  if(o.type==="challenge")return "Echoes defeated: "+Math.max(0,defeated-o.kills)+" / "+o.goal;
@@ -2595,7 +2596,7 @@ function showBriefing(o){
   syncMobileLayout()
  };
  if(runType==="staged"){
-  let goal="GOAL: "+objectiveText(o)+"\nDO THIS: "+quickObjectiveAction(o);
+  let goal="GOAL: "+objectiveText(o)+"\nDO THIS: "+quickObjectiveAction(o)+"\nCHAPTER RULE: "+campaignChapterRule(campaignChapter(stage)).name+".";
   if(o.bossGate)goal+="\nBOSS: Defeat "+reality.boss+".";
   if(touchDevice){mobileBrief("LEVEL "+stage,goal);return}
   panel("briefing","Level<br><em>"+stage+"</em>",goal,"Start level →");return

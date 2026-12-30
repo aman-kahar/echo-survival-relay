@@ -1277,3 +1277,17 @@ body.compactPlay:not(.touchDevice) a,
 body.compactPlay:not(.touchDevice) select,
 body.compactPlay:not(.touchDevice) input[type="range"],
 body.compactPlay:not(.touchDevice) [role="button"]{cursor:pointer!important}
+
+/* Best Echo replay marker and final responsive guardrails. */
+#bestEchoTag{position:fixed;z-index:5;transform:translate(-50%,-100%);padding:4px 7px;border:1px solid #ac83ff;border-radius:7px;background:#160f2ddd;color:#eadcff;font:700 8px/1.1 Consolas,monospace;letter-spacing:.4px;white-space:nowrap;box-shadow:0 0 14px #a86bff55;pointer-events:none}
+body.compactPlay #bestEchoTag{display:block}
+body.compactPlay:not(.touchDevice) #expHud{min-width:min(360px,calc(100vw - 320px))!important;max-width:min(680px,calc(100vw - 320px))!important}
+body.touchDevice.compactPlay #expHud{min-width:min(300px,calc(100vw - 320px))!important;max-width:min(520px,calc(100vw - 320px))!important}
+body.touchDevice.compactPlay #expHud:not(.taskExpanded) #expDetail{display:block!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.touchDevice.compactPlay #expHud:not(.taskExpanded) #expProgress{display:block!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.compactPlay #powerPanel:not(.powerBoxClosed){scrollbar-width:thin;scrollbar-color:#4b8298 #122236;overscroll-behavior:contain}
+@media(pointer:coarse) and (orientation:landscape){
+ body.touchDevice.compactPlay #expHud{width:min(520px,calc(100vw - 320px))!important}
+ body.touchDevice.compactPlay #powerPanel:not(.powerBoxClosed){right:calc(10px + env(safe-area-inset-right))!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;width:min(250px,calc(100vw - 20px))!important;max-height:min(54dvh,320px)!important}
+}
+@media(pointer:coarse) and (orientation:portrait){body.touchDevice.compactPlay #bestEchoTag{display:none!important}}
