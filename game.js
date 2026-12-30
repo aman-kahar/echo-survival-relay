@@ -281,7 +281,7 @@ function confirmSupportPowerPicker(){
 }
 function requiredSupportPowers(level){return campaignObjectivePreview(level)?.type==="echoLink"?["rewind"]:[]}
 function panel(kind,title,desc,button){$("mobileBriefing").hidden=true;document.body.classList.remove("compactPlay");document.body.dataset.overlay=kind;resetHudPanel();$("expHud").hidden=true;$("pause").hidden=true;overlayKind=kind;$("overlay").hidden=false;$("hud").hidden=true;$("title").innerHTML=title;$("desc").textContent=desc;$("primary").textContent=button;$("primary").hidden=false;$("modes").hidden=kind!=="menu"&&kind!=="end";$("controlSelect").hidden=kind!=="menu"&&kind!=="end";$("upgrade").hidden=true;$("upgrade").replaceChildren();$("record").textContent="PERSONAL BEST · "+String(best).padStart(6,"0");if(kind==="menu"||kind==="end")updateStartButton()}
-function endRun(win){if(demoRun){location.reload();return}if(relayMode){location.reload();return}relayClear();if(practiceActive){exitPractice();return}
+function endRun(win){if(demoRun||relayMode){returnToMenu();$("desc").textContent="That run ended. Choose a mode and start again when you’re ready.";return}relayClear();if(practiceActive){exitPractice();return}
  if(mirrorRun){
   mode="mirrorRetry";releaseMouse();keys={};arcHeld=false;arcFiring=false;
   panel("mirrorRetry","Run<br><em>ended</em>","Time "+mirrorRun.time.toFixed(1)+"s. Choose what to do next.","Main menu");
@@ -293,6 +293,8 @@ function endRun(win){if(demoRun){location.reload();return}if(relayMode){location
 const upgrades=[
 ["speed","Thrusters","+12% movement speed"],["armor","Phase plating","+20 maximum integrity and heal"],["dash","Quick drive","20% shorter dash cooldown"],["pulse","Wide pulse","+1.5 stun radius"],["field","Long field","+1 second time field"],["score","High voltage","+20% score gain"],["power","Power amplifier","+15% power damage"]];
 function returnToMenu(){
+ if($("demoIntro").open)$("demoIntro").close();
+ if($("relayDialog").open)$("relayDialog").close();
  if(relayMode)relayClear();
  demoRun=null;
  if(practiceActive){practiceActive=false;practiceSnapshot=null;practiceUI=null;$("practicePanel").hidden=true}
@@ -342,6 +344,18 @@ for(let b of document.querySelectorAll("[data-mode]"))b.onclick=()=>{
 };
 $("helpBtn").onclick=openTutorial;
 $("tutorialStart").onclick=openTutorial;
+$("guidedDemo").onclick=()=>{closeTutorial();demoOpen()};
+$("demoClose").onclick=()=>$("demoIntro").close();
+$("demoCancel").onclick=()=>$("demoIntro").close();
+$("demoStart").onclick=demoBegin;
+$("relayHome").onclick=returnToMenu;
+$("relayNext").onclick=()=>{
+ if(demoRun){demoAdvance();return}
+ if(relayMode?.convergence){convergenceStart();return}
+ if(relayMode&&relayMode.index<2){relayStart(relayMode.index+1);return}
+ returnToMenu()
+};
+$("relayDialog").addEventListener("cancel",e=>{e.preventDefault();returnToMenu()});
 $("pause").onclick=()=>{if(mode==="paused")$("primary").click();else pause()};
  // Combat feedback and continuous encounters
 let flowPlay={streak:0,streakT:0,hitT:0,killT:0,noticeT:0,notice:"",encounterT:0,rival:null};
@@ -485,6 +499,7 @@ const tutorialPages=[
 let tutorialIndex=0,tutorialReturn="menu",tutorialOpen=false;
 function showTutorialPage(){
  let p=tutorialPages[tutorialIndex];$("tutorialTitle").textContent=p.title;$("tutorialBody").innerHTML=p.body;
+ $("guidedDemo").hidden=tutorialReturn!=="menu"&&tutorialReturn!=="end";
  $("tutorialStep").textContent="STEP "+(tutorialIndex+1)+" / "+tutorialPages.length;
  $("tutorialBar").style.width=((tutorialIndex+1)/tutorialPages.length*100)+"%";
  $("tutorialBack").disabled=tutorialIndex===0;$("tutorialNext").textContent=tutorialIndex===tutorialPages.length-1?"Finish":"Next →"
@@ -1955,6 +1970,21 @@ function nextEndlessObjective(forcedType=null,forcedDifficulty=null,forcedCampai
   o.goal=1+Math.floor(diff/5);o.progress=0;o.step=0;prepareEchoLink(o,diff,false);
   if(runType==="endless")spawnEchoBaitTarget(o,false)
  }
+ if(["survey","patrol","supply"].includes(type)){
+  let tier=forcedCampaignWithin==null?diff:forcedCampaignWithin;
+  o.goal=Math.min(5,2+Math.floor(tier/3));
+  o.sites=[{...o.p},{...o.q},{...o.r}];
+  while(o.sites.length<o.goal)o.sites.push(nearby(a+o.sites.length*1.7,12,o.sites));
+  o.step=0;o.progress=0;
+  if(type==="survey"||type==="patrol"){
+   o.hold=0;o.holdGoal=type==="survey"?2+Math.min(1.2,tier*.12):1.5+Math.min(.75,tier*.08)
+  }
+ }
+ if(type==="intercept"){
+  o.goal=1;o.progress=0;o.route=[{...o.q},{...o.r},{...o.p}];o.routeIndex=0;
+  o.speed=1.2+Math.min(.9,diff*.07)
+ }
+ if(type==="branch"){o.goal=1;o.progress=0;o.sub=null}
  return o
 }
 function moveIntercept(o,dt){

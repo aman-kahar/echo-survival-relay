@@ -50,6 +50,14 @@ body.buttonsMode #coach{bottom:145px}body.buttonsMode .footer{bottom:22px}body.b
 .startActions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.tutorialButton,#tutorialBack,#tutorialClose{background:#14243a;color:#bceefa;border:1px solid #3a6079;border-radius:5px;padding:10px 16px}.startActions .tutorialButton{margin-top:8px}
 #tutorialDialog{width:min(520px,92vw);max-height:90dvh;overflow:auto;background:#0c1829;color:#e9f5ff;border:1px solid #426780;border-radius:10px;padding:22px;box-shadow:0 20px 80px #0009}
 #tutorialDialog::backdrop{background:#040a15b8;backdrop-filter:blur(3px)}
+#demoIntro,#relayDialog{width:min(520px,92vw);max-height:88dvh;overflow:auto;background:#0c1829;color:#e9f5ff;border:1px solid #426780;border-radius:10px;padding:22px;box-shadow:0 20px 80px #0009}
+#demoIntro::backdrop,#relayDialog::backdrop{background:#040a15b8;backdrop-filter:blur(3px)}
+#demoIntro h2,#relayDialog h2{font-size:clamp(25px,5vw,36px);margin:12px 0;color:#d9f8ff}
+#demoIntro p,#relayDialog p{color:#b9cfdf;font-size:14px;line-height:1.5}
+.demoRecord{padding:9px 11px;border-left:2px solid #67e8fb;background:#122237;font:11px Consolas,monospace}
+#demoResults{margin:12px 0;padding:10px 10px 10px 30px;background:#122237;border-radius:7px;color:#b9cfdf;font:12px/1.6 Consolas,monospace}
+#demoResults li::marker{color:#67e8fb}
+#guidedDemo{margin:10px 0 0 8px}
 .tutorialHead,.tutorialNav{display:flex;align-items:center;justify-content:space-between;gap:10px}.tutorialHead small{color:#70e8fb}
 #tutorialClose{padding:5px 9px}.tutorialProgress{height:4px;background:#293c52;border-radius:4px;overflow:hidden;margin:14px 0}.tutorialProgress span{display:block;height:100%;background:#65e8fa;transition:width .2s}
 #tutorialTitle{font-size:clamp(25px,5vw,36px);margin:9px 0;color:#d9f8ff}#tutorialBody{font-size:15px;line-height:1.55;color:#b9cfdf}#tutorialBody ul{padding-left:20px}#tutorialBody li{margin:7px 0}#tutorialBody b{color:#83e8fa}

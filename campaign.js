@@ -1,7 +1,7 @@
 // Staged campaign progression, chapter maps, level selection and saved resume.
 let campaignSelected=1;
 let campaignCheckpointT=0;
-const campaignMapVersion=6;
+const campaignMapVersion=7;
 // Keep every mission available while the campaign is being tested.
 const campaignTestingUnlockAll=true;
 const campaignChapterRules=[
@@ -18,15 +18,15 @@ const campaignChapterRules=[
 ];
 const campaignTaskPatterns=[
  ["echoLink","breach","eliminate","echoLink","evade","counterhunt","echoLink","powerhunt","ambush","eliminate"],
- ["evade","powerhunt","hunt","evade","breach","eliminate","evade","powerhunt","echoLink","evade"],
- ["breach","eliminate","gates","breach","counterhunt","hunt","breach","ambush","evade","breach"],
- ["hunt","evade","breach","hunt","echoLink","powerhunt","hunt","streak","counterhunt","hunt"],
- ["echoLink","breach","hunt","echoLink","eliminate","evade","echoLink","counterhunt","powerhunt","echoLink"],
- ["powerhunt","ambush","breach","powerhunt","hunt","counterhunt","powerhunt","streak","evade","powerhunt"],
- ["counterhunt","evade","eliminate","counterhunt","breach","hunt","counterhunt","powerhunt","ambush","counterhunt"],
- ["streak","counterhunt","hunt","streak","evade","powerhunt","streak","breach","ambush","streak"],
- ["ambush","powerhunt","breach","ambush","eliminate","evade","ambush","counterhunt","streak","ambush"],
- ["eliminate","evade","hunt","eliminate","breach","powerhunt","eliminate","counterhunt","echoLink","eliminate"]
+ ["evade","sequence","hunt","evade","breach","eliminate","evade","survey","echoLink","evade"],
+ ["breach","eliminate","gates","breach","salvage","hunt","breach","ambush","evade","breach"],
+ ["hunt","evade","breach","hunt","patrol","powerhunt","hunt","streak","counterhunt","hunt"],
+ ["echoLink","breach","hunt","sync","eliminate","evade","echoLink","counterhunt","powerhunt","echoLink"],
+ ["powerhunt","ambush","breach","powerhunt","surge","counterhunt","powerhunt","streak","evade","powerhunt"],
+ ["counterhunt","evade","eliminate","counterhunt","branch","hunt","counterhunt","powerhunt","ambush","counterhunt"],
+ ["streak","counterhunt","hunt","streak","survey","powerhunt","streak","breach","ambush","streak"],
+ ["ambush","powerhunt","breach","ambush","intercept","evade","ambush","counterhunt","streak","ambush"],
+ ["eliminate","evade","hunt","eliminate","supply","powerhunt","eliminate","counterhunt","sync","eliminate"]
 ];
 function campaignChapterRule(chapter){return campaignChapterRules[clamp(chapter|0,0,campaignChapterRules.length-1)]}
 function campaignIsSignatureLevel(level){return [0,3,6,9].includes((level-1)%10)}
@@ -152,11 +152,14 @@ function campaignObjectiveType(level){
 function campaignObjectivePreview(level){
  let chapter=campaignChapter(level),type=campaignObjectiveType(level),within=(level-1)%10;
  let difficulty=Math.min(12,1+Math.floor((level-1)/8));
- let goal=({breach:2+Math.floor(within/2),eliminate:3+Math.floor(within/2),
+ let multi=Math.min(5,2+Math.floor(within/3));
+ let goal=({sequence:3,salvage:2,scan:7,sync:2,surge:8,
+  survey:multi,supply:multi,patrol:multi,intercept:1,branch:1,
+  breach:2+Math.floor(within/2),eliminate:3+Math.floor(within/2),
   gates:3+Math.floor(within/2),hunt:1+Math.floor(within/4),evade:2+Math.floor(within/3),
-  ambush:3+Math.floor(within/2),powerhunt:3+Math.floor(within/5),
+  hold:8+Math.floor(difficulty/2),ambush:3+Math.floor(within/2),powerhunt:3+Math.floor(within/5),
   streak:3+Math.floor(within/2),counterhunt:2+Math.floor(within/2),
-  echoLink:1+Math.floor(within/3)})[type];
+  echoLink:1+Math.floor(within/3)})[type]??1;
  return {type,difficulty,goal,step:0,started:false,progress:0,kinds:[]}
 }
 function campaignObjectiveReady(o){
