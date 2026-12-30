@@ -352,3 +352,17 @@ body.touchDevice.compactPlay #rotatePrompt[hidden]{display:none!important}
  body.touchDevice.compactPlay.hudDetails .stats{top:198px}
  body.touchDevice.compactPlay.buttonsMode:not(.hudPowers) .footer{right:8px;bottom:calc(10px + env(safe-area-inset-bottom))}
 }
+
+/* Labeled, cooldown-aware touch powers; expanded tray replaces the quick cluster */
+body.touchDevice.compactPlay.buttonsMode:not(.hudPowers) .footer{grid-template-columns:repeat(2,58px);gap:6px;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom))}
+body.touchDevice.compactPlay.buttonsMode:not(.hudPowers) .footer .skill{width:58px;height:58px;min-height:58px;grid-template-rows:18px 12px 10px;align-content:center;gap:1px;border-radius:12px}
+body.touchDevice.compactPlay .footer .skill kbd{display:none!important}
+body.touchDevice.compactPlay .footer .skill b{display:block;max-width:56px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 8px/1.1 Segoe UI,Arial,sans-serif;color:#d7f3fa}
+body.touchDevice.compactPlay .footer .skill small{display:block;margin:0;font:700 8px/1 Consolas,monospace;color:#8ed8e6;letter-spacing:0}
+body.touchDevice.compactPlay .footer .skill .touchIcon{display:block;font:18px/1 Segoe UI,Arial,sans-serif;color:#b8f5ff}
+body.touchDevice.compactPlay.hudPowers .footer{right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));grid-template-columns:repeat(3,58px);gap:6px;max-width:calc(100vw - 16px);max-height:min(58dvh,310px);padding:8px;overflow-y:auto;overscroll-behavior:contain}
+body.touchDevice.compactPlay.hudPowers .footer .skill{width:58px;height:58px;min-height:58px;grid-template-rows:18px 12px 10px;align-content:center;gap:1px}
+body.touchDevice.compactPlay.hudPowers .footer #expPowers{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:3px}
+body.touchDevice.compactPlay.hudPowers .footer #expPowers button{min-width:0;min-height:36px;padding:5px 7px;font-size:9px;text-align:left}
+#touchLookHint{position:fixed;z-index:5;top:78px;left:50%;transform:translateX(-50%);padding:5px 9px;border:1px solid #46728999;border-radius:12px;background:#0b1729d9;color:#bdeef7;font:9px Consolas,monospace;letter-spacing:.5px;pointer-events:none;white-space:nowrap}
+@media(orientation:portrait){#touchLookHint{top:190px}}

@@ -717,17 +717,23 @@ function refreshControls(){
  $("controlSummary").textContent=touchDevice?"Drag anywhere to move · second finger looks · tap powers anytime":"WASD / arrow keys move · mouse looks and aims";
  $("mouseHint").textContent=touchDevice?"Touch and drag to move · second finger looks · tap powers anytime":"Click arena to capture mouse · Right-drag to look";
 }
-let portraitPromptDismissed=false,mobileLayoutState="";
+let portraitPromptDismissed=false,mobileLayoutState="",lastMobilePlaying=false,lastPortraitOrientation=false,touchLookHintUntil=0,touchLookHintDismissed=false;
 function syncMobileLayout(){
  let portrait=touchDevice&&innerHeight>innerWidth;
  if(!portrait)portraitPromptDismissed=false;
  let modalOpen=$("tutorialDialog").open||$("expDialog").open||$("campaignDialog").open;
  let showPrompt=portrait&&mode==="playing"&&$("overlay").hidden&&!modalOpen&&!portraitPromptDismissed;
+ let playing=touchDevice&&mode==="playing"&&$("overlay").hidden&&!modalOpen;
+ if(playing&&!lastMobilePlaying){touchLookHintUntil=performance.now()+6500;touchLookHintDismissed=false}
+ if(portrait!==lastPortraitOrientation&&playing&&!portrait){touchLookHintUntil=performance.now()+6500;touchLookHintDismissed=false}
+ lastMobilePlaying=playing;
+ lastPortraitOrientation=portrait;
+ $("touchLookHint").hidden=!(playing&&!showPrompt&&!touchLookHintDismissed&&performance.now()<touchLookHintUntil);
  let state=portrait+"|"+showPrompt;
  if(state===mobileLayoutState)return;
  mobileLayoutState=state;document.body.classList.toggle("touchPortrait",portrait);$("rotatePrompt").hidden=!showPrompt
 }
-$("portraitContinue").onclick=()=>{portraitPromptDismissed=true;syncMobileLayout()};
+$("portraitContinue").onclick=()=>{portraitPromptDismissed=true;touchLookHintUntil=performance.now()+6500;touchLookHintDismissed=false;syncMobileLayout()};
 window.addEventListener("resize",syncMobileLayout);window.addEventListener("orientationchange",syncMobileLayout);
 function pressed(code){if(keys[code])return true;for(let v of virtualKeys.values())if(v===code)return true;return false}
 for(let b of document.querySelectorAll("[data-key]")){
@@ -756,20 +762,20 @@ function updateTouchStick(e){
 function startTouchPointer(e){
  if(mode!=="playing"||controlStyle!=="buttons"||(e.pointerType!=="touch"&&e.pointerType!=="pen"))return;
  let target=e.target instanceof Element?e.target:null;
- if(target?.closest("button,input,select,textarea,a,[role=button],dialog")||document.querySelector("dialog[open]"))return;
+ if(target?.closest("button,input,select,textarea,a,[role=button],dialog,.mapbox,.right,.stats,#coach,#expHud,#hudTools,header")||document.querySelector("dialog[open]"))return;
  e.preventDefault();
  if(touchMovePointer===null){
   touchMovePointer=e.pointerId;touchOrigin={x:e.clientX,y:e.clientY};
   let stick=$("floatingStick");stick.style.left=e.clientX+"px";stick.style.top=e.clientY+"px";stick.hidden=false;
   updateTouchStick(e)
- }else if(touchLookPointer===null){touchLookPointer=e.pointerId;touchLookPoint={x:e.clientX,y:e.clientY}}
+ }else if(touchLookPointer===null){touchLookPointer=e.pointerId;touchLookPoint={x:e.clientX,y:e.clientY};touchLookHintDismissed=true;$("touchLookHint").hidden=true}
  try{canvas.setPointerCapture(e.pointerId)}catch{}
 }
 function moveTouchPointer(e){
  if(e.pointerId===touchMovePointer&&controlStyle==="buttons")updateTouchStick(e);
  else if(e.pointerId===touchLookPointer&&controlStyle==="buttons"){
   let dx=e.clientX-touchLookPoint.x,dy=e.clientY-touchLookPoint.y;touchLookPoint={x:e.clientX,y:e.clientY};
-  lookYaw+=dx*.006;lookPitch=clamp(lookPitch+dy*.006,.08,1.12);lookInputT=.18;manualView=true
+  let sensitivity=meta.lookSensitivity??1;lookYaw+=dx*.006*sensitivity;lookPitch=clamp(lookPitch+dy*.006*sensitivity,.08,1.12);lookInputT=.18;manualView=true;touchLookHintDismissed=true;$("touchLookHint").hidden=true
  }
 }
 function releaseTouchPointer(e){
@@ -779,10 +785,19 @@ function releaseTouchPointer(e){
 document.addEventListener("pointerdown",startTouchPointer,true);document.addEventListener("pointermove",moveTouchPointer,true);
 document.addEventListener("pointerup",releaseTouchPointer,true);document.addEventListener("pointercancel",releaseTouchPointer,true);
 for(let b of document.querySelectorAll("[data-action]")){
- if(b.dataset.action==="KeyF"){
-  b.addEventListener("pointerdown",e=>{if(mode==="playing"&&(controlStyle==="buttons"||hudPanel==="powers")){e.preventDefault();arcPointerId=e.pointerId;beginArcHold()}});
-  b.onclick=e=>{if(e.detail===0&&(controlStyle==="buttons"||hudPanel==="powers"))action("KeyF")};
- }else b.onclick=()=>{if(controlStyle==="buttons"||hudPanel==="powers")action(b.dataset.action)}
+ let handledTouchAt=0;
+ b.addEventListener("pointerdown",e=>{
+  if(mode!=="playing"||!(controlStyle==="buttons"||hudPanel==="powers"))return;
+  if(controlStyle==="buttons"&&(e.pointerType==="touch"||e.pointerType==="pen")){
+   e.preventDefault();handledTouchAt=performance.now();
+   if(b.dataset.action==="KeyF"){arcPointerId=e.pointerId;beginArcHold()}else action(b.dataset.action)
+  }else if(b.dataset.action==="KeyF"){arcPointerId=e.pointerId;beginArcHold()}
+ });
+ b.onclick=e=>{
+  if(e.detail>0&&performance.now()-handledTouchAt<900){handledTouchAt=0;return}
+  if(b.dataset.action==="KeyF"){if(e.detail===0&&(controlStyle==="buttons"||hudPanel==="powers"))action("KeyF");return}
+  if(controlStyle==="buttons"||hudPanel==="powers")action(b.dataset.action)
+ }
 }
 refreshControls();
 function captureMouse(){
@@ -1354,7 +1369,7 @@ const classes=[
 ];
 const powerXP=[0,0,0,0,500,1000,1500,2500];
 const skins=[["Cyan",cyan,0],["Amber",gold,1000],["Orchid",violet,2500],["Rose",pink,5000]];
-let meta={xp:0,unlocked:1,campaignResume:1,campaignBosses:{},stars:{},skin:0,playerClass:0,modifier:1,challenge:0,briefings:false,sfxVolume:.8,uiVolume:.7,runs:0,kills:0,longest:0,bestCombo:0,bestBuild:null,missions:{},equipped:[0,1,2,3,4,5,6,7]};
+let meta={xp:0,unlocked:1,campaignResume:1,campaignBosses:{},stars:{},skin:0,playerClass:0,modifier:1,challenge:0,briefings:false,sfxVolume:.8,uiVolume:.7,lookSensitivity:1,runs:0,kills:0,longest:0,bestCombo:0,bestBuild:null,missions:{},equipped:[0,1,2,3,4,5,6,7]};
 try{
  let saved=JSON.parse(localStorage.getItem("echo-expedition-v1")||"null");
  if(saved&&typeof saved==="object")meta={...meta,...saved}
@@ -2186,6 +2201,7 @@ function showExpMenu(){
   let slider=document.createElement("input");slider.type="range";slider.min=0;slider.max=100;
   slider.value=Math.round((meta[key]??def)*100);slider.oninput=()=>{meta[key]=Number(slider.value)/100;saveMeta()};row(label,slider)
  }
+ if(touchDevice){let slider=document.createElement("input");slider.type="range";slider.min=50;slider.max=200;slider.step=10;slider.value=Math.round((meta.lookSensitivity??1)*100);slider.setAttribute("aria-label","Touch camera sensitivity, "+slider.value+" percent");slider.oninput=()=>{meta.lookSensitivity=Number(slider.value)/100;slider.setAttribute("aria-label","Touch camera sensitivity, "+slider.value+" percent");saveMeta()};row("Touch camera sensitivity",slider)}
  row("Class",select(classes.map((c,i)=>[i,c[0]+" · "+c[1]]),meta.playerClass,v=>{meta.playerClass=v;saveMeta()}));
  row("Difficulty modifier",select([[0,"Relaxed"],[1,"Standard"],[2,"Intense"]],meta.modifier,v=>{meta.modifier=v;saveMeta()}));
  row("Replay rules",select([[0,"Standard"],[1,"Challenge · faster hazards"]],meta.challenge,v=>{meta.challenge=v;saveMeta()}));
