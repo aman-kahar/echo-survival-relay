@@ -239,7 +239,7 @@ function chooseUpgrade(){
    mods[id]++;if(id==="armor")hp+=20;
    stage=runType==="staged"?meta.campaignResume:stage+1;pressure=stage;campaignStart=stage;mode="playing";
    $("overlay").hidden=true;$("hud").hidden=false;
-   enemies=[];beginStage();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);
+   enemies=[];beginStage();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);hud();relayHud();
    if(runType==="staged")showBriefing(expState.main);else captureMouse()
   };$("upgrade").append(b)
  }
@@ -253,7 +253,7 @@ function pause(){arcFiring=false;arcHeld=false;arcRepeat=0;if(mode!=="playing")r
   retry.textContent="Restart Mirror Run";retry.onclick=()=>{startRun();captureMouse()};$("upgrade").append(retry)
  }
 }
-function primaryAction(){initAudio();if((mode==="menu"||mode==="end")&&runType==="staged"){campaignOpenSelect();return}if(mode==="paused"){mode="playing";$("overlay").hidden=true;$("hud").hidden=false;$("pause").hidden=false;captureMouse();return}if(mode==="checkpoint"){restoreCheckpoint();return}
+function primaryAction(){initAudio();if((mode==="menu"||mode==="end")&&runType==="staged"){campaignOpenSelect();return}if(mode==="paused"){mode="playing";$("overlay").hidden=true;$("hud").hidden=false;$("pause").hidden=false;hud();relayHud();captureMouse();return}if(mode==="checkpoint"){restoreCheckpoint();return}
  if(mode==="briefing"){$("mobileBriefing").hidden=true;mode="playing";resetTaskCardPreview();$("overlay").hidden=true;$("hud").hidden=false;$("pause").hidden=false;hud();captureMouse();return}
  if(mode==="mirrorRetry"||mode==="mirrorEnd"){returnToMenu();return}
  startRun();captureMouse()}
