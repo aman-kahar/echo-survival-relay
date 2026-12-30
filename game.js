@@ -733,8 +733,8 @@ function refreshControls(){
  document.body.classList.toggle("touchDevice",touchDevice);
  $("virtualControls").hidden=!touchDevice;
  $("fullscreenBtn").hidden=!touchDevice;$("expMenuBtn").setAttribute("aria-label","Settings");$("controlTitle").textContent=touchDevice?"TOUCH CONTROLS":"DESKTOP CONTROLS";
-  $("controlSummary").textContent=touchDevice?"Left side moves · right side looks · tap a power":"WASD / arrows move · right-drag to look · click powers";
- $("mouseHint").textContent=touchDevice?"Left side moves · second finger looks · tap a power":"WASD / arrows move · right-drag to look · click powers";
+  $("controlSummary").textContent=touchDevice?"Left side moves · right side looks · tap a power":"WASD / arrows move · S / ↓ backs up · drag to look";
+ $("mouseHint").textContent=touchDevice?"Left side moves · second finger looks · tap a power":"WASD / arrows move · S / ↓ backs up · drag to look";
 }
 let mobileLayoutState="",lastMobilePlaying=false,lastPortraitOrientation=false,touchLookHintUntil=0,touchLookHintDismissed=false;
 function syncMobileLayout(){
@@ -824,7 +824,7 @@ for(let b of document.querySelectorAll("[data-action]")){
 }
 refreshControls();
 function captureMouse(){
- if(controlStyle==="mouse")$("mouseHint").textContent="WASD / arrows move · right-drag to look · click powers"
+ if(controlStyle==="mouse")$("mouseHint").textContent="WASD / arrows move · S / ↓ backs up · drag to look"
 }
 function releaseMouse(){
  orbiting=false;
@@ -833,9 +833,9 @@ function releaseMouse(){
 document.addEventListener("pointerlockchange",()=>{
  mouseLocked=document.pointerLockElement===canvas;
   if(mouseLocked){hadLock=true;manualView=true;$("mouseHint").textContent="WASD / arrows move · mouse look active · Esc releases"}
-  else{let was=hadLock;hadLock=false;$("mouseHint").textContent="WASD / arrows move · right-drag to look · click powers";if(was&&mode==="playing")pause()}
+  else{let was=hadLock;hadLock=false;$("mouseHint").textContent="WASD / arrows move · S / ↓ backs up · drag to look";if(was&&mode==="playing")pause()}
 });
-document.addEventListener("pointerlockerror",()=>{$("mouseHint").textContent="WASD / arrows move · right-drag to look · click powers"});
+document.addEventListener("pointerlockerror",()=>{$("mouseHint").textContent="WASD / arrows move · S / ↓ backs up · drag to look"});
 canvas.addEventListener("pointerdown",e=>{if(mode==="playing"&&controlStyle==="mouse"&&mouseLocked&&e.button===0){beginArcHold()}});
 function releaseArcPointer(e){if(arcPointerId===null||arcPointerId===e.pointerId){arcHeld=false;arcPointerId=null}}
 window.addEventListener("pointerup",releaseArcPointer);window.addEventListener("pointercancel",releaseArcPointer);
@@ -845,12 +845,12 @@ document.addEventListener("mousemove",e=>{
  if(mode==="playing"&&controlStyle==="mouse"&&mouseLocked){lookYaw+=e.movementX*.0028;if(e.movementX)lookInputT=.18;lookPitch=clamp(lookPitch+e.movementY*.0028,.08,1.12);manualView=true}
 });
 canvas.addEventListener("pointerdown",e=>{
- if(controlStyle==="mouse"&&e.button===2&&!mouseLocked){orbiting=true;orbitX=e.clientX;orbitY=e.clientY;e.preventDefault()}
+ if(mode==="playing"&&controlStyle==="mouse"&&(e.button===0||e.button===2)&&!mouseLocked){orbiting=true;orbitX=e.clientX;orbitY=e.clientY;e.preventDefault();try{canvas.setPointerCapture(e.pointerId)}catch{}}
 });
 window.addEventListener("pointermove",e=>{
  if(orbiting&&!mouseLocked){lookYaw+=(e.clientX-orbitX)*.008;if(e.clientX!==orbitX)lookInputT=.18;lookPitch=clamp(lookPitch+(e.clientY-orbitY)*.008,.08,1.12);orbitX=e.clientX;orbitY=e.clientY;manualView=true}
 });
-window.addEventListener("pointerup",()=>orbiting=false);
+window.addEventListener("pointerup",()=>orbiting=false);window.addEventListener("pointercancel",()=>orbiting=false);
 canvas.addEventListener("contextmenu",e=>e.preventDefault());
 window.addEventListener("blur",()=>{orbiting=false;releaseMouse()});
 
@@ -940,14 +940,16 @@ function tick(dt){
   moveVelocity={x:0,z:0};
   move(player,dashDir.x*19*dt,dashDir.z*19*dt)
  }else{
-  let error=Math.atan2(Math.sin(steerYaw-playerFace),Math.cos(steerYaw-playerFace));
-  // Turn first, then accelerate into the new direction without sliding.
-  let targetSpeed=sliding?speed:active?speed*moveStrength*Math.max(0,Math.cos(error)):0;
-  let currentSpeed=Math.hypot(moveVelocity.x,moveVelocity.z);
-  let response=targetSpeed>currentSpeed?9:15;
-  currentSpeed+=(targetSpeed-currentSpeed)*(1-Math.exp(-response*dt));
-  if(currentSpeed<.025)currentSpeed=0;
-  moveVelocity={x:facing.x*currentSpeed,z:facing.z*currentSpeed};
+   // Steer velocity toward the requested heading while the character turns.
+   // Clamping cos(turn error) to zero made backward and sharp turns appear stuck.
+   let targetSpeed=sliding?speed:active?speed*moveStrength:0;
+   let targetHeading=active?steerYaw:playerFace;
+   let targetX=Math.cos(targetHeading)*targetSpeed,targetZ=Math.sin(targetHeading)*targetSpeed;
+   let currentSpeed=Math.hypot(moveVelocity.x,moveVelocity.z);
+   let response=targetSpeed>currentSpeed?9:15,blend=1-Math.exp(-response*dt);
+   moveVelocity.x+=(targetX-moveVelocity.x)*blend;
+   moveVelocity.z+=(targetZ-moveVelocity.z)*blend;
+   if(Math.hypot(moveVelocity.x,moveVelocity.z)<.025)moveVelocity={x:0,z:0};
   let px=player.x,pz=player.z;
   move(player,moveVelocity.x*dt,moveVelocity.z*dt);
   if(Math.abs(player.x-px)<Math.abs(moveVelocity.x*dt)*.1)moveVelocity.x=0;
