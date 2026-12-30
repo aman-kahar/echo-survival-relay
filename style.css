@@ -999,3 +999,131 @@ body.touchDevice.compactPlay .footer .quickPower kbd{display:none!important}
 body.touchDevice.compactPlay .footer .quickPower b{display:block;max-width:47px;margin:0;font:700 7px/1.1 Segoe UI,Arial,sans-serif;white-space:nowrap}
 body.touchDevice.compactPlay .footer .quickPower small{display:block;margin:0;font:700 7px/1 Consolas,monospace}
 body.touchDevice.compactPlay .footer .quickPower .touchIcon{display:block;font:15px/1 Segoe UI,Arial,sans-serif}
+/* Final gameplay HUD: left status, centered objective, right controls and powers. */
+body.compactPlay header{position:fixed!important;top:12px!important;right:12px!important;left:auto!important;z-index:10!important}
+body.compactPlay header .brand,
+body.compactPlay header #sound,
+body.compactPlay header #fullscreenBtn{display:none!important}
+body.compactPlay header .tools{position:relative;display:flex!important;align-items:center;gap:6px;pointer-events:auto}
+body:not(.compactPlay) #mobileMoreBtn,
+body:not(.compactPlay) #mobileMoreMenu{display:none!important}
+body.compactPlay #mobileMoreBtn,
+body.compactPlay #pause,
+body.compactPlay #expMenuBtn{
+ display:grid!important;place-items:center;width:42px;height:42px;min-width:42px;min-height:42px;
+ padding:0;border:1px solid #41637a;border-radius:10px;background:#0d1b2deF;color:#d7f5ff;
+ font:20px/1 Segoe UI,Arial,sans-serif;pointer-events:auto
+}
+body.compactPlay #mobileMoreBtn{font-size:25px}
+body.compactPlay #mobileMoreMenu:not([hidden]){
+ position:absolute;top:calc(100% + 7px);right:96px;z-index:12;display:grid!important;gap:5px;
+ min-width:112px;padding:7px;border:1px solid #41637a;border-radius:10px;background:#0b1729f5;
+ box-shadow:0 8px 24px #0008
+}
+body.compactPlay #mobileMoreMenu button{min-height:38px;padding:6px 10px;border:1px solid #35536c;border-radius:7px;background:#14243a;color:#d8eff8;text-align:left;font-size:11px}
+body.compactPlay #hudTools,
+body.compactPlay .right,
+body.compactPlay .mapbox,
+body.compactPlay #waypoint,
+body.compactPlay #coach,
+body.compactPlay #playerTag,
+body.compactPlay #touchLookHint,
+body.compactPlay #practicePanel,
+body.compactPlay #banner,
+body.compactPlay #combatFeedback,
+body.compactPlay #damageDirection{display:none!important}
+
+/* Left stack: score, level and run time, then health. */
+body.compactPlay #hud .left{
+ position:fixed!important;top:12px!important;left:12px!important;right:auto!important;bottom:auto!important;
+ display:flex!important;flex-direction:column;align-items:stretch;gap:0;width:158px!important;min-width:0;
+ padding:9px 10px;background:#091426ed;border:1px solid #35556b;border-radius:9px;z-index:8
+}
+body.compactPlay #hud .cornerScore{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0;padding:0 0 6px;border-bottom:1px solid #30465b}
+body.compactPlay #hud .cornerScore small{font:9px Consolas,monospace;letter-spacing:1px;color:#8ba9bf}
+body.compactPlay #hud .cornerScore strong{font:700 18px Consolas,monospace;color:#b5f6ff}
+body.compactPlay #hud .left .stats{
+ position:static!important;left:auto!important;right:auto!important;top:auto!important;transform:none!important;
+ display:grid!important;grid-template-columns:1fr 1fr;gap:8px;width:auto!important;max-width:none!important;
+ margin:6px 0 7px;padding:0;background:transparent;border:0;border-radius:0;text-align:left
+}
+body.compactPlay #hud .stats>div{min-width:0!important}
+body.compactPlay #hud .stats small{display:block;font:8px Consolas,monospace;letter-spacing:.5px;color:#8ba9bf}
+body.compactPlay #hud .stats strong{display:block;margin:2px 0 0;font:700 13px Consolas,monospace;color:#c5f6ff}
+body.compactPlay #hud .left>small{font:9px Consolas,monospace;letter-spacing:.8px;color:#d9e5eb}
+body.compactPlay #hud .health{height:7px;margin:5px 0;background:#40212c;border-radius:5px}
+body.compactPlay #hud .health i{background:#f34862;box-shadow:0 0 8px #f3486280;transition:width .16s ease}
+body.compactPlay #hud .left>b{font:11px Consolas,monospace;color:#ffdce1}
+body.compactPlay #hud .left .combo{display:none!important}
+
+/* Flexible task card in the clear lane between status and top-right icons. */
+body.compactPlay #expHud{
+ position:fixed!important;top:12px!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+ display:block!important;width:fit-content!important;min-width:min(360px,calc(100vw - 330px))!important;
+ max-width:min(680px,calc(100vw - 330px))!important;max-height:min(32vh,220px)!important;
+ overflow:auto;overscroll-behavior:contain;padding:9px 14px;background:#091426ed;border:1px solid #35556b;
+ border-radius:10px;text-align:center;pointer-events:auto;z-index:7
+}
+body.compactPlay #expHud #expObjective{display:block;margin:0;padding-right:58px;font-size:14px;line-height:1.25;text-align:center;overflow-wrap:anywhere}
+body.compactPlay #expHud #taskToggle{position:absolute;top:7px;right:7px;min-height:27px;padding:3px 7px;border:1px solid #37546d;border-radius:6px;background:#152b40;color:#bfe8ff;font-size:9px}
+body.compactPlay #expHud #expDetail{display:block;margin:5px 0 0;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+body.compactPlay #expHud #expProgress{display:block;margin:3px 0 0;font-size:9px!important;line-height:1.3;overflow-wrap:anywhere}
+body.compactPlay #expHud #expNav:not([hidden]){display:flex;align-items:center;justify-content:center;gap:5px;margin-top:4px;font-size:9px}
+body.compactPlay #expHud #expInteract:not([hidden]),
+body.compactPlay #expHud #relayRewindBtn:not([hidden]){display:inline-flex;align-items:center;justify-content:center;margin-top:5px;min-height:30px;padding:5px 9px;pointer-events:auto}
+
+/* Right-bottom power stack: four large circular actions, smaller options below. */
+body.compactPlay #powerPanel{
+ position:fixed!important;top:auto!important;left:auto!important;right:12px!important;bottom:12px!important;transform:none!important;
+ display:flex!important;flex-direction:column;align-items:stretch;gap:7px;width:min(340px,30vw)!important;
+ max-width:calc(100vw - 24px)!important;max-height:min(62vh,520px)!important;overflow:auto;overscroll-behavior:contain;
+ padding:9px;background:#091426ed;border:1px solid #35556b;border-radius:12px;z-index:8;
+ scrollbar-width:thin;scrollbar-color:#4b8298 #122236;pointer-events:auto
+}
+body.compactPlay #powerPanel .quickGroup{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;margin:0;padding:0 0 7px;border-bottom:1px solid #38536a}
+body.compactPlay #powerPanel .quickGroup::before{display:none!important;content:none!important}
+body.compactPlay #powerPanel .quickPower{
+ position:static!important;display:grid!important;place-items:center;align-content:center;gap:1px;
+ width:100%!important;aspect-ratio:1/1;height:auto!important;min-height:0!important;padding:3px;
+ border:1px solid #3f9cad;border-radius:50%!important;background:#123144;color:#d9fbff;text-align:center;
+ pointer-events:auto!important;transform:none!important;box-shadow:0 3px 12px #0005
+}
+body.compactPlay #powerPanel .quickPower kbd{display:none!important}
+body.compactPlay #powerPanel .quickPower .touchIcon{display:block;grid-row:1;font:16px/1 Segoe UI,Arial,sans-serif;color:#a8f6ff}
+body.compactPlay #powerPanel .quickPower b{display:block;grid-row:2;margin:1px 0 0;font:700 8px/1.1 Segoe UI,Arial,sans-serif;white-space:normal}
+body.compactPlay #powerPanel .quickPower small{display:block;grid-row:3;margin:0;font:700 7px/1 Consolas,monospace}
+body.compactPlay #powerPanel .supportGroup{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%;margin:0;padding:0 0 7px;border-bottom:1px solid #38536a}
+body.compactPlay #powerPanel .supportGroup::before{content:"OTHER POWERS";display:block;grid-column:1/-1;margin:0 0 1px;color:#8eddeb;font:8px Consolas,monospace;letter-spacing:.7px}
+body.compactPlay #powerPanel .secondaryPower{display:grid!important;grid-template-rows:14px 11px 9px;align-content:center;justify-items:center;gap:1px;width:100%;height:42px;min-height:42px;padding:3px;border:1px solid #35536c;border-radius:10px;background:#14243a;color:#d4eaf4;text-align:center;pointer-events:auto}
+body.compactPlay #powerPanel .secondaryPower kbd{display:none!important}
+body.compactPlay #powerPanel .secondaryPower .touchIcon{display:block;font:12px/1 Segoe UI,Arial,sans-serif;color:#9fe8f5}
+body.compactPlay #powerPanel .secondaryPower b{display:block;max-width:100%;margin:0;font:700 8px/1.1 Segoe UI,Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.compactPlay #powerPanel .secondaryPower small{display:block;margin:0;font:700 7px/1 Consolas,monospace}
+body.compactPlay #powerPanel #expPowers{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;width:100%;margin:0;padding:0}
+body.compactPlay #powerPanel #expPowers[hidden]{display:none!important}
+body.compactPlay #powerPanel #expPowers::before{content:"EXTRA POWERS";display:block;grid-column:1/-1;margin:0 0 1px;color:#c4a6ff;font:8px Consolas,monospace;letter-spacing:.7px}
+body.compactPlay #powerPanel #expPowers button{min-width:0;min-height:32px;padding:4px 6px;border:1px solid #5a4777;border-radius:7px;background:#211b35;color:#e0d3ff;text-align:left;font:8px/1.2 Segoe UI,Arial,sans-serif;overflow-wrap:anywhere;pointer-events:auto}
+body.compactPlay #powerPanel #expPowers button[hidden]{display:none!important}
+
+@media(max-width:760px){
+ body.compactPlay header{top:8px!important;right:8px!important}
+ body.compactPlay header .tools{gap:5px}
+ body.compactPlay #mobileMoreBtn,body.compactPlay #pause,body.compactPlay #expMenuBtn{width:40px;height:40px;min-width:40px;min-height:40px;border-radius:9px}
+ body.compactPlay #mobileMoreMenu:not([hidden]){right:90px;top:calc(100% + 6px)}
+ body.compactPlay #hud .left{top:8px!important;left:8px!important;width:142px!important;padding:7px 8px}
+ body.compactPlay #hud .cornerScore strong{font-size:16px}
+ body.compactPlay #hud .stats{gap:6px;margin:5px 0 6px}
+ body.compactPlay #hud .stats strong{font-size:12px}
+ body.compactPlay #expHud{top:8px!important;min-width:min(300px,calc(100vw - 320px))!important;max-width:min(520px,calc(100vw - 320px))!important;max-height:min(34dvh,210px)!important;padding:8px 10px}
+ body.compactPlay #expHud #expObjective{font-size:12px}
+ body.compactPlay #expHud #expDetail{font-size:10px}
+ body.compactPlay #powerPanel{right:8px!important;bottom:8px!important;width:min(310px,46vw)!important;max-height:min(58dvh,360px)!important;gap:6px;padding:7px}
+ body.compactPlay #powerPanel .quickGroup{gap:4px;padding-bottom:6px}
+ body.compactPlay #powerPanel .quickPower{width:100%!important;max-width:56px;margin:auto;padding:2px}
+ body.compactPlay #powerPanel .quickPower .touchIcon{font-size:14px}
+ body.compactPlay #powerPanel .quickPower b{font-size:7px}
+ body.compactPlay #powerPanel .supportGroup{gap:4px;padding-bottom:5px}
+ body.compactPlay #powerPanel .secondaryPower{height:38px;min-height:38px;grid-template-rows:12px 10px 8px}
+ body.compactPlay #powerPanel .secondaryPower b{font-size:7px}
+ body.compactPlay #expHud #taskToggle{top:5px;right:5px;min-height:24px}
+}
