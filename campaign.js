@@ -1,16 +1,16 @@
 // Staged campaign progression, chapter maps, level selection and saved resume.
 let campaignSelected=1;
 let campaignCheckpointT=0;
-const campaignMapVersion=5;
+const campaignMapVersion=6;
 // Keep every stage available during development. Set false after final playtesting
 // to restore the normal sequential level unlocks.
 const campaignTestingUnlockAll=true;
 const campaignChapterRules=[
- {type:"gates",name:"Relay weave",detail:"Cross a longer route in the marked gate order."},
+ {type:"echoLink",name:"Echo trap",detail:"Lead an Echo across the pink trap, rewind your route, then strike while it is stunned."},
  {type:"evade",name:"Precision dodge",detail:"Read each warning and dodge at the last safe moment."},
  {type:"breach",name:"Barrier breach",detail:"Break the marked barriers with aimed attacks and dash impacts."},
  {type:"hunt",name:"Marked predator",detail:"Track and defeat the gold marked target."},
- {type:"echoLink",name:"Echo replay",detail:"Record a route through pink, return to cyan, then rewind and hold the link."},
+ {type:"echoLink",name:"Echo replay",detail:"Lead the marked Echo across pink. Rewind your route and strike when it turns violet."},
  {type:"powerhunt",name:"Power rotation",detail:"Defeat Echoes with different attacks; a repeated attack does not count twice."},
  {type:"counterhunt",name:"Shield counter",detail:"Read each shield and use its matching power before finishing the Echo."},
  {type:"streak",name:"Kill chain",detail:"Defeat each Echo before the chain timer expires."},
@@ -18,7 +18,7 @@ const campaignChapterRules=[
  {type:"eliminate",name:"Marked eliminations",detail:"Defeat the required Echo count while the threat director sends one attacker at a time."}
 ];
 const campaignTaskPatterns=[
- ["gates","breach","eliminate","gates","evade","counterhunt","gates","powerhunt","ambush","gates"],
+ ["echoLink","breach","eliminate","echoLink","evade","counterhunt","echoLink","powerhunt","ambush","eliminate"],
  ["evade","powerhunt","hunt","evade","breach","eliminate","evade","powerhunt","echoLink","evade"],
  ["breach","eliminate","gates","breach","counterhunt","hunt","breach","ambush","evade","breach"],
  ["hunt","evade","breach","hunt","echoLink","powerhunt","hunt","streak","counterhunt","hunt"],
@@ -168,7 +168,7 @@ function campaignObjectiveReady(o){
  if(o.type==="ambush"&&(!o.started||enemies.some(e=>e.taskGroup===o.taskId&&!e.dead)))return false;
  if(o.type==="powerhunt"&&new Set(o.kinds||[]).size<o.goal)return false;
  if(o.type==="counterhunt"&&enemies.some(e=>!e.dead&&e.taskExpectedPower&&!e.taskPowerBroken))return false;
- if(o.type==="echoLink"&&o.linkArmed)return false;
+ if(o.type==="echoLink"&&(o.linkArmed||enemies.some(e=>e.taskEchoId===o.taskId&&!e.dead)))return false;
  if(o.bossGate&&enemies.some(e=>e.boss&&!e.dead))return false;
  return true
 }
@@ -281,7 +281,7 @@ function campaignMigrateCheckpointMap(state,level){
 function campaignBeginLevel(level){
  campaignNormalize();
  configureWorld();expStartStage();expState.arena=null;
- expState.campaignOpeningT=8;expState.campaignThreatWait=3;expState.campaignThreatIndex=0;
+ expState.campaignOpeningT=level===1?12:8;expState.campaignThreatWait=3;expState.campaignThreatIndex=0;
  expState.campaignThreatSerial=0;expState.campaignThreatActive=null;expState.campaignThreatWarned=false;
  // Staged threats come from the campaign director, not independent reality timers.
  reality.eventT=Infinity;reality.spawnT=Infinity;reality.memoryT=Infinity;
@@ -324,7 +324,8 @@ function campaignBeginLevel(level){
   reality.boss=realityBosses[chapter%realityBosses.length];realitySpawnBoss();
   let boss=enemies[enemies.length-1];boss.stun=8;boss.attackCD=12;boss.specialCD=18;
   if(o.type==="counterhunt"){boss.taskExpectedPower="arc";boss.taskPowerBroken=false;boss.marked=true}
- }else if(!["evade","hunt","ambush","echoLink"].includes(o.type))campaignSpawnEcho(true);
+ }else if(o.type==="echoLink")spawnEchoBaitTarget(o,true);
+ else if(!["evade","hunt","ambush"].includes(o.type))campaignSpawnEcho(true);
  if(o.type==="evade")o.hazardT=12;
  campaignDecorateLayout();campaignCheckpointT=9;
  banner(o.bossGate?"CHAPTER "+(chapter+1)+" BOSS · "+reality.boss.toUpperCase():"CHAPTER "+(chapter+1)+" · LEVEL "+level+" · "+objectiveText(o).toUpperCase());sfx("stage");
@@ -428,7 +429,7 @@ function campaignRender(){
  let pace=expState.campaignOpeningT>0?"SAFE START · "+Math.ceil(expState.campaignOpeningT)+"s":
   o.type==="ambush"?"AMBUSH · ONE ECHO AT A TIME":o.type==="evade"?"NEXT DODGE MARK IN "+Math.ceil(Math.max(0,o.hazardT||0))+"s":
   o.type==="hunt"?(o.progress>0&&o.progress<o.goal?"NEXT TARGET IN "+Math.ceil(o.nextTargetT||0)+"s":o.target?"HUNT · DEFEAT THE GOLD MARKED ECHO":"TARGET ARRIVES AFTER SAFE START"):
-  o.type==="echoLink"?(o.linkArmed?"ECHO REPLAY · HOLD THE CYAN PLATE":"ECHO RELAY · RECORD ROUTE, PRESS C"):
+  o.type==="echoLink"?(o.replayTriggered?"ECHO TRAPPED · ARC STRIKE NOW":o.linkArmed?"ECHO COPY IS PLAYING · WAIT FOR VIOLET":"CROSS PINK · RETURN CYAN · REWIND"):
   event?.kind==="hazard"?"DODGE THE SINGLE HAZARD":event?.kind==="enemy"?"ONE ECHO · NEXT EVENT AFTER CLEAR":
   expState.campaignThreatWait>0?"NEXT EVENT IN "+Math.ceil(expState.campaignThreatWait)+"s":"CLEAR THE CURRENT THREAT";
  $("expProgress").textContent=objectiveProgressText(o);

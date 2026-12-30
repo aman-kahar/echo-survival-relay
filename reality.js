@@ -15,7 +15,7 @@ function realityStart(){
   boss:runType==="staged"?(stage%10===0?realityBosses[(Math.floor(stage/10)-1)%realityBosses.length]:null):(stage%4===0?realityBosses[(Math.floor(stage/4)-1)%realityBosses.length]:null),
   eventOrder:[],routeT:0,beatT:0,beat:0,decoys:[],shake:0,
   memory:null,memoryT:30,lastAction:null,plates:null,spawnT:12,
-  openAt:18,floatY:0,floatV:0};
+  openAt:18,floatY:0,floatV:0,echoTask:false};
  reality.eventOrder=route==="power"?["bridge","gravity"]:route==="chaos"?["invasion","collapse","rift"]:["bridge"];
  if(reality.boss)reality.eventT=4;
  if(stage===1){reality.eventT=3;reality.openAt=15;reality.eventOrder=["gravity","bridge"]}
@@ -154,7 +154,7 @@ function realityTick(dt){
   if(dist(player,p)<.9&&jumpT<=0&&m.hitCD<=0){damage(12,p);m.hitCD=2}
   if(m.life<=0)r.memory=null
  }
- if(!mirrorRun&&!r.open&&r.age>=r.openAt)realityPortals();
+ if(!r.echoTask&&!mirrorRun&&!r.open&&r.age>=r.openAt)realityPortals();
  if(r.event==="collapse"){
   for(let p of r.patches)if(Math.abs(player.x-p.x)<p.r&&Math.abs(player.z-p.z)<p.r&&r.eventT<7&&jumpT<=0&&inv<=0){
    damage(18,p);if(mode!=="playing")return
@@ -178,25 +178,24 @@ function realityTick(dt){
  if(r.friend){
   let friend=r.friend;friend.life-=dt;friend.t+=dt;
   if(friend.t>=.1){friend.t=0;friend.index=(friend.index+1)%friend.frames.length}
-  let p=friend.frames[friend.index];
-  friend.hitT=(friend.hitT||0)-dt;
-  if(friend.hitT<=0){
-   let e=enemies.find(v=>!v.dead&&dist(v,p)<3&&!coverBetween(p,v));
-   if(e){damageEcho(e,20,"pulse");friend.hitT=.8}
-  }
-  let task=runType==="staged"&&expState?.main?.type==="echoLink"?expState.main:null;
-  if(task?.linkArmed){
-   let synced=dist(player,task.p)<1.9&&Math.hypot(p.x-task.q.x,p.z-task.q.z)<1.9;
-   task.linkHold=synced?(task.linkHold||0)+dt:Math.max(0,(task.linkHold||0)-dt*.75);
-   if(task.linkHold>=.35){
-    task.progress++;task.step=task.progress;task.linkArmed=false;task.linkHold=0;
-    banner("ECHO LINKED · "+task.progress+" / "+task.goal);sfx("stage");
-    if(task.progress<task.goal)prepareEchoLink(task,task.campaignWithin,false);
+   let p=friend.frames[friend.index];
+   let task=["staged","endless"].includes(runType)&&expState?.main?.type==="echoLink"?expState.main:null;
+   let baitTarget=task?echoBaitTarget(task):null;
+   friend.hitT=(friend.hitT||0)-dt;
+   if(friend.hitT<=0){
+    let e=enemies.find(v=>!v.dead&&v!==baitTarget&&dist(v,p)<3&&!coverBetween(p,v));
+    if(e){damageEcho(e,20,"pulse");friend.hitT=.8}
+   }
+   if(task?.linkArmed&&baitTarget&&Math.hypot(p.x-task.q.x,p.z-task.q.z)<1.9&&dist(baitTarget,p)<2.4){
+    task.replayTriggered=true;task.linkArmed=false;task.linkHold=0;
+    baitTarget.echoWaiting=false;baitTarget.echoBaitHit=true;baitTarget.stun=5.2;
+    baitTarget.wind=0;baitTarget.lunge=0;
+    attackFx.push({kind:"ring",x:task.q.x,z:task.q.z,r:4,life:.55,max:.55,c:violet});
+    flowNotice("ECHO TRAPPED · ARC STRIKE NOW",2.5);banner("TRAP SPRUNG · ARC STRIKE THE VIOLET ECHO");sfx("shield");
     r.friend=null
    }
-  }
   if(r.friend&&r.friend.life<=0){
-   if(task?.linkArmed){task.linkArmed=false;task.linkHold=0;banner("ECHO FADED · RECORD THE ROUTE AGAIN")}
+    if(task?.linkArmed){task.linkArmed=false;task.linkHold=0;banner("ECHO MISSED THE TRAP · RECORD THE ROUTE AGAIN")}
    r.friend=null
   }
  }

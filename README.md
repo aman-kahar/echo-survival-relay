@@ -12,12 +12,12 @@ Then visit `http://localhost:8080`. Upload all files in this folder together for
 
 ## Modes
 
-- **Endless** — survive a changing sequence of combat, traversal and physics tasks. The director avoids repeating the last three task types, alternates combat and traversal where possible, and raises challenge every three cleared tasks.
-- **Staged** — play 100 levels across ten themed chapters. Each chapter has a signature mechanic introduced at levels 1, 4 and 7, then tested alongside a boss at level 10. Other levels rotate through combat, barrier breaking, gate routes, hunts, hazard dodges, ambushes, power challenges, shield counters and Echo Relay puzzles. Goals and threat strength rise through each chapter and across the campaign.
+- **Endless** — survive a changing sequence of combat, traversal and physics tasks. The director avoids repeating the last three task types, alternates combat and traversal where possible, and raises challenge every three cleared tasks. Echo Trap appears early as a signature task: guide the marked Echo across pink, return to cyan, rewind the last four seconds, then strike it while it is stunned.
+- **Staged** — play 100 levels across ten themed chapters. Level 1 teaches the Echo Trap loop with one marked Echo and a safe opening. Later Echo Trap missions ask for more successful traps, while chapter 10 bosses combine their chapter challenge with a boss fight. Other levels rotate through combat, barrier breaking, gate routes, hunts, hazard dodges, ambushes, power challenges and shield counters. Goals and threat strength rise through each chapter and across the campaign.
 
 Staged levels unlock in order. Completed levels stay replayable, while Continue returns to the saved checkpoint. During development, all 100 levels are open for testing. After final playtesting, set `campaignTestingUnlockAll` to `false` near the top of `campaign.js` to restore sequential unlocks.
 
-Before a staged level begins, its briefing shows the goal and chapter signature mechanic. During tasks, read **DO THIS** and **PROGRESS**, follow the marker, and use **G** only when an interaction prompt appears. Staged objectives require their listed progress and any chapter boss defeat before they clear; optional Endless trials are not shown in Staged missions.
+Before a staged level begins, its briefing shows the goal and chapter signature mechanic. During tasks, read the short **DO THIS** prompt and follow the marker. For Echo Trap, move through the pink marker, return to cyan, then press **C** (or the on-screen Rewind button). When the Echo turns violet, use Arc Strike. The target waits by the trap, and attacks do not damage it before the trap is sprung. Other objectives use **G** only when an interaction prompt appears. Staged objectives require their listed progress and any chapter boss defeat before they clear; optional Endless trials are not shown in Staged missions.
 
 ## Controls
 
