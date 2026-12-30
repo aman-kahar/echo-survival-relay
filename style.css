@@ -1257,3 +1257,11 @@ body.touchDevice.compactPlay #hud #powerPanel:not(.powerBoxClosed) .secondaryPow
 #powerPickDialog .startActions{justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid #294259}
 #powerPickStart:disabled{opacity:.45;cursor:not-allowed;transform:none}
 @media(max-width:560px){#powerPickDialog{padding:14px}#powerPickOptions{gap:6px}.powerPickOption{min-height:60px;padding:7px 8px}.powerPickOption b{font-size:12px}.powerPickOption span{font-size:9px}}
+
+/* Keep the active desktop view cursor-free and let the arena show through the power groups. */
+body.compactPlay:not(.touchDevice),body.compactPlay:not(.touchDevice) *{cursor:none!important}
+body.compactPlay #hud #powerPanel:not(.powerBoxClosed) .quickGroup,
+body.compactPlay #hud #powerPanel:not(.powerBoxClosed) .supportGroup{
+ background:rgba(9,20,38,.72)!important;
+ box-shadow:0 5px 16px rgba(0,0,0,.28)!important
+}
