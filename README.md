@@ -21,7 +21,7 @@ Before a staged level begins, its briefing shows the goal and chapter signature 
 
 ## Controls
 
-Desktop uses mouse look and WASD or arrow-key movement. Mobile requires landscape: drag on the left half to move, use a second finger on the right half to look, and tap powers while moving. Dash, Jump and Arc stay in the quick row; support powers stay visible in the scrollable rack. Each power shows its cooldown. The goal card gives one direct action and progress; tap **Goal** to reopen its details. Keyboard: Shift dashes, Space jumps, Z slides, C rewinds, and Esc pauses. Tutorial opens an optional practice arena.
+Desktop uses WASD or arrow-key movement, right-drag camera look and clickable on-screen powers. The mouse stays unlocked so power buttons remain reachable. Dash, Jump and Arc are grouped in the quick row; support powers are grouped beside them. Mobile requires landscape: drag on the left half to move, use a second finger on the right half to look, and tap powers while moving. Each power shows its cooldown. A short start shield gives players time to react at the beginning of a run or after restoring a checkpoint. The goal card gives one direct action and progress; tap **Goal** to reopen its details. Keyboard: Shift dashes, Space jumps, Z slides, C rewinds, and Esc pauses. Tutorial opens an optional practice arena.
 
 The game needs WebGL. If graphics cannot start, the home screen explains how to check browser hardware acceleration. Mobile performance depends on the device's GPU and browser; rotate to landscape for a wider control layout if needed.
 

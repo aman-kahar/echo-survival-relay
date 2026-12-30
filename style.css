@@ -775,3 +775,34 @@ body.compactPlay:not(.touchDevice) #desc{white-space:pre-line}
  body.compactPlay:not(.touchDevice) .footer{bottom:7px;max-height:100px}
  body.compactPlay:not(.touchDevice) .footer .skill{min-height:36px}
 }
+
+/* Desktop keeps the three frequent powers separate and clickable. */
+body.compactPlay:not(.touchDevice) .footer{display:grid!important;grid-template-columns:minmax(230px,.85fr) minmax(0,1.65fr);grid-template-rows:auto auto;align-items:center;gap:5px 10px;max-height:116px;padding:6px 10px}
+body.compactPlay:not(.touchDevice) .footer::before{display:none;content:none}
+body.compactPlay:not(.touchDevice) .footer .powerGroup{display:grid;min-width:0;align-content:center;gap:4px}
+body.compactPlay:not(.touchDevice) .footer .quickGroup{grid-column:1;grid-row:1;grid-template-columns:repeat(3,minmax(0,1fr))}
+body.compactPlay:not(.touchDevice) .footer .supportGroup{grid-column:2;grid-row:1;grid-template-columns:repeat(6,minmax(0,1fr))}
+body.compactPlay:not(.touchDevice) .footer .powerGroup::before{display:block;color:#7bddec;font:8px Consolas,monospace;letter-spacing:.6px}
+body.compactPlay:not(.touchDevice) .footer .quickGroup::before{content:"QUICK · DASH / JUMP / ARC"}
+body.compactPlay:not(.touchDevice) .footer .supportGroup::before{content:"SUPPORT POWERS"}
+body.compactPlay:not(.touchDevice) .footer .skill{width:auto;max-width:none;min-width:0;min-height:40px;pointer-events:auto!important}
+body.compactPlay:not(.touchDevice) .footer .quickGroup .skill{min-height:42px}
+body.compactPlay:not(.touchDevice) .footer .supportGroup .skill b{font-size:8px;white-space:nowrap}
+body.compactPlay:not(.touchDevice) .footer #expPowers{grid-column:1/-1;grid-row:2;flex-wrap:nowrap}
+@media(max-width:1050px) and (min-width:701px){body.compactPlay:not(.touchDevice) .footer{grid-template-columns:minmax(190px,.8fr) minmax(0,1.8fr);gap:4px 6px;padding:5px 7px}body.compactPlay:not(.touchDevice) .footer .supportGroup{grid-template-columns:repeat(6,minmax(0,1fr))}body.compactPlay:not(.touchDevice) .footer .skill{min-height:36px;padding:3px}}
+body.touchDevice.compactPlay.buttonsMode .footer .powerGroup{display:contents!important}
+body.touchDevice.compactPlay.buttonsMode .footer .powerGroup::before{display:none!important;content:none!important}
+
+/* Keep each power group on one row at desktop sizes. */
+body.compactPlay:not(.touchDevice) .footer .quickGroup,
+body.compactPlay:not(.touchDevice) .footer .supportGroup{display:flex;flex-wrap:wrap;align-content:center;align-items:stretch}
+body.compactPlay:not(.touchDevice) .footer .quickGroup .skill{flex:1 1 0;min-width:0;width:auto}
+body.compactPlay:not(.touchDevice) .footer .supportGroup .skill{flex:1 1 0;min-width:0;width:auto}
+body.compactPlay:not(.touchDevice) .footer .quickGroup::before,
+body.compactPlay:not(.touchDevice) .footer .supportGroup::before{flex:0 0 100%}
+body.compactPlay:not(.touchDevice) .footer .powerGroup{min-height:60px}
+body.compactPlay:not(.touchDevice) #coach{bottom:145px;max-width:min(420px,calc(100vw - 28px))}
+@media(max-height:650px) and (min-width:701px){body.compactPlay:not(.touchDevice) #coach{bottom:128px}}
+/* Keep mobile support abilities available without opening the More panel. */
+body.touchDevice.compactPlay.buttonsMode:not(.hudPowers) .footer .supportGroup{display:contents!important}
+body.touchDevice.compactPlay.buttonsMode:not(.hudPowers) .footer .supportGroup .secondaryPower{display:grid!important;pointer-events:auto!important}
