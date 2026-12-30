@@ -218,18 +218,18 @@ function mirrorHud(){
  for(let i=0;i<4;i++){
   let el=$("mirrorStep"+i);if(el)el.className=i<=m.phase?"lit":""
  }
- $("expDetail").textContent=m.phase===0?["Run","Jump","Dash","Slide"][m.ring%4]+" · Gate "+Math.min(m.rings.length,(m.ring||0)+1)+"/"+m.rings.length:
-  m.phase===1?(m.phaseT>=15?"Press G at cyan switch to sync":"Stand on cyan switch; wait for Echo"):
-  m.phase===2?"G · Safe heals / Power boosts / Chaos rewards":
-  m.escape?"Enter the gold exit":"Defeat Mirror · hold F, E, R";
+ $("expDetail").textContent=m.phase===0?"Follow the cyan rings. Gate "+Math.min(m.rings.length,(m.ring||0)+1)+" of "+m.rings.length:
+  m.phase===1?(m.phaseT>=15?(touchDevice?"Tap Sync when close.":"Press G at cyan switch to sync"):"Stay on the cyan switch; wait for your Echo"):
+  m.phase===2?(touchDevice?"Choose a rift and tap it.":"Choose a rift and press G."):
+  m.escape?"Follow the gold arrow to exit.":"Defeat Mirror with Arc, Pulse, or Nova.";
  let p=m.phase===0?m.rings?.[m.ring]:m.phase===1?m.switch:m.phase===2?m.routes?.slice().sort((a,b)=>dist(a,player)-dist(b,player))[0]:m.escape||m.boss;
  if(p){$("expNav").hidden=false;$("expNavArrow").style.transform="rotate("+(Math.atan2(p.x-player.x,-(p.z-player.z))-camYaw)+"rad)";$("expNavDist").textContent=Math.round(dist(p,player))+"m"}
  if(m.phase===1&&m.phaseT>=15&&dist(player,m.switch)<2.5){
-  $("expInteract").hidden=false;$("expInteract").textContent="G · Sync Echo"
+  $("expInteract").hidden=false;$("expInteract").textContent=touchDevice?"TAP · SYNC ECHO":"G · Sync Echo"
  }
  if(m.phase===2){
   let near=m.routes.find(v=>dist(player,v)<2.5);
-  if(near){$("expInteract").hidden=false;$("expInteract").textContent="G · "+near.name}
+  if(near){$("expInteract").hidden=false;$("expInteract").textContent=touchDevice?"TAP · "+near.name:"G · "+near.name}
  }
  return true
 }

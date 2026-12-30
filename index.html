@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090e1a"><title>Echo Survival · 3D Action</title><link rel="stylesheet" href="style.css"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090e1a"><title>Echo Survival · 3D Action</title><link rel="stylesheet" href="style.css?v=clarity-20261230-2"></head>
 <body><canvas id="world"></canvas><div class="shade"></div>
 <header><div class="brand"><span class="logo">◈</span><div><b>ECHO SURVIVAL</b><small>3D ACTION · ENDLESS / STAGED</small></div></div><div class="tools"><button id="sound">♪ Sound on</button><button id="fullscreenBtn" hidden>⛶ Fullscreen</button><button id="pause" hidden>Ⅱ Pause</button><button id="expMenuBtn" class="settingsIcon" type="button" aria-label="Settings" title="Settings">⚙</button></div></header>
 <div id="hud" hidden><canvas id="combatUI"></canvas><div class="stats"><div><small id="stageLabel">STAGE</small><strong id="stage">01</strong></div><div><small>SCORE</small><strong id="score">000000</strong></div><div><small id="clockLabel">SECTOR TIME</small><strong id="clock">24</strong></div></div>
@@ -8,7 +8,7 @@
 <section id="practicePanel" hidden><small>TRAINING ARENA</small><b>Practice goals</b><ul id="practiceGoals"></ul><button id="exitPractice">Exit practice</button><span>Esc to pause · T to exit</span></section>
 <nav id="hudTools" aria-label="Gameplay panels">
 <button id="hudMapBtn" aria-pressed="false" title="Map (M)">Map <kbd>M</kbd></button>
-<button id="hudPowersBtn" aria-pressed="false" aria-label="Powers" title="Powers (P)">Powers <kbd>P</kbd></button><button id="hudTaskBtn" aria-pressed="false" aria-label="Show current task" title="Show current task">Task</button>
+<button id="hudPowersBtn" aria-pressed="false" aria-label="Powers" title="Powers (P)">Powers <kbd>P</kbd></button><button id="hudTaskBtn" aria-pressed="false" aria-label="Show current goal" title="Show current goal">Goal</button>
 <button id="hudDetailsBtn" aria-pressed="false" title="Details (V)">Stats <kbd>V</kbd></button>
 <button id="hudHelpBtn" aria-pressed="false" title="Help (H)">Help <kbd>H</kbd></button>
 <button id="mobileMoreBtn" aria-expanded="false" aria-controls="mobileMoreMenu">More</button>
@@ -25,7 +25,7 @@
 <div id="banner"></div>
 <div id="combatFeedback" hidden role="status"></div><div id="combatReticle" hidden aria-hidden="true">✛</div><div id="damageDirection" hidden aria-hidden="true">▲</div>
 <section id="rotatePrompt" hidden aria-live="assertive"><div class="rotateCard"><small>LANDSCAPE REQUIRED</small><span class="rotateGlyph" aria-hidden="true">▱ ↻</span><h2>Turn your phone sideways</h2><p>Echo Survival opens and stays in landscape on mobile. Rotate your phone or try fullscreen to continue.</p><button id="rotateFullscreen">Try fullscreen</button></div></section>
-<section id="overlay"><div class="panel"><small class="eyebrow" id="eyebrow">3D ECHO SURVIVAL</small><h1 id="title">Echo<br><em>Survival</em></h1><p id="desc">Fight through changing Echo threats in Endless, or take on 100 staged missions across 10 worlds.</p>
+<section id="overlay"><div class="panel"><small class="eyebrow" id="eyebrow">3D ECHO SURVIVAL</small><h1 id="title">Echo<br><em>Survival</em></h1><p id="desc">Follow the marker. Fight the Echoes. Finish each goal to advance.</p>
 <div id="controlSelect"><small id="controlTitle">DESKTOP CONTROLS</small><p id="controlSummary">WASD / arrow keys move · mouse looks and aims</p></div>
 <div id="modes" hidden><small>PLAY A CORE MODE</small><div class="choices"><button class="choice selected" data-mode="endless"><b>Endless</b><span>Take new tasks as Echoes grow stronger</span></button><button class="choice" data-mode="staged"><b>Staged</b><span>100 missions across 10 themed chapters</span></button></div></div>
 <div id="upgrade" hidden></div>
@@ -51,4 +51,4 @@
 <div id="touchLookHint" hidden aria-hidden="true">SECOND FINGER · DRAG TO LOOK</div>
 <section id="mobileBriefing" hidden aria-labelledby="mobileBriefingTitle"><small>MISSION BRIEFING</small><h2 id="mobileBriefingTitle"></h2><p id="mobileBriefingText"></p><button id="mobileBriefingStart">Begin level</button></section>
 
-<script src="echo-relay.js"></script><script src="convergence.js"></script><script src="demo.js"></script><script src="reality.js"></script><script src="mirror-run.js"></script><script src="campaign.js"></script><script src="game.js"></script></body></html>
+<script src="echo-relay.js?v=clarity-20261230-2"></script><script src="convergence.js?v=clarity-20261230-2"></script><script src="demo.js?v=clarity-20261230-2"></script><script src="reality.js?v=clarity-20261230-2"></script><script src="mirror-run.js?v=clarity-20261230-2"></script><script src="campaign.js?v=clarity-20261230-2"></script><script src="game.js?v=clarity-20261230-2"></script></body></html>

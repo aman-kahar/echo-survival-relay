@@ -230,10 +230,9 @@ function campaignRenderSelect(){
  }
  $("campaignSelectedLabel").textContent="Selected · "+campaignLevelName(campaignSelected);
  let preview=campaignObjectivePreview(campaignSelected),rule=campaignChapterRule(selectedChapter);
- $("campaignGoal").textContent="GOAL · "+objectiveText(preview)+" ("+preview.goal+").\nHOW · "+taskHint(preview)+
-  "\nCHAPTER SIGNATURE · "+rule.name+" at levels 1, 4, 7 and 10."+
-  (campaignIsSignatureLevel(campaignSelected)?"\nRULE · "+rule.detail:"")+
-  (campaignSelected%10===0?"\nBOSS · Defeat "+realityBosses[campaignChapter(campaignSelected)%realityBosses.length]+".":"");
+ $("campaignGoal").textContent="GOAL: "+objectiveText(preview)+" ("+preview.goal+").\nDO THIS: "+quickObjectiveAction(preview)+
+  "\nWORLD: "+rule.name+
+  (campaignSelected%10===0?"\nBOSS: Defeat "+realityBosses[campaignChapter(campaignSelected)%realityBosses.length]+".":"");
  $("campaignLaunch").textContent=checkpoint&&campaignSelected===meta.campaignResume?"Restart level "+campaignSelected+" ↻":"Start level "+campaignSelected+" →";
  $("campaignContinue").textContent="Resume checkpoint · level "+meta.campaignResume;
  $("campaignContinue").hidden=!checkpoint;
@@ -422,9 +421,9 @@ function campaignTaskTarget(){
 function campaignRender(){
  if(runType!=="staged"||!expState||mode!=="playing")return;
  let o=expState.main,p=campaignTaskTarget(),chapter=campaignChapter(stage);
- $("expHud").hidden=false;$("expObjective").textContent=worldName().toUpperCase()+" · "+String(stage).padStart(2,"0")+" / 100 · "+objectiveText(o).toUpperCase();
+ $("expHud").hidden=false;$("expObjective").textContent="LEVEL "+String(stage).padStart(2,"0")+" · "+objectiveText(o).toUpperCase();
  $("clock").textContent=Math.floor(o.time)+"s";$("clockLabel").textContent="MISSION TIME";
- $("expDetail").textContent=objectiveInstruction(o);
+ $("expDetail").textContent=quickObjectiveAction(o);
  let event=expState.campaignThreatActive;
  let pace=expState.campaignOpeningT>0?"SAFE START · "+Math.ceil(expState.campaignOpeningT)+"s":
   o.type==="ambush"?"AMBUSH · ONE ECHO AT A TIME":o.type==="evade"?"NEXT DODGE MARK IN "+Math.ceil(Math.max(0,o.hazardT||0))+"s":

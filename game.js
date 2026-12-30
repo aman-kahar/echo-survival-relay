@@ -81,7 +81,7 @@ document.addEventListener("fullscreenchange",syncFullscreenButtons);
 let arcFiring=false,arcHeld=false,arcRepeat=0,arcPointerId=null,runCheckpoint=null,checkpointMark=0,damageDirT=0,damageAngle=0;
 let renderScale=1,frameAverage=1/60,fxBudget=1;
 let moveVelocity={x:0,z:0},keyLookVelocity=0,keyPitchVelocity=0,lookInputT=0,steerYaw=Math.atan2(-12,22),steerRate=0;
-const touchDevice=window.matchMedia?.("(pointer: coarse)")?.matches??(navigator.maxTouchPoints>0);
+const touchDevice=Boolean(window.matchMedia?.("(pointer: coarse)")?.matches||navigator.maxTouchPoints>0);
 let controlStyle=touchDevice?"buttons":"mouse",virtualKeys=new Map(),buttonLookWasActive=false,touchMove={x:0,z:0},touchMovePointer=null,touchLookPointer=null,touchLookPoint={x:0,y:0},touchOrigin={x:0,y:0};
 let camYaw=Math.atan2(-12,22),lookYaw=camYaw,moveBasis=camYaw,inputSig="",camMotion={v:0,dir:1},playerFace=-Math.PI/2,playerTurn={v:0,dir:1},boom=1,cameraDt=0,stride=0,walkBlend=0,travel=0,footprints=[],footT=0,tryingMove=false,cue="",cueT=0,milestones=[],milestoneT=0,collected=0,reinforceT=12,orbiting=false,orbitX=0,orbitY=0,lookPitch=.4,camPitch=.4,mouseLocked=false,hadLock=false,manualView=false,pressure=1,cycleT=11,relocations=[],relocateCount=0,shiftPlanned=false;
 let mode="menu",runType="endless",stage=1,score=0,best=0,stageTime=24,total=0,hp=100,combo=1,comboTime=0;
@@ -157,7 +157,8 @@ function checkPersonalBest(){
  setTimeout(()=>tone(784,.3,"triangle",.055,1046),260);
  burst(player.x,player.z,gold,28);setCue("Personal best! Keep going",3)
 }
-function banner(s){$("banner").textContent=s;eventT=2.1}
+// One transient message lane keeps the HUD from showing the same event twice.
+function banner(s){$("banner").textContent="";eventT=2.1;flowNotice(s,2.1)}
 function threatLevel(){return runType==="endless"?stage:stage+pressure-1}
 function threatName(){let t=threatLevel();return t<3?"I · LOW":t<5?"II · RISING":t<8?"III · HIGH":t<11?"IV · CRITICAL":"V · EXTREME"}
 function turnAngle(current,target,state,dt,omega=7,maxSpeed=5){
@@ -728,8 +729,8 @@ function refreshControls(){
  document.body.classList.toggle("touchDevice",touchDevice);
  $("virtualControls").hidden=!touchDevice;
  $("fullscreenBtn").hidden=!touchDevice;$("expMenuBtn").setAttribute("aria-label","Settings");$("controlTitle").textContent=touchDevice?"TOUCH CONTROLS":"DESKTOP CONTROLS";
- $("controlSummary").textContent=touchDevice?"Drag anywhere to move · second finger looks · tap powers anytime":"WASD / arrow keys move · mouse looks and aims";
- $("mouseHint").textContent=touchDevice?"Touch and drag to move · second finger looks · tap powers anytime":"Click arena to capture mouse · Right-drag to look";
+ $("controlSummary").textContent=touchDevice?"Left side moves · right side looks · tap a power":"WASD / arrows move · mouse looks · click a power";
+ $("mouseHint").textContent=touchDevice?"Left side moves · second finger looks · tap a power":"Click arena to look · WASD or arrows to move";
 }
 let mobileLayoutState="",lastMobilePlaying=false,lastPortraitOrientation=false,touchLookHintUntil=0,touchLookHintDismissed=false;
 function syncMobileLayout(){
@@ -781,8 +782,9 @@ function startTouchPointer(e){
  e.preventDefault();
  if(touchMovePointer===null&&e.clientX<=innerWidth*.5){
   touchMovePointer=e.pointerId;
-  const edge=56;touchOrigin={x:clamp(e.clientX,edge,Math.max(edge,innerWidth*.5-edge)),y:clamp(e.clientY,edge,Math.max(edge,innerHeight-edge))};
-  let stick=$("floatingStick");stick.style.left=touchOrigin.x+"px";stick.style.top=touchOrigin.y+"px";stick.classList.add("active");stick.hidden=false;
+  const edge=56;touchOrigin={x:e.clientX,y:e.clientY};
+  let stick=$("floatingStick"),baseX=clamp(e.clientX,edge,Math.max(edge,innerWidth*.5-edge)),baseY=clamp(e.clientY,edge,Math.max(edge,innerHeight-edge));
+  stick.style.left=baseX+"px";stick.style.top=baseY+"px";stick.classList.add("active");stick.hidden=false;
   updateTouchStick(e)
  }else if(touchLookPointer===null){touchLookPointer=e.pointerId;touchLookPoint={x:e.clientX,y:e.clientY};touchLookHintDismissed=true;$("touchLookHint").hidden=true}
  else return
@@ -1036,7 +1038,9 @@ function coaching(){
  if(enemies.some(e=>e.stun<=0&&dist(e,player)<3.2))return "Echo nearby. Press E to stun or Shift to dash away.";
  if(hazards.some(h=>h.age<h.warn&&h.type==="burst"&&dist(h,player)<h.r+1))return "Orange zone ahead. Move out before it turns pink.";
  if(hazards.some(h=>h.age>=h.warn&&h.type!=="burst"&&Math.abs(hazardGap(h,player))<1.6))return "Incoming wave. Press Space to jump.";
- if(expState?.arena)return "Explore the shifting arena. Follow the rift indicator and press G near a colored exit."; 
+ if(expState?.arena&&reality)return reality.open?"Follow the cyan arrow to the rift. Tap G to enter.":"Move, dodge, and defeat Echoes. The rift opens soon.";
+ if(expState&&!expState.arena)return quickObjectiveAction(expState.risk||expState.main);
+ if(mirrorRun)return mirrorPhases[mirrorRun.phase]?.[1]||"Follow the cyan marker.";
  if(milestones.length)return "Survive until the wave timer reaches zero. Follow the arrow for bonus milestones.";
  return "Stay alive until the wave timer ends. Move with WASD or arrow keys."
 }
@@ -1055,9 +1059,16 @@ function hud(){
 let taskCardText="",taskCardSource=null,taskCardExpanded=false,taskCardPinned=false,taskCardUntil=0;
 function resetTaskCardPreview(){taskCardText="";taskCardSource=null;taskCardExpanded=true;taskCardPinned=false;taskCardUntil=performance.now()+5200}
 function syncTaskCard(){
- let card=$("expHud"),title=$("expObjective").textContent,button=$("taskToggle"),now=performance.now();
- let active=touchDevice&&mode==="playing"&&!practiceActive&&!$("hud").hidden&&(!!expState||!!mirrorRun||!!relayMode);
- let source=expState?.risk||expState?.main||expState||mirrorRun||relayMode;
+ let card=$("expHud"),button=$("taskToggle"),now=performance.now();
+ let active=touchDevice&&mode==="playing"&&!practiceActive&&!$("hud").hidden;
+ let source=expState?.risk||expState?.main||expState||mirrorRun||relayMode||runType;
+ if(active&&!expState&&!mirrorRun&&!relayMode){
+  $("expHud").hidden=false;$("expObjective").textContent="SURVIVE THE WAVE";
+  $("expDetail").textContent="Move, dodge, and defeat Echoes. Follow the cyan marker.";
+  $("expProgress").textContent="ECHOES ALIVE · "+enemies.filter(e=>!e.dead).length;
+  $("expNav").hidden=true;$("expInteract").hidden=true
+ }
+ let title=$("expObjective").textContent;
  if(title!==taskCardText||source!==taskCardSource){taskCardText=title;taskCardSource=source;taskCardExpanded=true;taskCardPinned=false;taskCardUntil=now+5200}
  if(!taskCardPinned&&now>=taskCardUntil)taskCardExpanded=false;
  card.hidden=!active;
@@ -1067,7 +1078,7 @@ function syncTaskCard(){
  card.classList.toggle("hasRewind",active&&!$("relayRewindBtn").hidden);
  button.hidden=!active||!taskCardExpanded;button.textContent="Close";
  button.setAttribute("aria-expanded",String(active&&taskCardExpanded));
- button.setAttribute("aria-label","Close task instructions");
+ button.setAttribute("aria-label",taskCardExpanded?"Close goal details":"Show goal details");
  let recall=$("hudTaskBtn");recall.hidden=!active;recall.setAttribute("aria-pressed",String(active&&taskCardExpanded));
 }
 $("hudTaskBtn").onclick=()=>{
@@ -1573,6 +1584,31 @@ function objectiveInstruction(o){
   survive:"Keep moving and avoid the warning bursts until the timer ends.",
   challenge:"Defeat the required Echoes, then return through the orange exit.",
   reality:"Follow the route marker and survive the reality event."})[o.type]||"Follow the arrow and complete the marked objective."
+}
+function quickObjectiveAction(o){
+ if(!o)return "Follow the cyan marker.";
+ if(o.type==="reality")return reality?.open?(touchDevice?"Follow the cyan arrow. Tap ENTER at the rift.":"Follow the cyan arrow. Press G at the rift."):"Move, dodge, defeat Echoes. The rift opens soon.";
+ let line=({
+  capture:"Stand in the cyan ring until it fills.",escort:"Stay beside the core and guide it to gold.",
+  defense:"Stay by the relay. Defeat nearby Echoes.",escape:"Follow the cyan arrow to the exit.",
+  survive:"Move and dodge until the timer ends.",challenge:"Defeat marked Echoes, then reach the exit.",
+  sequence:"Follow numbered markers. Tap G at each.",
+  salvage:o.step?"Carry the core to marker 2. Tap G.":"Go to the core. Tap G to pick it up.",
+  scan:"Stand inside the marked ring until it scans.",hunt:"Follow the gold marker. Defeat each target.",
+  sync:o.step?"Reach switch 2 before time runs out. Tap G.":"Go to switch 1. Tap G, then follow the arrow.",
+  surge:o.started?"Stay in the ring until it fills.":"Go to the ring. Charge 25%, then tap G.",
+  eliminate:"Defeat marked Echoes. Use Arc, Pulse, or Dash.",powerhunt:"Defeat Echoes with different powers.",
+  streak:"Defeat the next Echo before the timer ends.",
+  ambush:o.started?"Defeat the gold marked Echoes.":"Follow the arrow to start the ambush.",
+  breach:"Follow orange marks. Break each wall with a power.",
+  survey:"Stand in each marked ring until it scans.",supply:"Follow the arrow. Tap G at each cache.",
+  patrol:"Reach each relay. Clear nearby Echoes.",intercept:"Chase the beacon. Tap G when close.",
+  branch:"Go to a gold or violet marker. Tap G.",gates:"Follow the cyan arrow through every gate.",
+  evade:"Leave orange zones. Jump when they flash red.",hold:"Reach the ring and stay inside.",
+  counterhunt:"Match each Echo shield with the shown power.",
+  echoLink:o.linkArmed?"Stay on cyan while your Echo reaches pink.":"Trace pink, return to cyan, then tap Rewind."
+ })[o.type]||"Follow the cyan arrow and finish the goal.";
+ return touchDevice?line.replace(/tap G/gi,"tap the prompt"):line;
 }
 function objectiveProgressText(o){
  if(o.type==="challenge")return "Echoes defeated: "+Math.max(0,defeated-o.kills)+" / "+o.goal;
@@ -2181,22 +2217,22 @@ function expHud(){
  if(show&&expState.arena&&reality){
   $("expHud").hidden=false;
   let r=reality,p=r.portals.slice().sort((a,b)=>dist(a,player)-dist(b,player))[0];
-  $("expObjective").textContent=(r.boss||"REALITY BREAK")+" - "+r.event.toUpperCase();
-  $("expDetail").textContent=r.open?"Follow a colored portal marker and press G to choose that route.":"Keep moving and defeat Echoes. Rifts open in "+Math.ceil(Math.max(0,r.openAt-r.age))+"s.";
-  $("expProgress").textContent="Echoes active: "+enemies.filter(v=>!v.dead).length;
+  $("expObjective").textContent=r.boss?(r.boss.toUpperCase()+" · BOSS"):"SURVIVE UNTIL THE RIFT OPENS";
+  $("expDetail").textContent=quickObjectiveAction(expState.main);
+  $("expProgress").textContent=r.open?"RIFT OPEN · ECHOES "+enemies.filter(v=>!v.dead).length:"RIFT IN "+Math.ceil(Math.max(0,r.openAt-r.age))+"s · ECHOES "+enemies.filter(v=>!v.dead).length;
   let nav=$("expNav");nav.hidden=!p;
   if(p){let angle=Math.atan2(p.x-player.x,-(p.z-player.z))-camYaw;
    $("expNavArrow").style.transform="rotate("+angle+"rad)";$("expNavDist").textContent=p.name+" "+Math.round(dist(player,p))+"m"}
   let near=r.portals.find(v=>dist(v,player)<2.1);
-  $("expInteract").hidden=!near;$("expInteract").textContent=near?"G - "+near.name:"G";
+  $("expInteract").hidden=!near;$("expInteract").textContent=near?(touchDevice?"ENTER · "+near.name:"G · "+near.name):"G";
   for(let i=0;i<8;i++){let b=$("expPower"+i);if(b)b.textContent=(i+1)+" · "+(meta.xp<powerXP[meta.equipped[i]]?"Locked":powerList[meta.equipped[i]][0])+(expCooldowns[meta.equipped[i]]>0?" "+Math.ceil(expCooldowns[meta.equipped[i]])+"s":"")}
   return
  }
  if(show&&expState.arena){
   $("expHud").hidden=false;
   $("expObjective").textContent=(expState.arena.boss?"BOSS WAVE":"ARENA WAVE")+" - "+stage;
-  $("expDetail").textContent="Defeat the Echoes. Use F/click, E, R or SHIFT; reach a portal and press G when it opens.";
-  $("expProgress").textContent="Echoes active: "+enemies.filter(v=>!v.dead).length;
+  $("expDetail").textContent=quickObjectiveAction(expState.main);
+  $("expProgress").textContent="ECHOES ALIVE · "+enemies.filter(v=>!v.dead).length;
   $("expNav").hidden=true;
   $("expInteract").hidden=!(expState.secretRoom||(!expState.secretFound&&expState.secret&&dist(player,expState.secret)<2.2));
   $("expInteract").textContent=expState.secretRoom?"G - Return":"G - Enter secret room";
@@ -2209,20 +2245,21 @@ function expHud(){
  let e=expState,o=e.risk||e.main;
  $("relayRewindBtn").hidden=!(runType==="staged"&&o.type==="echoLink");
  if(runType==="staged"&&o.type==="echoLink")$("relayRewindBtn").textContent=cool.rewind>0?"C · Rewind "+Math.ceil(cool.rewind)+"s":adv.history.length<50?"Move for 5s · C":"C · Rewind Echo";
- $("expObjective").textContent=(runType==="staged"?"WORLD "+(worldIndex()+1)+" · "+worldName()+" · ":"")+objectiveText(o);
+ $("expObjective").textContent=(runType==="staged"?"LEVEL "+String(stage).padStart(2,"0")+" · ":"")+objectiveText(o).toUpperCase();
  let nav=$("expNav"),point=o.type==="survive"?null:isFieldTask(o)?taskPoint(o):o.p;
  nav.hidden=!point;
  if(point){let angle=Math.atan2(point.x-player.x,-(point.z-player.z))-camYaw;
   $("expNavArrow").style.transform="rotate("+angle+"rad)";$("expNavDist").textContent=Math.round(dist(player,point))+"m"
  }
- $("expDetail").textContent=objectiveInstruction(o);
+ $("expDetail").textContent=quickObjectiveAction(o);
  $("expProgress").textContent=objectiveProgressText(o);
  if(o.modifier==="timed")$("expProgress").textContent+=" · "+Math.ceil(Math.max(0,o.timeLeft))+"s left";
  if(o.modifier==="contested")$("expProgress").textContent+=taskContested(o)?" · Echoes blocking this task":" · Clear Echoes at the marker";
  let taskNearby=taskCanInteract(o),cacheNearby=!e.secretFound&&e.secret&&dist(player,e.secret)<2.2;
  let riskNearby=runType==="endless"&&e.rest<=0&&dist(player,riskPortal())<2.2;
  $("expInteract").hidden=!(taskNearby||e.risk||e.secretRoom||cacheNearby||riskNearby);
- $("expInteract").textContent=e.secretRoom?"G · Return":e.risk?"G · Leave trial":taskNearby?taskInteractionLabel(o):cacheNearby?"G · Enter cache":riskNearby?"G · Start risk trial":"G · Interact";
+ let interact=e.secretRoom?"G · Return":e.risk?"G · Leave trial":taskNearby?taskInteractionLabel(o):cacheNearby?"G · Enter cache":riskNearby?"G · Start risk trial":"G · Interact";
+ $("expInteract").textContent=touchDevice?interact.replace(/^G\s*·?\s*/,"TAP · "):interact;
  for(let i=0;i<8;i++){
   let b=$("expPower"+i);if(b)b.textContent=(i+1)+" · "+(meta.xp<powerXP[meta.equipped[i]]?"Locked":powerList[meta.equipped[i]][0])+(expCooldowns[meta.equipped[i]]>0?" "+Math.ceil(expCooldowns[meta.equipped[i]])+"s":"")
  }
@@ -2419,17 +2456,14 @@ function showBriefing(o){
   syncMobileLayout()
  };
  if(runType==="staged"){
-  let goal="Level "+stage+" · "+campaignLevelName(stage)+". Goal: "+objectiveText(o)+". "+objectiveProgressText(o)+". How: "+objectiveInstruction(o)+".";
-  let rule=campaignChapterRule(campaignChapter(stage));
-  if(o.chapterSignature)goal+=" Chapter signature · "+rule.name+", tier "+(o.chapterTier+1)+" of 4. "+rule.detail;
-  else goal+=" Chapter signature · "+rule.name+" returns at levels 1, 4, 7 and the boss level.";
-  if(o.bossGate)goal+=" Also defeat the chapter boss, "+reality.boss+".";
-  goal+=" Press Begin level or Enter when you’re ready.";
-  if(touchDevice){mobileBrief("LEVEL "+stage+" · "+campaignLevelName(stage),goal.replace(" Press Begin level or Enter when you’re ready.",""));return}
-  panel("briefing","Level<br><em>briefing</em>",goal,"Begin level →");return
+  let goal="GOAL: "+objectiveText(o)+"\nDO THIS: "+quickObjectiveAction(o);
+  if(o.bossGate)goal+="\nBOSS: Defeat "+reality.boss+".";
+  if(touchDevice){mobileBrief("LEVEL "+stage,goal);return}
+  panel("briefing","Level<br><em>"+stage+"</em>",goal,"Start level →");return
  }
- if(touchDevice){mobileBrief("NEXT MISSION",objectiveText(o)+". "+objectiveInstruction(o)+" Tier "+(o.difficulty||1)+".");return}
- panel("briefing","Next<br><em>mission</em>",objectiveText(o)+". "+objectiveInstruction(o)+" Tier "+(o.difficulty||1),"Accept task →")
+ let goal="GOAL: "+objectiveText(o)+"\nDO THIS: "+quickObjectiveAction(o);
+ if(touchDevice){mobileBrief("NEXT GOAL",goal);return}
+ panel("briefing","Next<br><em>goal</em>",goal,"Start task →")
 }
 
 $("campaignClose").onclick=()=>$("campaignDialog").close();

@@ -149,9 +149,9 @@ function relayTarget(){
 function relayHud(){
  if(relayMode?.convergence){convergenceHud();return}
  let r=relayMode;if(!r||mode!=="playing")return;
- let t=relayTrial(r.index),hint=!r.echo?"Stand on the pink pad, then press C to rewind.":!r.powered&&!r.landed?(t.sync&&!r.syncReady?(r.orb>=0?"Stand on the gold signal plate to link the orb.":"Follow the Echo to the signal plate."):r.orb>=0?"Wait for the orb to reach the launcher.":"Let your Echo reach the pad, then step on the cyan launcher."):r.index===1&&!r.rescued?"Catch the moving gold light.":"Reach the gold exit.";
+ let t=relayTrial(r.index),hint=!r.echo?(touchDevice?"Stand on the pink pad, then tap Rewind.":"Stand on the pink pad, then press C."):!r.powered&&!r.landed?(t.sync&&!r.syncReady?(r.orb>=0?"Reach the gold signal plate.":"Follow your Echo to the signal plate."):r.orb>=0?"Wait at the launcher.":"Step on the cyan launcher."):r.index===1&&!r.rescued?"Follow the gold light.":"Follow the gold arrow to exit.";
  $("expHud").hidden=false;$("expObjective").textContent="TRIAL "+(r.index+1)+" / 3 · "+t.name;
- $("relayRewindBtn").hidden=dist(player,t.pad)>1.7;
+ $("relayRewindBtn").hidden=dist(player,t.pad)>1.7;$("relayRewindBtn").textContent=touchDevice?"TAP · REWIND":"C · Rewind";
  $("expDetail").textContent=hint;$("expInteract").hidden=true;$("expNav").hidden=false;
  let target=relayTarget(),angle=Math.atan2(target.x-player.x,-(target.z-player.z))-camYaw;
  $("expProgress").textContent="NEXT TARGET · "+Math.round(dist(player,target))+"m";
