@@ -55,6 +55,7 @@ function setHudPanel(name){
   document.body.classList.toggle(cls,hudPanel===key);
   $(id).setAttribute?.("aria-pressed",String(hudPanel===key))
  }
+ if($("closeHudPanelBtn"))$("closeHudPanelBtn").hidden=!hudPanel;
  if($("mobileMoreMenu")){$("mobileMoreMenu").hidden=true;$("mobileMoreBtn").setAttribute("aria-expanded","false")}
 }
 function resetHudPanel(){
@@ -64,10 +65,11 @@ $("hudMapBtn").onclick=()=>setHudPanel("map");
 $("hudPowersBtn").onclick=()=>setHudPanel("powers");
 $("hudDetailsBtn").onclick=()=>setHudPanel("details");
 $("hudHelpBtn").onclick=()=>setHudPanel("help");
-$("mobileMoreBtn").onclick=()=>{if(hudPanel)setHudPanel(hudPanel);let open=$("mobileMoreMenu").hidden;$("mobileMoreMenu").hidden=!open;$("mobileMoreBtn").setAttribute("aria-expanded",String(open))};
+$("mobileMoreBtn").onclick=()=>{let open=$("mobileMoreMenu").hidden;$("mobileMoreMenu").hidden=!open;$("mobileMoreBtn").setAttribute("aria-expanded",String(open));$("closeHudPanelBtn").hidden=!hudPanel};
 $("mobileMapBtn").onclick=()=>setHudPanel("map");
 $("mobileStatsBtn").onclick=()=>setHudPanel("details");
 $("mobileHelpBtn").onclick=()=>setHudPanel("help");
+$("closeHudPanelBtn").onclick=()=>{if(hudPanel)setHudPanel(hudPanel)};
 $("mobileFullscreenBtn").onclick=()=>{toggleMobileFullscreen();$("mobileMoreMenu").hidden=true;$("mobileMoreBtn").setAttribute("aria-expanded","false")};
 $("fullscreenBtn").onclick=toggleMobileFullscreen;
 async function toggleMobileFullscreen(){
@@ -1070,7 +1072,7 @@ function syncTaskCard(){
  let card=$("expHud"),button=$("taskToggle"),now=performance.now();
  // This card is already the desktop mission HUD. Only mobile should apply
  // timed collapse/reopen behavior; hiding it here erased desktop objectives.
- if(!touchDevice){button.hidden=true;$("hudTaskBtn").hidden=true;return}
+ if(!touchDevice){button.hidden=true;return}
  let active=touchDevice&&mode==="playing"&&!practiceActive&&!$("hud").hidden;
  let source=expState?.risk||expState?.main||expState||mirrorRun||relayMode||runType;
  if(active&&!expState&&!mirrorRun&&!relayMode){
@@ -1090,11 +1092,7 @@ function syncTaskCard(){
  button.hidden=!active;button.textContent=taskCardExpanded?"Task −":"Task +";
  button.setAttribute("aria-expanded",String(active&&taskCardExpanded));
  button.setAttribute("aria-label",taskCardExpanded?"Close goal details":"Show goal details");
- let recall=$("hudTaskBtn");recall.hidden=!active;recall.setAttribute("aria-pressed",String(active&&taskCardExpanded));
 }
-$("hudTaskBtn").onclick=()=>{
- taskCardExpanded=!taskCardExpanded;taskCardPinned=taskCardExpanded;taskCardUntil=taskCardPinned?Infinity:0;syncTaskCard()
-};
 $("taskToggle").onclick=()=>{taskCardExpanded=false;taskCardPinned=false;taskCardUntil=0;syncTaskCard()};
 function aim(x,y,z,tx,ty,tz){return {x,y,z,yaw:Math.atan2(tx-x,-(tz-z)),pitch:Math.atan2(ty-y,Math.hypot(tx-x,tz-z))}}
 function circle(x,z,r,c,y=.055,n=32){
