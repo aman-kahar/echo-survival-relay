@@ -89,7 +89,7 @@ const mobileUA=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||"")|
 // mouse controls. Prefer the primary pointer type plus a real mobile UA.
 const touchDevice=Boolean(window.matchMedia?.("(pointer: coarse)")?.matches||mobileUA);
 let controlStyle=touchDevice?"buttons":"mouse",virtualKeys=new Map(),buttonLookWasActive=false,touchMove={x:0,z:0},touchMovePointer=null,touchLookPointer=null,touchLookPoint={x:0,y:0},touchOrigin={x:0,y:0};
-let camYaw=Math.atan2(-12,22),lookYaw=camYaw,moveBasis=camYaw,inputSig="",camMotion={v:0,dir:1},playerFace=-Math.PI/2,playerTurn={v:0,dir:1},boom=1,cameraDt=0,stride=0,walkBlend=0,travel=0,footprints=[],footT=0,tryingMove=false,cue="",cueT=0,milestones=[],milestoneT=0,collected=0,reinforceT=12,orbiting=false,orbitX=0,orbitY=0,lookPitch=.4,camPitch=.4,mouseLocked=false,hadLock=false,manualView=false,mouseLookPendingX=0,mouseLookPendingY=0,pressure=1,cycleT=11,relocations=[],relocateCount=0,shiftPlanned=false;
+let camYaw=Math.atan2(-12,22),lookYaw=camYaw,moveBasis=camYaw,inputSig="",camMotion={v:0,dir:1},playerFace=-Math.PI/2,playerTurn={v:0,dir:1},boom=1,cameraDt=0,stride=0,walkBlend=0,travel=0,footprints=[],footT=0,tryingMove=false,cue="",cueT=0,milestones=[],milestoneT=0,collected=0,reinforceT=12,orbiting=false,orbitX=0,orbitY=0,mouseLastX=0,mouseLastY=0,mouseHasPoint=false,lookPitch=.4,camPitch=.4,mouseLocked=false,hadLock=false,manualView=false,mouseLookPendingX=0,mouseLookPendingY=0,pressure=1,cycleT=11,relocations=[],relocateCount=0,shiftPlanned=false;
 let mode="menu",runType="endless",stage=1,score=0,best=0,stageTime=24,total=0,hp=100,combo=1,comboTime=0;
 const supportPowerChoices=[
  {id:"pulse",name:"Stun pulse",detail:"Interrupt nearby Echoes.",code:"KeyE"},
@@ -896,12 +896,14 @@ function captureMouse(){
  if(controlStyle==="mouse")$("mouseHint").textContent="Move mouse over the arena to look · drag to fine-adjust"
 }
 function queueMouseLook(dx,dy,gain){
+ dx=clamp(dx,-120,120);dy=clamp(dy,-120,120);
  let sensitivity=meta.lookSensitivity??1;
  mouseLookPendingX+=dx*gain*sensitivity;mouseLookPendingY+=dy*gain*sensitivity;
  lookInputT=.4;manualView=true
 }
 function releaseMouse(){
  orbiting=false;
+ mouseHasPoint=false;
  mouseLookPendingX=0;mouseLookPendingY=0;
  if(document.pointerLockElement===canvas&&document.exitPointerLock)document.exitPointerLock()
 }
@@ -917,21 +919,22 @@ window.addEventListener("pointerup",releaseArcPointer);window.addEventListener("
 window.addEventListener("blur",()=>{arcHeld=false;arcPointerId=null;arcRepeat=0});
 canvas.addEventListener("click",()=>{if(mode==="playing"&&controlStyle==="mouse"){if(!mouseLocked)captureMouse()}});
 document.addEventListener("mousemove",e=>{
- if(mode!=="playing"||controlStyle!=="mouse")return;
- if(mouseLocked){if(e.movementX||e.movementY)queueMouseLook(e.movementX,e.movementY,.0028);return}
+ if(mode!=="playing"||controlStyle!=="mouse"){mouseHasPoint=false;return}
+ if(mouseLocked){mouseHasPoint=false;if(e.movementX||e.movementY)queueMouseLook(e.movementX,e.movementY,.0028);return}
  // Free desktop look: moving over the arena rotates the camera without pointer lock.
- // HUD buttons keep normal click behavior and do not steer the view.
- if(!orbiting&&e.buttons===0&&e.target===canvas&&(e.movementX||e.movementY)){
-  queueMouseLook(e.movementX,e.movementY,.0038)
- }
+ // Rebase after crossing the canvas edge or touching the HUD so stale deltas cannot jump the view.
+ if(orbiting||e.buttons!==0||e.target!==canvas){mouseHasPoint=false;return}
+ if(!mouseHasPoint){mouseLastX=e.clientX;mouseLastY=e.clientY;mouseHasPoint=true;return}
+ let dx=e.clientX-mouseLastX,dy=e.clientY-mouseLastY;mouseLastX=e.clientX;mouseLastY=e.clientY;
+ if(dx||dy)queueMouseLook(dx,dy,.0038)
 });
 canvas.addEventListener("pointerdown",e=>{
- if(mode==="playing"&&controlStyle==="mouse"&&(e.button===0||e.button===2)&&!mouseLocked){orbiting=true;orbitX=e.clientX;orbitY=e.clientY;e.preventDefault();try{canvas.setPointerCapture(e.pointerId)}catch{}}
+ if(mode==="playing"&&controlStyle==="mouse"&&(e.button===0||e.button===2)&&!mouseLocked){mouseHasPoint=false;orbiting=true;orbitX=e.clientX;orbitY=e.clientY;e.preventDefault();try{canvas.setPointerCapture(e.pointerId)}catch{}}
 });
 window.addEventListener("pointermove",e=>{
  if(orbiting&&!mouseLocked){let dx=e.clientX-orbitX,dy=e.clientY-orbitY;if(dx||dy)queueMouseLook(dx,dy,.008);orbitX=e.clientX;orbitY=e.clientY}
 });
-window.addEventListener("pointerup",()=>orbiting=false);window.addEventListener("pointercancel",()=>orbiting=false);
+window.addEventListener("pointerup",()=>{orbiting=false;mouseHasPoint=false});window.addEventListener("pointercancel",()=>{orbiting=false;mouseHasPoint=false});
 canvas.addEventListener("contextmenu",e=>e.preventDefault());
 window.addEventListener("blur",()=>{orbiting=false;releaseMouse()});
 
