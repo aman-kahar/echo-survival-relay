@@ -21,7 +21,7 @@ Before a staged level begins, its briefing shows the goal and chapter signature 
 
 ## Controls
 
-Desktop uses mouse look and WASD or arrow-key movement. Mobile favors landscape and offers a rotate prompt with a portrait continue option. Touch and drag anywhere on the play field to move; a second finger can look around. Tap a labeled power button while the movement finger stays down. Mobile power buttons show READY or their remaining cooldown, and Settings includes touch camera sensitivity. Use the Powers tray for the remaining abilities. Shift dashes, Space jumps, Z slides, C rewinds, and Esc pauses when using a keyboard. Tutorial includes an arena to practice movement and powers.
+Desktop uses mouse look and WASD or arrow-key movement. Mobile favors landscape and offers a rotate prompt with a portrait continue option. Touch and drag anywhere on the play field to move; a second finger can look around. Tap a labeled power button while the movement finger stays down. Mobile power buttons show READY or their remaining cooldown, and Settings includes touch camera sensitivity. Use the Powers tray for the remaining abilities. The task card shows its goal and progress; tap **Task +** for full instructions. Staged mobile briefings use a compact card so the field remains visible. Shift dashes, Space jumps, Z slides, C rewinds, and Esc pauses when using a keyboard. Tutorial includes an arena to practice movement and powers.
 
 The game needs WebGL. If graphics cannot start, the home screen explains how to check browser hardware acceleration. Mobile performance depends on the device's GPU and browser; rotate to landscape for a wider control layout if needed.
 

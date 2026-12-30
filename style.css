@@ -366,3 +366,59 @@ body.touchDevice.compactPlay.hudPowers .footer #expPowers{grid-column:1/-1;displ
 body.touchDevice.compactPlay.hudPowers .footer #expPowers button{min-width:0;min-height:36px;padding:5px 7px;font-size:9px;text-align:left}
 #touchLookHint{position:fixed;z-index:5;top:78px;left:50%;transform:translateX(-50%);padding:5px 9px;border:1px solid #46728999;border-radius:12px;background:#0b1729d9;color:#bdeef7;font:9px Consolas,monospace;letter-spacing:.5px;pointer-events:none;white-space:nowrap}
 @media(orientation:portrait){#touchLookHint{top:190px}}
+
+/* Final mobile landscape layout: separated top, task, and power zones */
+@media(pointer:coarse) and (orientation:landscape){
+ body.touchDevice.compactPlay header{top:6px;right:8px;left:auto}
+ body.touchDevice.compactPlay #pause{width:38px;height:38px;min-height:38px}
+ body.touchDevice.compactPlay #hudTools{top:48px;right:8px;left:auto;display:flex;gap:6px}
+ body.touchDevice.compactPlay #hudPowersBtn,body.touchDevice.compactPlay #mobileMoreBtn{height:38px;min-height:38px}
+ body.touchDevice.compactPlay #expHud{top:8px;left:calc(132px + env(safe-area-inset-left));right:calc(132px + env(safe-area-inset-right));transform:none;width:auto;max-width:none;min-height:42px;max-height:58px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;column-gap:7px;row-gap:3px;padding:6px 8px;overflow:hidden;text-align:left}
+ body.touchDevice.compactPlay #expObjective{grid-column:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+ body.touchDevice.compactPlay #taskToggle{grid-column:2;grid-row:1;align-self:center;min-width:52px;min-height:30px;padding:3px 6px;font-size:9px}
+ body.touchDevice.compactPlay #expDetail,body.touchDevice.compactPlay #expNav,body.touchDevice.compactPlay #expStatus{display:none}
+ body.touchDevice.compactPlay #expProgress{grid-column:1/-1;display:block;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px!important}
+ body.touchDevice.compactPlay #expHud.taskExpanded{max-height:min(30dvh,150px);align-content:start;overflow:auto}
+ body.touchDevice.compactPlay #expHud.taskExpanded #expObjective{white-space:normal}
+ body.touchDevice.compactPlay #expHud.taskExpanded #expDetail,
+ body.touchDevice.compactPlay #expHud.taskExpanded #expProgress,
+ body.touchDevice.compactPlay #expHud.taskExpanded #expNav{display:block}
+ body.touchDevice.compactPlay #expHud.taskExpanded #expDetail{font-size:10px;line-height:1.25}
+ body.touchDevice.compactPlay #expHud.taskExpanded #expProgress{white-space:normal}
+ body.touchDevice.compactPlay #expHud.taskExpanded #expNav{grid-column:1/-1}
+ body.touchDevice.compactPlay.buttonsMode:not(.hudPowers) .footer{right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));grid-template-columns:repeat(4,52px);gap:5px;z-index:6}
+ body.touchDevice.compactPlay.buttonsMode:not(.hudPowers) .footer .skill{width:52px;height:52px;min-height:52px;grid-template-rows:16px 11px 9px;border-radius:10px}
+ body.touchDevice.compactPlay .footer .skill b{max-width:49px;font-size:7px}
+ body.touchDevice.compactPlay .footer .skill small{font-size:7px}
+ body.touchDevice.compactPlay .footer .skill .touchIcon{font-size:16px}
+ body.touchDevice.compactPlay.hudPowers .footer{right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));grid-template-columns:repeat(3,54px);gap:5px;max-height:min(56dvh,240px);max-width:min(240px,calc(100vw - 16px));z-index:7}
+ body.touchDevice.compactPlay.hudPowers .footer .skill{width:54px;height:54px;min-height:54px;grid-template-rows:16px 11px 9px}
+ body.touchDevice.compactPlay.hudPowers .footer #expPowers button{min-height:40px;font-size:8px}
+ #touchLookHint{top:70px;left:50%;font-size:9px}
+ #mobileBriefing{position:fixed;z-index:8;top:74px;left:50%;transform:translateX(-50%);width:min(430px,max(300px,calc(100vw - 290px)));max-height:40dvh;overflow:auto;padding:13px 16px;border:1px solid #47748a;border-radius:12px;background:#0b1729ed;box-shadow:0 8px 28px #0007;pointer-events:auto}
+}
+#mobileBriefing[hidden]{display:none!important}
+#mobileBriefing small{color:#70e8fb;font:9px Consolas,monospace;letter-spacing:1px}
+#mobileBriefing h2{margin:5px 0 7px;font-size:18px;color:#e5faff}
+#mobileBriefing p{margin:0 0 10px;color:#bed2df;font-size:11px;line-height:1.35}
+#mobileBriefingStart{min-height:42px;padding:7px 14px;border:0;border-radius:6px;background:#67e8fb;color:#062330;font-weight:700}
+@media(pointer:coarse) and (orientation:portrait){
+ body.touchDevice.compactPlay #expHud{top:104px;left:8px;right:8px;transform:none;width:auto;min-height:42px;max-height:58px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;column-gap:6px;padding:6px 8px;text-align:left}
+ body.touchDevice.compactPlay #expObjective{grid-column:1;font-size:11px}
+ body.touchDevice.compactPlay #taskToggle{grid-column:2;grid-row:1;min-height:30px;font-size:9px}
+ body.touchDevice.compactPlay #expDetail,body.touchDevice.compactPlay #expNav{display:none}body.touchDevice.compactPlay #expProgress{display:block}
+ body.touchDevice.compactPlay #expHud.taskExpanded{max-height:30dvh;align-content:start;overflow:auto}
+ body.touchDevice.compactPlay #expHud.taskExpanded #expObjective{white-space:normal}
+ body.touchDevice.compactPlay #expHud.taskExpanded #expDetail,
+ body.touchDevice.compactPlay #expHud.taskExpanded #expProgress,
+ body.touchDevice.compactPlay #expHud.taskExpanded #expNav{display:block}
+ body.touchDevice.compactPlay.buttonsMode:not(.hudPowers) .footer{grid-template-columns:repeat(2,58px);gap:6px;right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom))}
+ body.touchDevice.compactPlay.hudPowers .footer{right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));grid-template-columns:repeat(3,58px);max-height:52dvh}
+ #touchLookHint{top:196px}
+ #mobileBriefing{top:104px;width:min(420px,calc(100vw - 30px));max-height:38dvh}
+}
+body.touchDevice.compactPlay #expHud.hasInteract,
+body.touchDevice.compactPlay #expHud.hasRewind{max-height:88px}
+body.touchDevice.compactPlay #expHud.hasInteract.hasRewind{max-height:112px}
+body.touchDevice.compactPlay #expInteract:not([hidden]),
+body.touchDevice.compactPlay #relayRewindBtn:not([hidden]){position:static;grid-column:1/-1;justify-self:start;transform:none;min-height:32px;margin:0;padding:5px 10px;border-radius:8px;pointer-events:auto;white-space:nowrap}

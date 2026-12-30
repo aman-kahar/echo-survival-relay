@@ -193,7 +193,7 @@ function beginStage(){
 }
 function startRun(){relayClear();mirrorRun=null;realityClearEvent();reality=null;resetFlowPlay();arcFiring=false;runCheckpoint=null;checkpointMark=0;arcHeld=false;arcRepeat=0;arcPointerId=null;endlessDirector=newDirector();resetHudPanel();peakCombo=1;nextRoute=null;expRunSaved=false;expState=null;phaseT=0;cloneT=0;evolution=false;steerYaw=Math.atan2(-12,22);steerRate=0;moveVelocity={x:0,z:0};keyLookVelocity=0;keyPitchVelocity=0;lookInputT=0;resetAdvanced();initAudio();runRecord=best;recordCelebrated=false;blocks.splice(0,blocks.length,...initialBlocks.map(b=>b.slice()));navDirty=true;pressure=1;endlessGate=25;cycleT=runType==="endless"?Infinity:11;relocations=[];relocateCount=0;shiftPlanned=false;camYaw=Math.atan2(-12,22);lookYaw=camYaw;moveBasis=camYaw;inputSig="";camMotion={v:0,dir:1};playerFace=lookYaw-Math.PI/2;steerYaw=playerFace;playerTurn={v:0,dir:1};boom=1;stride=0;walkBlend=0;travel=0;footprints=[];footT=0;tryingMove=false;cue="";cueT=0;milestones=[];milestoneT=0;collected=0;reinforceT=12;facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};orbiting=false;manualView=controlStyle==="buttons";buttonLookWasActive=false;virtualKeys.clear();clearTouchControls();lookPitch=.4;camPitch=.4;stage=runType==="staged"?campaignStart:1;score=0;total=0;defeated=0;dashHits.clear();attackFx=[];floaters=[];hp=100;combo=1;comboTime=0;charge=0;inv=1;slowT=0;jumpT=0;jumpDuration=.9;airBase=0;doubleUsed=false;dashT=0;player={x:0,z:8};enemies=[];hazards=[];particles=[];keys={};cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0};mods={speed:0,armor:0,dash:0,pulse:0,field:0,score:0,power:0};mods[classes[meta.playerClass][2]]++;if(meta.playerClass===1)hp+=20;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;beginStage();if(runType==="mirror")mirrorStart();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);milestoneT=Infinity;hud();if(runType==="staged")showBriefing(expState.main)}
 function updateStartButton(){if(mode==="menu"||mode==="end")$("primary").textContent=runType==="staged"?"Start Staged Run →":"Start Endless Run →"}
-function panel(kind,title,desc,button){document.body.classList.remove("compactPlay");resetHudPanel();$("expHud").hidden=true;$("pause").hidden=true;overlayKind=kind;$("overlay").hidden=false;$("hud").hidden=true;$("title").innerHTML=title;$("desc").textContent=desc;$("primary").textContent=button;$("primary").hidden=false;$("modes").hidden=kind!=="menu"&&kind!=="end";$("controlSelect").hidden=!["menu","end","paused"].includes(kind);$("upgrade").hidden=true;$("upgrade").replaceChildren();$("record").textContent="PERSONAL BEST · "+String(best).padStart(6,"0");if(kind==="menu"||kind==="end")updateStartButton()}
+function panel(kind,title,desc,button){$("mobileBriefing").hidden=true;document.body.classList.remove("compactPlay");resetHudPanel();$("expHud").hidden=true;$("pause").hidden=true;overlayKind=kind;$("overlay").hidden=false;$("hud").hidden=true;$("title").innerHTML=title;$("desc").textContent=desc;$("primary").textContent=button;$("primary").hidden=false;$("modes").hidden=kind!=="menu"&&kind!=="end";$("controlSelect").hidden=!["menu","end","paused"].includes(kind);$("upgrade").hidden=true;$("upgrade").replaceChildren();$("record").textContent="PERSONAL BEST · "+String(best).padStart(6,"0");if(kind==="menu"||kind==="end")updateStartButton()}
 function endRun(win){if(demoRun){location.reload();return}if(relayMode){location.reload();return}relayClear();if(practiceActive){exitPractice();return}
  if(mirrorRun){
   mode="mirrorRetry";releaseMouse();keys={};arcHeld=false;arcFiring=false;
@@ -244,7 +244,7 @@ function pause(){arcFiring=false;arcHeld=false;arcRepeat=0;if(mode!=="playing")r
  }
 }
 function primaryAction(){initAudio();if((mode==="menu"||mode==="end")&&runType==="staged"){campaignOpenSelect();return}if(mode==="paused"){mode="playing";$("overlay").hidden=true;$("hud").hidden=false;$("pause").hidden=false;captureMouse();return}if(mode==="checkpoint"){restoreCheckpoint();return}
- if(mode==="briefing"){mode="playing";$("overlay").hidden=true;$("hud").hidden=false;$("pause").hidden=false;hud();captureMouse();return}
+ if(mode==="briefing"){$("mobileBriefing").hidden=true;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;$("pause").hidden=false;hud();captureMouse();return}
  if(mode==="mirrorRetry"||mode==="mirrorEnd"){returnToMenu();return}
  startRun();captureMouse()}
 $("primary").onclick=primaryAction;
@@ -728,7 +728,8 @@ function syncMobileLayout(){
  if(portrait!==lastPortraitOrientation&&playing&&!portrait){touchLookHintUntil=performance.now()+6500;touchLookHintDismissed=false}
  lastMobilePlaying=playing;
  lastPortraitOrientation=portrait;
- $("touchLookHint").hidden=!(playing&&!showPrompt&&!touchLookHintDismissed&&performance.now()<touchLookHintUntil);
+ let taskCardBusy=!$("expHud").hidden&&($("expHud").classList.contains("taskExpanded")||$("expHud").classList.contains("hasInteract")||$("expHud").classList.contains("hasRewind"));
+ $("touchLookHint").hidden=!(playing&&!showPrompt&&!taskCardBusy&&!touchLookHintDismissed&&performance.now()<touchLookHintUntil);
  let state=portrait+"|"+showPrompt;
  if(state===mobileLayoutState)return;
  mobileLayoutState=state;document.body.classList.toggle("touchPortrait",portrait);$("rotatePrompt").hidden=!showPrompt
@@ -1023,7 +1024,7 @@ function coaching(){
  return "Stay alive until the wave timer ends. Move with WASD or arrow keys."
 }
 function hud(){
- $("pause").hidden=mode!=="playing";document.body.classList.add("compactPlay");flowHud();peakCombo=Math.max(peakCombo,combo);expHud();campaignRender();checkPersonalBest();
+ $("pause").hidden=mode!=="playing";document.body.classList.add("compactPlay");flowHud();peakCombo=Math.max(peakCombo,combo);expHud();syncTaskCard();campaignRender();checkPersonalBest();
  $("stage").textContent=practiceActive?"PRACTICE":mirrorRun?String(mirrorRun.phase+1).padStart(2,"0"):String(stage).padStart(2,"0");$("score").textContent=String(Math.floor(score)).padStart(6,"0");$("clock").textContent=practiceActive?"∞":expState?.arena?Math.floor(runType==="endless"?total:expState.main.time)+"s":String(Math.max(0,Math.ceil(stageTime))).padStart(2,"0");
  $("clockLabel").textContent=mirrorRun?"RUN TIME":runType==="endless"?"TIME SURVIVED":"SECTOR TIME";$("stageLabel").textContent=mirrorRun?"SECTION":runType==="endless"?"LEVEL":"STAGE";
  let state=playerState();$("coverStatus").hidden=!playerInCover();$("activity").textContent=state;$("tagAction").textContent=state;$("coachHint").textContent=coaching();
@@ -1034,6 +1035,24 @@ function hud(){
  $("advancedStatus").textContent=advancedStatus();
  $("ultimateSkill").classList.toggle("cool",charge<100);$("ultimated").textContent=Math.floor(charge)+"%";$("defeated").textContent=defeated;demoHud();
 }
+let taskCardText="",taskCardExpanded=false,taskCardPinned=false,taskCardUntil=0;
+function syncTaskCard(){
+ let card=$("expHud"),title=$("expObjective").textContent,button=$("taskToggle"),now=performance.now();
+ if(title!==taskCardText){taskCardText=title;taskCardExpanded=false;taskCardPinned=false;taskCardUntil=0}
+ if(!taskCardPinned&&now>=taskCardUntil)taskCardExpanded=false;
+ let active=touchDevice&&!card.hidden;
+ card.classList.toggle("taskExpanded",active&&taskCardExpanded);
+ card.classList.toggle("hasInteract",active&&!$("expInteract").hidden);
+ card.classList.toggle("hasRewind",active&&!$("relayRewindBtn").hidden);
+ button.hidden=!active;button.textContent=taskCardExpanded?"Task −":"Task +";
+ button.setAttribute("aria-expanded",String(active&&taskCardExpanded));
+ button.setAttribute("aria-label",taskCardExpanded?"Hide task instructions":"Show task instructions")
+}
+$("taskToggle").onclick=()=>{
+ taskCardPinned=!taskCardExpanded;taskCardExpanded=taskCardPinned;
+ if(!taskCardPinned)taskCardUntil=0;
+ syncTaskCard()
+};
 function aim(x,y,z,tx,ty,tz){return {x,y,z,yaw:Math.atan2(tx-x,-(tz-z)),pitch:Math.atan2(ty-y,Math.hypot(tx-x,tz-z))}}
 function circle(x,z,r,c,y=.055,n=32){
  if(r>5){
@@ -2378,6 +2397,13 @@ function restoreCheckpoint(){
 function showBriefing(o){
  mode="briefing";releaseMouse();keys={};arcHeld=false;arcFiring=false;
  $("primary").onclick=primaryAction;
+ let mobileBrief=(title,description)=>{
+  $("overlay").hidden=true;$("hud").hidden=true;$("pause").hidden=true;$("expHud").hidden=true;
+  $("mobileBriefingTitle").textContent=title;$("mobileBriefingText").textContent=description;
+  $("mobileBriefing").hidden=false;document.body.classList.add("compactPlay");
+  $("mobileBriefingStart").onclick=()=>{$("mobileBriefing").hidden=true;$("primary").click()};
+  syncMobileLayout()
+ };
  if(runType==="staged"){
   let goal="Level "+stage+" · "+campaignLevelName(stage)+". Goal: "+objectiveText(o)+". "+objectiveProgressText(o)+". How: "+objectiveInstruction(o)+".";
   let rule=campaignChapterRule(campaignChapter(stage));
@@ -2385,8 +2411,10 @@ function showBriefing(o){
   else goal+=" Chapter signature · "+rule.name+" returns at levels 1, 4, 7 and the boss level.";
   if(o.bossGate)goal+=" Also defeat the chapter boss, "+reality.boss+".";
   goal+=" Press Begin level or Enter when you’re ready.";
+  if(touchDevice){mobileBrief("LEVEL "+stage+" · "+campaignLevelName(stage),goal.replace(" Press Begin level or Enter when you’re ready.",""));return}
   panel("briefing","Level<br><em>briefing</em>",goal,"Begin level →");return
  }
+ if(touchDevice){mobileBrief("NEXT MISSION",objectiveText(o)+". "+objectiveInstruction(o)+" Tier "+(o.difficulty||1)+".");return}
  panel("briefing","Next<br><em>mission</em>",objectiveText(o)+". "+objectiveInstruction(o)+" Tier "+(o.difficulty||1),"Accept task →")
 }
 
