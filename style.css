@@ -910,3 +910,51 @@ body.touchDevice.compactPlay.buttonsMode .footer #expPowers button{
 body.touchDevice.compactPlay.buttonsMode .footer .supportGroup::before{display:block!important;content:"SUPPORT POWERS"!important;grid-column:1/-1}
 body.touchDevice.compactPlay.buttonsMode .footer #expPowers::before{content:"EXTRA POWERS · SETTINGS LOADOUT"!important}
 body.touchDevice.compactPlay.buttonsMode .footer{max-height:min(38dvh,230px)!important;bottom:calc(62px + env(safe-area-inset-bottom))!important}
+/* Place stage and run clock together on the right, clear of the central task. */
+body.compactPlay .stats{left:auto!important;right:14px!important;top:64px!important;transform:none!important;gap:14px;padding:8px 12px}
+body.compactPlay .stats>div{min-width:62px}
+body.compactPlay .stats small{font-size:8px;letter-spacing:.5px}
+body.compactPlay .stats strong{font-size:15px}
+
+/* The four quick actions stay visible; other power groups collapse on demand. */
+body.compactPlay #powerPanelToggle{
+ position:fixed;right:14px;bottom:84px;z-index:11;display:flex;align-items:center;justify-content:center;
+ min-width:104px;min-height:32px;padding:5px 10px;border:1px solid #47738b;border-radius:8px;
+ background:#10253aee;color:#bfe8ff;font:700 10px Consolas,monospace;letter-spacing:.4px;
+ box-shadow:0 4px 16px #0007;touch-action:manipulation
+}
+body.compactPlay #powerPanel.powerBoxClosed{position:static!important;inset:auto!important;width:0!important;height:0!important;max-height:0!important;overflow:visible!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;pointer-events:none!important}
+body.compactPlay #powerPanel.powerBoxClosed .supportGroup,
+body.compactPlay #powerPanel.powerBoxClosed #expPowers{display:none!important}
+body.compactPlay #powerPanel.powerBoxClosed .quickGroup::before{display:none!important;content:none!important}
+body.compactPlay #powerPanel:not(.powerBoxClosed){bottom:126px!important;max-height:min(42vh,310px)!important}
+body.compactPlay #powerPanel:not(.powerBoxClosed) .quickGroup::before{display:none!important;content:none!important}
+body.touchDevice.compactPlay #powerPanelToggle{right:calc(8px + env(safe-area-inset-right));bottom:calc(62px + env(safe-area-inset-bottom));min-height:30px}
+body.touchDevice.compactPlay #powerPanel:not(.powerBoxClosed){bottom:calc(102px + env(safe-area-inset-bottom))!important;max-height:min(38dvh,230px)!important}
+body.touchDevice.compactPlay #powerPanel.powerBoxClosed{display:block!important}
+body.touchDevice.compactPlay #powerPanel.powerBoxClosed .quickGroup{display:contents!important}
+@media(orientation:landscape) and (max-width:680px){
+ body.touchDevice.compactPlay .stats{top:52px!important;right:8px!important;gap:6px;padding:5px 6px}
+ body.touchDevice.compactPlay .stats>div{min-width:48px}
+ body.touchDevice.compactPlay .stats small{font-size:7px;letter-spacing:0}
+ body.touchDevice.compactPlay .stats strong{font-size:12px}
+ body.touchDevice.compactPlay #expHud{left:calc(124px + env(safe-area-inset-left))!important;right:calc(184px + env(safe-area-inset-right))!important}
+ body.touchDevice.compactPlay #powerPanelToggle{right:calc(8px + env(safe-area-inset-right));bottom:calc(58px + env(safe-area-inset-bottom));min-width:90px}
+ body.touchDevice.compactPlay #powerPanel:not(.powerBoxClosed){bottom:calc(98px + env(safe-area-inset-bottom))!important}
+}
+/* Opened desktop powers remain a separate right-side panel above the toggle. */
+body.compactPlay #powerPanelToggle{pointer-events:auto}
+body.compactPlay:not(.touchDevice) #powerPanel:not(.powerBoxClosed){
+ right:14px!important;bottom:126px!important;width:min(310px,30vw)!important;max-width:310px!important;
+ display:flex!important;flex-direction:column!important;align-items:stretch;gap:7px;
+ padding:8px;background:#091426f2;border:1px solid #36536a;border-radius:11px;
+ overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4b8298 #122236
+}
+body.compactPlay:not(.touchDevice) #powerPanel:not(.powerBoxClosed) .quickGroup{display:contents!important}
+body.compactPlay:not(.touchDevice) #powerPanel:not(.powerBoxClosed) .supportGroup{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+body.compactPlay:not(.touchDevice) #powerPanel:not(.powerBoxClosed) .supportGroup::before{content:"SUPPORT POWERS";display:block;grid-column:1/-1;color:#7bddec;font:8px Consolas,monospace;letter-spacing:.7px}
+body.compactPlay:not(.touchDevice) #powerPanel:not(.powerBoxClosed) #expPowers{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;width:100%;margin:0}
+body.compactPlay:not(.touchDevice) #powerPanel:not(.powerBoxClosed) #expPowers::before{content:"EXTRA POWERS · SETTINGS LOADOUT";display:block;grid-column:1/-1;color:#c4a6ff;font:8px Consolas,monospace;letter-spacing:.5px}
+body.compactPlay:not(.touchDevice) #powerPanel:not(.powerBoxClosed) #expPowers button{min-width:0;min-height:32px;padding:5px 6px;white-space:normal;text-align:left;font-size:9px}
+body.touchDevice.compactPlay #expHud{left:calc(124px + env(safe-area-inset-left));right:calc(184px + env(safe-area-inset-right))!important}
+body.touchDevice.compactPlay #powerPanel:not(.powerBoxClosed){display:flex!important;flex-direction:column!important;align-items:stretch}@media(orientation:landscape) and (max-width:680px){body.touchDevice.compactPlay #expHud{right:calc(230px + env(safe-area-inset-right))!important}}
