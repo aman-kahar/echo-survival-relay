@@ -802,8 +802,8 @@ function refreshControls(){
  document.body.classList.toggle("touchDevice",touchDevice);
  $("virtualControls").hidden=!touchDevice;
  $("fullscreenBtn").hidden=!touchDevice;$("expMenuBtn").setAttribute("aria-label","Settings");$("controlTitle").textContent=touchDevice?"TOUCH CONTROLS":"DESKTOP CONTROLS";
-  $("controlSummary").textContent=touchDevice?"Left side moves · right side looks · tap a power":"WASD / arrows move · S / ↓ backs up · drag to look";
- $("mouseHint").textContent=touchDevice?"Left side moves · second finger looks · tap a power":"WASD / arrows move · S / ↓ backs up · drag to look";
+  $("controlSummary").textContent=touchDevice?"Left side moves · right side looks · tap a power":"WASD / arrows move · mouse looks · S / ↓ backs up";
+ $("mouseHint").textContent=touchDevice?"Left side moves · second finger looks · tap a power":"Move mouse over the arena to look · drag to fine-adjust";
 }
 let mobileLayoutState="",lastMobilePlaying=false,lastPortraitOrientation=false,touchLookHintUntil=0,touchLookHintDismissed=false;
 function syncMobileLayout(){
@@ -893,7 +893,7 @@ for(let b of document.querySelectorAll("[data-action]")){
 }
 refreshControls();
 function captureMouse(){
- if(controlStyle==="mouse")$("mouseHint").textContent="WASD / arrows move · S / ↓ backs up · drag to look"
+ if(controlStyle==="mouse")$("mouseHint").textContent="Move mouse over the arena to look · drag to fine-adjust"
 }
 function releaseMouse(){
  orbiting=false;
@@ -902,16 +902,24 @@ function releaseMouse(){
 document.addEventListener("pointerlockchange",()=>{
  mouseLocked=document.pointerLockElement===canvas;
   if(mouseLocked){hadLock=true;manualView=true;$("mouseHint").textContent="WASD / arrows move · mouse look active · Esc releases"}
-  else{let was=hadLock;hadLock=false;$("mouseHint").textContent="WASD / arrows move · S / ↓ backs up · drag to look";if(was&&mode==="playing")pause()}
+  else{let was=hadLock;hadLock=false;$("mouseHint").textContent="Move mouse over the arena to look · drag to fine-adjust";if(was&&mode==="playing")pause()}
 });
-document.addEventListener("pointerlockerror",()=>{$("mouseHint").textContent="WASD / arrows move · S / ↓ backs up · drag to look"});
+document.addEventListener("pointerlockerror",()=>{$("mouseHint").textContent="Move mouse over the arena to look · drag to fine-adjust"});
 canvas.addEventListener("pointerdown",e=>{if(mode==="playing"&&controlStyle==="mouse"&&mouseLocked&&e.button===0){beginArcHold()}});
 function releaseArcPointer(e){if(arcPointerId===null||arcPointerId===e.pointerId){arcHeld=false;arcPointerId=null}}
 window.addEventListener("pointerup",releaseArcPointer);window.addEventListener("pointercancel",releaseArcPointer);
 window.addEventListener("blur",()=>{arcHeld=false;arcPointerId=null;arcRepeat=0});
 canvas.addEventListener("click",()=>{if(mode==="playing"&&controlStyle==="mouse"){if(!mouseLocked)captureMouse()}});
 document.addEventListener("mousemove",e=>{
- if(mode==="playing"&&controlStyle==="mouse"&&mouseLocked){lookYaw+=e.movementX*.0028;if(e.movementX)lookInputT=.18;lookPitch=clamp(lookPitch+e.movementY*.0028,.08,1.12);manualView=true}
+ if(mode!=="playing"||controlStyle!=="mouse")return;
+ if(mouseLocked){lookYaw+=e.movementX*.0028;if(e.movementX||e.movementY)lookInputT=.18;lookPitch=clamp(lookPitch+e.movementY*.0028,.08,1.12);manualView=true;return}
+ // Free desktop look: moving over the arena rotates the camera without pointer lock.
+ // HUD buttons keep normal click behavior and do not steer the view.
+ if(!orbiting&&e.buttons===0&&e.target===canvas&&(e.movementX||e.movementY)){
+  let sensitivity=meta.lookSensitivity??1;
+  lookYaw+=e.movementX*.0038*sensitivity;lookPitch=clamp(lookPitch+e.movementY*.0038*sensitivity,.08,1.12);
+  lookInputT=.18;manualView=true
+ }
 });
 canvas.addEventListener("pointerdown",e=>{
  if(mode==="playing"&&controlStyle==="mouse"&&(e.button===0||e.button===2)&&!mouseLocked){orbiting=true;orbitX=e.clientX;orbitY=e.clientY;e.preventDefault();try{canvas.setPointerCapture(e.pointerId)}catch{}}
