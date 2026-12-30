@@ -1148,7 +1148,7 @@ function coaching(){
 }
 function hud(){
  $("pause").hidden=mode!=="playing";document.body.classList.add("compactPlay");flowHud();peakCombo=Math.max(peakCombo,combo);expHud();syncTaskCard();campaignRender();checkPersonalBest();
- $("stage").textContent=practiceActive?"PRACTICE":mirrorRun?String(mirrorRun.phase+1).padStart(2,"0"):String(stage).padStart(2,"0");$("score").textContent=String(Math.floor(score)).padStart(6,"0");$("clock").textContent=practiceActive?"∞":expState?.arena?Math.floor(runType==="endless"?total:expState.main.time)+"s":String(Math.max(0,Math.ceil(stageTime))).padStart(2,"0");
+ $("stage").textContent=practiceActive?"PRACTICE":mirrorRun?String(mirrorRun.phase+1).padStart(2,"0"):String(stage).padStart(2,"0");$("score").textContent=String(Math.floor(score)).padStart(6,"0");$("clock").textContent=practiceActive?"∞":mirrorRun?Math.floor(mirrorRun.time)+"s":expState?.arena?Math.floor(runType==="endless"?total:expState.main.time)+"s":runType==="endless"?Math.floor(total)+"s":String(Math.max(0,Math.ceil(stageTime))).padStart(2,"0");
  $("clockLabel").textContent=mirrorRun?"RUN TIME":runType==="endless"?"RUN TIME":"SECTOR TIME";$("stageLabel").textContent=mirrorRun?"SECTION":runType==="endless"?"LEVEL":"STAGE";
  let state=playerState();$("coverStatus").hidden=!playerInCover();$("activity").textContent=state;$("tagAction").textContent=state;$("coachHint").textContent=coaching();
  let max=100+mods.armor*20;$("hp").textContent=Math.ceil(hp)+" / "+max;$("hpbar").style.width=(hp/max*100)+"%";
