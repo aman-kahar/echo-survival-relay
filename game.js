@@ -81,7 +81,11 @@ document.addEventListener("fullscreenchange",syncFullscreenButtons);
 let arcFiring=false,arcHeld=false,arcRepeat=0,arcPointerId=null,runCheckpoint=null,checkpointMark=0,damageDirT=0,damageAngle=0;
 let renderScale=1,frameAverage=1/60,fxBudget=1;
 let moveVelocity={x:0,z:0},keyLookVelocity=0,keyPitchVelocity=0,lookInputT=0,steerYaw=Math.atan2(-12,22),steerRate=0;
-const touchDevice=Boolean(window.matchMedia?.("(pointer: coarse)")?.matches||navigator.maxTouchPoints>0);
+const mobileUA=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||"")||
+ (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+// maxTouchPoints alone misclassifies touch laptops as phones and removes their
+// mouse controls. Prefer the primary pointer type plus a real mobile UA.
+const touchDevice=Boolean(window.matchMedia?.("(pointer: coarse)")?.matches||mobileUA);
 let controlStyle=touchDevice?"buttons":"mouse",virtualKeys=new Map(),buttonLookWasActive=false,touchMove={x:0,z:0},touchMovePointer=null,touchLookPointer=null,touchLookPoint={x:0,y:0},touchOrigin={x:0,y:0};
 let camYaw=Math.atan2(-12,22),lookYaw=camYaw,moveBasis=camYaw,inputSig="",camMotion={v:0,dir:1},playerFace=-Math.PI/2,playerTurn={v:0,dir:1},boom=1,cameraDt=0,stride=0,walkBlend=0,travel=0,footprints=[],footT=0,tryingMove=false,cue="",cueT=0,milestones=[],milestoneT=0,collected=0,reinforceT=12,orbiting=false,orbitX=0,orbitY=0,lookPitch=.4,camPitch=.4,mouseLocked=false,hadLock=false,manualView=false,pressure=1,cycleT=11,relocations=[],relocateCount=0,shiftPlanned=false;
 let mode="menu",runType="endless",stage=1,score=0,best=0,stageTime=24,total=0,hp=100,combo=1,comboTime=0;
@@ -1060,6 +1064,9 @@ let taskCardText="",taskCardSource=null,taskCardExpanded=false,taskCardPinned=fa
 function resetTaskCardPreview(){taskCardText="";taskCardSource=null;taskCardExpanded=true;taskCardPinned=false;taskCardUntil=performance.now()+5200}
 function syncTaskCard(){
  let card=$("expHud"),button=$("taskToggle"),now=performance.now();
+ // This card is already the desktop mission HUD. Only mobile should apply
+ // timed collapse/reopen behavior; hiding it here erased desktop objectives.
+ if(!touchDevice){button.hidden=true;$("hudTaskBtn").hidden=true;return}
  let active=touchDevice&&mode==="playing"&&!practiceActive&&!$("hud").hidden;
  let source=expState?.risk||expState?.main||expState||mirrorRun||relayMode||runType;
  if(active&&!expState&&!mirrorRun&&!relayMode){
