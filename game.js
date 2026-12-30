@@ -89,7 +89,7 @@ const mobileUA=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||"")|
 // mouse controls. Prefer the primary pointer type plus a real mobile UA.
 const touchDevice=Boolean(window.matchMedia?.("(pointer: coarse)")?.matches||mobileUA);
 let controlStyle=touchDevice?"buttons":"mouse",virtualKeys=new Map(),buttonLookWasActive=false,touchMove={x:0,z:0},touchMovePointer=null,touchLookPointer=null,touchLookPoint={x:0,y:0},touchOrigin={x:0,y:0};
-let camYaw=Math.atan2(-12,22),lookYaw=camYaw,moveBasis=camYaw,inputSig="",camMotion={v:0,dir:1},playerFace=-Math.PI/2,playerTurn={v:0,dir:1},boom=1,cameraDt=0,stride=0,walkBlend=0,travel=0,footprints=[],footT=0,tryingMove=false,cue="",cueT=0,milestones=[],milestoneT=0,collected=0,reinforceT=12,orbiting=false,orbitX=0,orbitY=0,lookPitch=.4,camPitch=.4,mouseLocked=false,hadLock=false,manualView=false,pressure=1,cycleT=11,relocations=[],relocateCount=0,shiftPlanned=false;
+let camYaw=Math.atan2(-12,22),lookYaw=camYaw,moveBasis=camYaw,inputSig="",camMotion={v:0,dir:1},playerFace=-Math.PI/2,playerTurn={v:0,dir:1},boom=1,cameraDt=0,stride=0,walkBlend=0,travel=0,footprints=[],footT=0,tryingMove=false,cue="",cueT=0,milestones=[],milestoneT=0,collected=0,reinforceT=12,orbiting=false,orbitX=0,orbitY=0,lookPitch=.4,camPitch=.4,mouseLocked=false,hadLock=false,manualView=false,mouseLookPendingX=0,mouseLookPendingY=0,pressure=1,cycleT=11,relocations=[],relocateCount=0,shiftPlanned=false;
 let mode="menu",runType="endless",stage=1,score=0,best=0,stageTime=24,total=0,hp=100,combo=1,comboTime=0;
 const supportPowerChoices=[
  {id:"pulse",name:"Stun pulse",detail:"Interrupt nearby Echoes.",code:"KeyE"},
@@ -895,8 +895,14 @@ refreshControls();
 function captureMouse(){
  if(controlStyle==="mouse")$("mouseHint").textContent="Move mouse over the arena to look · drag to fine-adjust"
 }
+function queueMouseLook(dx,dy,gain){
+ let sensitivity=meta.lookSensitivity??1;
+ mouseLookPendingX+=dx*gain*sensitivity;mouseLookPendingY+=dy*gain*sensitivity;
+ lookInputT=.18;manualView=true
+}
 function releaseMouse(){
  orbiting=false;
+ mouseLookPendingX=0;mouseLookPendingY=0;
  if(document.pointerLockElement===canvas&&document.exitPointerLock)document.exitPointerLock()
 }
 document.addEventListener("pointerlockchange",()=>{
@@ -912,20 +918,18 @@ window.addEventListener("blur",()=>{arcHeld=false;arcPointerId=null;arcRepeat=0}
 canvas.addEventListener("click",()=>{if(mode==="playing"&&controlStyle==="mouse"){if(!mouseLocked)captureMouse()}});
 document.addEventListener("mousemove",e=>{
  if(mode!=="playing"||controlStyle!=="mouse")return;
- if(mouseLocked){lookYaw+=e.movementX*.0028;if(e.movementX||e.movementY)lookInputT=.18;lookPitch=clamp(lookPitch+e.movementY*.0028,.08,1.12);manualView=true;return}
+ if(mouseLocked){if(e.movementX||e.movementY)queueMouseLook(e.movementX,e.movementY,.0028);return}
  // Free desktop look: moving over the arena rotates the camera without pointer lock.
  // HUD buttons keep normal click behavior and do not steer the view.
  if(!orbiting&&e.buttons===0&&e.target===canvas&&(e.movementX||e.movementY)){
-  let sensitivity=meta.lookSensitivity??1;
-  lookYaw+=e.movementX*.0038*sensitivity;lookPitch=clamp(lookPitch+e.movementY*.0038*sensitivity,.08,1.12);
-  lookInputT=.18;manualView=true
+  queueMouseLook(e.movementX,e.movementY,.0038)
  }
 });
 canvas.addEventListener("pointerdown",e=>{
  if(mode==="playing"&&controlStyle==="mouse"&&(e.button===0||e.button===2)&&!mouseLocked){orbiting=true;orbitX=e.clientX;orbitY=e.clientY;e.preventDefault();try{canvas.setPointerCapture(e.pointerId)}catch{}}
 });
 window.addEventListener("pointermove",e=>{
- if(orbiting&&!mouseLocked){lookYaw+=(e.clientX-orbitX)*.008;if(e.clientX!==orbitX)lookInputT=.18;lookPitch=clamp(lookPitch+(e.clientY-orbitY)*.008,.08,1.12);orbitX=e.clientX;orbitY=e.clientY;manualView=true}
+ if(orbiting&&!mouseLocked){let dx=e.clientX-orbitX,dy=e.clientY-orbitY;if(dx||dy)queueMouseLook(dx,dy,.008);orbitX=e.clientX;orbitY=e.clientY}
 });
 window.addEventListener("pointerup",()=>orbiting=false);window.addEventListener("pointercancel",()=>orbiting=false);
 canvas.addEventListener("contextmenu",e=>e.preventDefault());
@@ -969,6 +973,14 @@ function tick(dt){
  charge=Math.min(100,charge+dt*1.25);
  if(inv<=0)hp=Math.min(100+mods.armor*20,hp+dt*1.2);
  lookInputT=Math.max(0,lookInputT-dt);
+ if(controlStyle==="mouse"&&(mouseLookPendingX||mouseLookPendingY)){
+  // Ease raw mouse movement into the view so high-rate events never snap the camera.
+  let blend=1-Math.exp(-18*dt),yawStep=mouseLookPendingX*blend,pitchStep=mouseLookPendingY*blend;
+  lookYaw+=yawStep;lookPitch=clamp(lookPitch+pitchStep,.08,1.12);
+  mouseLookPendingX-=yawStep;mouseLookPendingY-=pitchStep;
+  if(Math.abs(mouseLookPendingX)<.0001)mouseLookPendingX=0;
+  if(Math.abs(mouseLookPendingY)<.0001)mouseLookPendingY=0
+ }
  let lookActive=false;
  if(controlStyle==="buttons"){
   let yaw=(pressed("KeyL")?1:0)-(pressed("KeyJ")?1:0);
@@ -1009,7 +1021,7 @@ function tick(dt){
  if(!mouseLocked&&(!manualView||controlStyle==="buttons")&&!lookActive&&Math.abs(keyLookVelocity)<=.01){
   lookYaw=playerFace+Math.PI/2
  }
- camYaw=turnAngle(camYaw,lookYaw,camMotion,dt,5,2.8);
+ camYaw=turnAngle(camYaw,lookYaw,camMotion,dt,7,4.2);
  camPitch+=(lookPitch-camPitch)*(1-Math.exp(-9*dt));
  let sliding=slideT>0||!!(mirrorRun?.slideT>0&&!practiceActive);
  let speed=5*(1+Math.min(1.2,mods.speed*.12))*(adv.over>0?1.35:1);
