@@ -911,13 +911,17 @@ function tick(dt){
  // Resolve a direction against the view when the input changes. Holding a
  // direction keeps that world heading stable as the camera follows the turn.
  let moveStrength=Math.min(1,Math.hypot(x,z)),sig=Math.round(x*100)+","+Math.round(z*100),active=moveStrength>.06,zone=zoneAt(player.x,player.z);
+ let movementYaw=playerFace;
  if(active){
   if(sig!==inputSig||lookActive||mouseLocked)moveBasis=lookYaw;
   let f=-z,r=x;
   let tx=Math.sin(moveBasis)*f+Math.cos(moveBasis)*r;
   let tz=-Math.cos(moveBasis)*f+Math.sin(moveBasis)*r;
   if(zone?.type==="reverse"){tx=-tx;tz=-tz}
-  steerYaw=Math.atan2(tz,tx)
+  movementYaw=Math.atan2(tz,tx);
+  // Straight reverse movement keeps the character facing forward.
+  if(z>.06&&Math.abs(x)<.08)steerYaw=playerFace;
+  else steerYaw=movementYaw
  }else if(lookInputT>0||Math.abs(keyLookVelocity)>.01){
   steerYaw=lookYaw-Math.PI/2
  }
@@ -943,7 +947,7 @@ function tick(dt){
    // Steer velocity toward the requested heading while the character turns.
    // Clamping cos(turn error) to zero made backward and sharp turns appear stuck.
    let targetSpeed=sliding?speed:active?speed*moveStrength:0;
-   let targetHeading=active?steerYaw:playerFace;
+   let targetHeading=active?movementYaw:playerFace;
    let targetX=Math.cos(targetHeading)*targetSpeed,targetZ=Math.sin(targetHeading)*targetSpeed;
    let currentSpeed=Math.hypot(moveVelocity.x,moveVelocity.z);
    let response=targetSpeed>currentSpeed?9:15,blend=1-Math.exp(-response*dt);
@@ -2291,7 +2295,7 @@ function showExpMenu(){
  row(gameplay,"Difficulty",select([[0,"Relaxed"],[1,"Standard"],[2,"Intense"]],meta.modifier,v=>{meta.modifier=v;saveMeta()}));
  row(gameplay,"Challenge rules",select([[0,"Standard"],[1,"Faster hazards"]],meta.challenge,v=>{meta.challenge=v;saveMeta()}));
  row(gameplay,"Character color",select(skins.map((s,i)=>[i,s[0]+(meta.xp<s[2]?" · Locked":""),meta.xp<s[2]]),meta.skin,v=>{meta.skin=v;saveMeta()}));
- let loadout=document.createElement("details");loadout.className="loadoutSettings";let summary=document.createElement("summary");summary.textContent="Power loadout · 8 slots";loadout.append(summary);let slots=document.createElement("div");slots.className="loadoutSlots";loadout.append(slots);root.append(loadout);
+ let loadout=document.createElement("details");loadout.className="loadoutSettings";let summary=document.createElement("summary");summary.textContent="Extra powers · 8 slots";loadout.append(summary);let slots=document.createElement("div");slots.className="loadoutSlots";loadout.append(slots);root.append(loadout);
  for(let i=0;i<8;i++)row(slots,"Slot "+(i+1),select(powerList.map((p,j)=>[j,p[0]+" · "+(meta.xp<powerXP[j]?"Unlock at "+powerXP[j]+" XP":p[1]),meta.xp<powerXP[j]]),meta.equipped[i],v=>{meta.equipped[i]=v;saveMeta()}));
 }
 $("expMenuBtn").onclick=()=>{showExpMenu();$("expDialog").showModal()};

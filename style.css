@@ -820,3 +820,93 @@ body.compactPlay:not(.touchDevice) #expProgress{margin-top:3px;font-size:9px!imp
 body.compactPlay:not(.touchDevice) #coach{display:none!important}
 body.compactPlay .left .combo{display:none!important}
 @media(max-width:1050px) and (min-width:701px){body.compactPlay:not(.touchDevice) #expHud{width:min(420px,48vw)!important}}
+/* Keep score and health together in the left HUD, with an unmistakable damage color. */
+body.compactPlay .left{display:block;top:12px!important;left:14px!important;width:150px;padding:8px 10px;background:#091426eF;border-color:#35556b}
+body.compactPlay .cornerScore{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 7px;padding:0 0 6px;border-bottom:1px solid #30465b}
+body.compactPlay .cornerScore small{font:9px Consolas,monospace;letter-spacing:1px;color:#8ba9bf}
+body.compactPlay .cornerScore strong{font:700 18px Consolas,monospace;color:#b5f6ff}
+body.compactPlay .left>small{font:9px Consolas,monospace;letter-spacing:.8px;color:#c6d7e1}
+body.compactPlay .health{margin:5px 0;height:7px;background:#382332}
+body.compactPlay .health i{background:#f34862;box-shadow:0 0 8px #f3486280;transition:width .16s ease}
+body.compactPlay .left>b{font:11px Consolas,monospace;color:#ffdce1}
+
+/* Give the frequently used actions one clear row. */
+body.compactPlay:not(.touchDevice) .footer #dash{right:224px}
+body.compactPlay:not(.touchDevice) .footer #jump{right:154px}
+body.compactPlay:not(.touchDevice) .footer #arc{right:84px}
+body.compactPlay:not(.touchDevice) .footer #slide{right:14px}
+body.compactPlay:not(.touchDevice) .footer .quickGroup{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))}
+body.compactPlay:not(.touchDevice) .footer .supportGroup{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))}
+body.compactPlay:not(.touchDevice) .footer .quickGroup::before{content:"QUICK · DASH / JUMP / ARC / SLIDE"}
+body.compactPlay:not(.touchDevice) .footer #expPowers::before{content:"EXTRA POWERS · SELECTED IN SETTINGS";flex:0 0 auto;align-self:center;margin-right:4px;color:#c4a6ff;font:8px Consolas,monospace;letter-spacing:.5px}
+
+/* Mobile has a distinct scroll panel for support powers and the chosen extra loadout. */
+body.touchDevice.compactPlay .stats{left:50%!important;top:8px!important;transform:translateX(-50%)!important}
+body.touchDevice.compactPlay .left{top:8px!important;left:8px!important;width:112px!important;padding:6px 7px!important}
+body.touchDevice.compactPlay .cornerScore{margin-bottom:5px;padding-bottom:4px}
+body.touchDevice.compactPlay .cornerScore strong{font-size:14px}
+body.touchDevice.compactPlay .left>small{font-size:8px}
+body.touchDevice.compactPlay .health{height:6px;margin:4px 0}
+body.touchDevice.compactPlay .left>b{font-size:9px}
+body.touchDevice.compactPlay #expHud{top:78px!important}
+body.touchDevice.compactPlay.buttonsMode .footer{
+ display:flex!important;flex-direction:column;align-items:stretch;justify-content:flex-start;
+ left:auto!important;right:calc(8px + env(safe-area-inset-right))!important;
+ bottom:calc(70px + env(safe-area-inset-bottom))!important;transform:none!important;
+ width:min(238px,38vw)!important;max-width:calc(100vw - 16px)!important;
+ max-height:min(48dvh,260px)!important;gap:0;overflow-y:auto;overflow-x:hidden;
+ padding:7px;background:#091426f2;border:1px solid #36536a;border-radius:11px;
+}
+body.touchDevice.compactPlay.buttonsMode .footer::before{display:none!important;content:none!important}
+body.touchDevice.compactPlay.buttonsMode .footer .quickGroup{display:contents!important}
+body.touchDevice.compactPlay.buttonsMode .footer .quickPower{
+ position:fixed;bottom:calc(7px + env(safe-area-inset-bottom));z-index:9;
+ width:50px;height:50px;min-height:50px;grid-template-rows:15px 11px 9px;
+ padding:2px;border-radius:10px;text-align:center;pointer-events:auto
+}
+body.touchDevice.compactPlay.buttonsMode .footer #dash{right:calc(176px + env(safe-area-inset-right))}
+body.touchDevice.compactPlay.buttonsMode .footer #jump{right:calc(120px + env(safe-area-inset-right))}
+body.touchDevice.compactPlay.buttonsMode .footer #arc{right:calc(64px + env(safe-area-inset-right))}
+body.touchDevice.compactPlay.buttonsMode .footer #slide{right:calc(8px + env(safe-area-inset-right))}
+body.touchDevice.compactPlay.buttonsMode .footer .quickPower kbd{display:none!important}
+body.touchDevice.compactPlay.buttonsMode .footer .quickPower b{display:block;max-width:47px;margin:0;font:700 7px/1.1 Segoe UI,Arial,sans-serif;white-space:nowrap}
+body.touchDevice.compactPlay.buttonsMode .footer .quickPower small{display:block;margin:0;font:700 7px/1 Consolas,monospace}
+body.touchDevice.compactPlay.buttonsMode .footer .quickPower .touchIcon{display:block;font:15px/1 Segoe UI,Arial,sans-serif}
+body.touchDevice.compactPlay.buttonsMode .footer .supportGroup{
+ display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;
+ width:100%;padding:0 0 7px;margin:0 0 7px;border-bottom:1px solid #38536a
+}
+body.touchDevice.compactPlay.buttonsMode .footer .supportGroup::before{
+ content:"SUPPORT POWERS";display:block;grid-column:1/-1;margin:1px 0 2px;
+ color:#7bddec;font:8px Consolas,monospace;letter-spacing:.7px
+}
+body.touchDevice.compactPlay.buttonsMode .footer .supportGroup .secondaryPower{
+ display:grid!important;width:auto;height:42px;min-height:42px;grid-template-rows:12px 10px 8px;
+ padding:2px;border-radius:8px;text-align:center
+}
+body.touchDevice.compactPlay.buttonsMode .footer .supportGroup .secondaryPower kbd{display:none!important}
+body.touchDevice.compactPlay.buttonsMode .footer .supportGroup .secondaryPower b{display:block;max-width:100%;margin:0;font:700 7px/1.1 Segoe UI,Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.touchDevice.compactPlay.buttonsMode .footer .supportGroup .secondaryPower small{display:block;margin:0;font:700 7px/1 Consolas,monospace}
+body.touchDevice.compactPlay.buttonsMode .footer .supportGroup .secondaryPower .touchIcon{display:block;font:12px/1 Segoe UI,Arial,sans-serif}
+body.touchDevice.compactPlay.buttonsMode .footer #expPowers{
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;width:100%;margin:0;padding:0
+}
+body.touchDevice.compactPlay.buttonsMode .footer #expPowers::before{
+ content:"EXTRA POWERS · SETTINGS LOADOUT";display:block;grid-column:1/-1;
+ margin:1px 0 2px;padding-top:2px;color:#c4a6ff;font:8px Consolas,monospace;letter-spacing:.5px
+}
+body.touchDevice.compactPlay.buttonsMode .footer #expPowers button{
+ min-width:0;min-height:32px;padding:4px 6px;border:1px solid #5a4777;border-radius:7px;
+ background:#211b35;color:#e0d3ff;text-align:left;font:8px/1.2 Segoe UI,Arial,sans-serif;overflow-wrap:anywhere
+}
+@media(orientation:landscape) and (max-width:680px){
+ body.touchDevice.compactPlay #expHud{left:calc(124px + env(safe-area-inset-left));right:calc(94px + env(safe-area-inset-right))}
+ body.touchDevice.compactPlay.buttonsMode .footer{width:min(222px,40vw)!important}
+ body.touchDevice.compactPlay.buttonsMode .footer .quickPower{width:46px;height:46px;min-height:46px}
+ body.touchDevice.compactPlay.buttonsMode .footer #dash{right:calc(164px + env(safe-area-inset-right))}
+ body.touchDevice.compactPlay.buttonsMode .footer #jump{right:calc(112px + env(safe-area-inset-right))}
+ body.touchDevice.compactPlay.buttonsMode .footer #arc{right:calc(60px + env(safe-area-inset-right))}
+}/* Override legacy mobile group rules so each panel gets its own real section. */
+body.touchDevice.compactPlay.buttonsMode .footer .supportGroup::before{display:block!important;content:"SUPPORT POWERS"!important;grid-column:1/-1}
+body.touchDevice.compactPlay.buttonsMode .footer #expPowers::before{content:"EXTRA POWERS · SETTINGS LOADOUT"!important}
+body.touchDevice.compactPlay.buttonsMode .footer{max-height:min(38dvh,230px)!important;bottom:calc(62px + env(safe-area-inset-bottom))!important}
