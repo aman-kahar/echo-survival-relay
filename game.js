@@ -898,7 +898,7 @@ function captureMouse(){
 function queueMouseLook(dx,dy,gain){
  let sensitivity=meta.lookSensitivity??1;
  mouseLookPendingX+=dx*gain*sensitivity;mouseLookPendingY+=dy*gain*sensitivity;
- lookInputT=.18;manualView=true
+ lookInputT=.4;manualView=true
 }
 function releaseMouse(){
  orbiting=false;
@@ -994,6 +994,7 @@ function tick(dt){
   lookYaw+=keyLookVelocity*dt;
   lookPitch=clamp(lookPitch+keyPitchVelocity*dt,.08,1.12);manualView=true
  }
+ if(controlStyle==="mouse")lookActive=lookInputT>0;
  let arrowMove=true;
  let x=clamp((pressed("KeyD")||arrowMove&&pressed("ArrowRight")?1:0)-(pressed("KeyA")||arrowMove&&pressed("ArrowLeft")?1:0)+(controlStyle==="buttons"?touchMove.x:0),-1,1),
  z=clamp((pressed("KeyS")||arrowMove&&pressed("ArrowDown")?1:0)-(pressed("KeyW")||arrowMove&&pressed("ArrowUp")?1:0)+(controlStyle==="buttons"?touchMove.z:0),-1,1);
@@ -1009,7 +1010,8 @@ function tick(dt){
   if(zone?.type==="reverse"){tx=-tx;tz=-tz}
   movementYaw=Math.atan2(tz,tx);
   // Straight reverse movement keeps the character facing forward.
-  if(z>.06&&Math.abs(x)<.08)steerYaw=playerFace;
+  if(controlStyle==="mouse"&&lookActive)steerYaw=lookYaw-Math.PI/2;
+  else if(z>.06&&Math.abs(x)<.08)steerYaw=playerFace;
   else steerYaw=movementYaw
  }else if(lookInputT>0||Math.abs(keyLookVelocity)>.01){
   steerYaw=lookYaw-Math.PI/2
