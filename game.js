@@ -2609,6 +2609,7 @@ function drawRoute(key,goal,c){
  }
 }
 function renderGuidance(){
+ if(meta.showNavigation===false)return;
  if(mode!=="playing"||practiceActive||!expState||expState.secretRoom)return;
  let o=expState.risk||expState.main;
  if(!o)return;
@@ -2760,6 +2761,10 @@ function showExpMenu(){
   slider.oninput=()=>{meta[key]=Number(slider.value)/100;saveMeta()};row(sound,label,slider)
  }
  if(touchDevice){let slider=document.createElement("input");slider.type="range";slider.min=50;slider.max=200;slider.step=10;slider.value=Math.round((meta.lookSensitivity??1)*100);slider.setAttribute("aria-label","Touch camera sensitivity, "+slider.value+" percent");slider.oninput=()=>{meta.lookSensitivity=Number(slider.value)/100;slider.setAttribute("aria-label","Touch camera sensitivity, "+slider.value+" percent");saveMeta()};row(sound,"Camera sensitivity",slider)}
+ let navigation=document.createElement("input");navigation.type="checkbox";
+ navigation.checked=meta.showNavigation!==false;
+ navigation.onchange=()=>{meta.showNavigation=navigation.checked;saveMeta()};
+ row(sound,"Show navigation line",navigation);
  let gameplay=group("Gameplay");
  row(gameplay,"Class",select(classes.map((c,i)=>[i,c[0]+" · "+c[1]]),meta.playerClass,v=>{meta.playerClass=v;saveMeta()}));
  row(gameplay,"Difficulty",select([[0,"Relaxed"],[1,"Standard"],[2,"Intense"]],meta.modifier,v=>{meta.modifier=v;saveMeta()}));
