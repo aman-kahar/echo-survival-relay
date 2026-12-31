@@ -388,8 +388,8 @@ function updateStartButton(){if(mode==="menu"||mode==="end"){
  let button=$("primary");button.hidden=false;button.disabled=false;button.onclick=primaryAction;
  button.textContent=runType==="staged"?"Choose Campaign →":"Start Endless →"
 }}
-function panel(kind,title,desc,button){$("mobileBriefing").hidden=true;document.body.classList.remove("compactPlay");document.body.dataset.overlay=kind;resetHudPanel();$("expHud").hidden=true;$("pause").hidden=true;overlayKind=kind;$("overlay").hidden=false;$("hud").hidden=true;$("title").innerHTML=kind==="menu"&&title==="Echo<br><em>Survival</em>"?typedGameTitle():title;
- if(kind==="menu")$("title").setAttribute("aria-label","Echo Survival");else $("title").removeAttribute("aria-label");
+function panel(kind,title,desc,button){$("mobileBriefing").hidden=true;document.body.classList.remove("compactPlay");document.body.dataset.overlay=kind;resetHudPanel();$("expHud").hidden=true;$("pause").hidden=true;overlayKind=kind;$("overlay").hidden=false;$("hud").hidden=true;$("title").innerHTML=(kind==="menu"||kind==="end")&&title==="Echo<br><em>Survival</em>"?typedGameTitle():title;
+ if(kind==="menu"||kind==="end")$("title").setAttribute("aria-label","Echo Survival");else $("title").removeAttribute("aria-label");
  $("desc").textContent=desc;$("primary").textContent=button;$("primary").hidden=false;$("modes").hidden=kind!=="menu"&&kind!=="end";$("controlSelect").hidden=kind!=="menu"&&kind!=="end";$("upgrade").hidden=true;$("upgrade").replaceChildren();$("record").textContent="PERSONAL BEST · "+String(best).padStart(6,"0");if(kind==="menu"||kind==="end")updateStartButton()}
 function endRun(win){if(demoRun||relayMode){returnToMenu();$("desc").textContent="That run ended. Choose a mode and start again when you’re ready.";return}relayClear();if(practiceActive){exitPractice();return}
  if(mirrorRun){
@@ -399,7 +399,7 @@ function endRun(win){if(demoRun||relayMode){returnToMenu();$("desc").textContent
   let retry=document.createElement("button");retry.className="choice";retry.textContent="Retry Mirror Run";retry.onclick=()=>{startRun();captureMouse()};
   $("upgrade").hidden=false;$("upgrade").append(retry);
   $("modes").hidden=true;$("controlSelect").hidden=true;return
- }saveRun();mode="end";seedMenuPreviewEnemies();releaseMouse();best=Math.max(best,Math.floor(score));save();sfx(win?"stage":"hit");panel("end",win?"Run<br><em>complete</em>":"Run<br><em>ended</em>","Level "+stage+" · Score "+Math.floor(score)+". "+(win?"You cleared the entire campaign.":"Choose a mode to play again."),"");$("record").textContent="PERSONAL BEST · "+best;$("modes").hidden=false;$("controlSelect").hidden=false;updateStartButton();
+ }saveRun();mode="end";seedMenuPreviewEnemies();releaseMouse();best=Math.max(best,Math.floor(score));save();sfx(win?"stage":"hit");panel("end","Echo<br><em>Survival</em>","RUN "+(win?"COMPLETE":"ENDED")+" · Level "+stage+" · Score "+Math.floor(score)+". "+(win?"You cleared the entire campaign.":"Choose a mode to play again."),"");$("record").textContent="PERSONAL BEST · "+best;$("modes").hidden=false;$("controlSelect").hidden=false;updateStartButton();
  if(runType==="staged"){
   $("modes").hidden=true;$("controlSelect").hidden=true;
   $("primary").textContent="Choose level →";$("primary").onclick=endCampaignToChooser;
@@ -761,6 +761,8 @@ function startPractice(){
  practiceUI={banner:$("banner").textContent,overlayHidden:$("overlay").hidden,title:$("title").innerHTML,desc:$("desc").textContent,primary:$("primary").textContent,primaryHidden:$("primary").hidden,modesHidden:$("modes").hidden,controlsHidden:$("controlSelect").hidden,upgradeHidden:$("upgrade").hidden,upgradeNodes:Array.from($("upgrade").childNodes||[]),record:$("record").textContent};
  tutorialOpen=false;$("tutorialDialog").close();
  startRun();practiceActive=true;realityStart();practiceGoals=new Set();practiceSpawnT=2;practiceHazardT=4;practiceHazardIndex=0;
+ // Staged mode setup can show its mission briefing; practice always enters the live arena.
+ cancelRunEntry();mode="playing";$("overlay").hidden=true;$("mobileBriefing").hidden=true;$("hud").hidden=false;$("pause").hidden=false;$("expHud").hidden=true;
  enemies=[];
  for(let [i,[kind,forward,lateral]] of [["hunter",5,-4.2],["tank",5.4,-1.4],["blink",5.4,1.4],["ranged",7.2,4.2]].entries()){
   let p=practiceSpot(forward,lateral);addPracticeTarget(p.x,p.z,kind,i)
@@ -771,10 +773,11 @@ function startPractice(){
  let fx=Math.cos(playerFace),fz=Math.sin(playerFace);practiceBeacon=safePoint(player.x+fx*13,player.z+fz*13);
  selectedSupportPowers=supportPowerChoices.map(v=>v.id);applySelectedSupportPowers();
  hazards=[];milestones=[];spawnT=Infinity;reinforceT=Infinity;stageTime=Infinity;cycleT=Infinity;charge=100;eventT=0;$("banner").textContent="";
- document.body.classList.toggle("practiceMode",true);$("practicePanel").hidden=false;
+ document.body.classList.toggle("practiceMode",true);document.body.classList.add("compactPlay");$("practicePanel").hidden=false;
  $("practicePanel").classList.toggle("isCompact",touchDevice);$("practicePanel").classList.remove("expanded");
  $("practiceToggle").setAttribute("aria-expanded",String(!touchDevice));renderPracticeGoals();
- $("practiceInteract").hidden=true;banner("PRACTICE · FOLLOW THE CYAN MARKER");hud();captureMouse()
+ $("practiceInteract").hidden=true;mouseHasPoint=false;mouseLookPendingX=0;mouseLookPendingY=0;
+ banner("PRACTICE · FOLLOW THE CYAN MARKER");hud();captureMouse();syncMobileLayout()
 }
 function exitPractice(){
  if(!practiceActive||!practiceSnapshot)return;
@@ -1231,7 +1234,8 @@ document.addEventListener("mousemove",e=>{
   return
  }
  // Free cursor mode leaves the HUD available for clicks.
- if(e.target!==canvas||e.clientY<90||e.clientX>innerWidth-125){mouseHasPoint=false;return}
+ let practiceSurface=practiceActive&&e.target instanceof Element&&e.target.closest("#practicePanel")&&!e.target.closest("button");
+ if((e.target!==canvas&&!practiceSurface)||e.clientY<90||e.clientX>innerWidth-125){mouseHasPoint=false;return}
   if(!mouseHasPoint){mouseLastX=e.clientX;mouseLastY=e.clientY;mouseHasPoint=true;return}
  let dx=e.clientX-mouseLastX,dy=e.clientY-mouseLastY;
  mouseLastX=e.clientX;mouseLastY=e.clientY;

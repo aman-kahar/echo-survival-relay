@@ -2418,7 +2418,7 @@ body:not(.uiCursor) canvas {cursor:none}
 
 /* Desktop home: use the open right half for mode selection and the two actions. */
 @media (pointer:fine) and (min-width:1100px) {
- body:not(.touchDevice)[data-overlay="menu"] #overlay .panel {
+ body:not(.touchDevice):is([data-overlay="menu"],[data-overlay="end"]) #overlay .panel {
   display:grid!important;width:min(1180px,88vw)!important;max-width:none!important;
   grid-template-columns:minmax(340px,.92fr) minmax(430px,1.08fr)!important;
   grid-template-rows:auto auto auto auto auto!important;
@@ -2426,20 +2426,35 @@ body:not(.uiCursor) canvas {cursor:none}
   column-gap:clamp(36px,6vw,92px)!important;row-gap:4px!important;
   align-content:center!important;align-items:center!important;padding:12px!important;
  }
- body:not(.touchDevice)[data-overlay="menu"] #overlay .eyebrow {grid-area:eyebrow;margin:0!important}
- body:not(.touchDevice)[data-overlay="menu"] #overlay #title {grid-area:title;margin:8px 0!important}
- body:not(.touchDevice)[data-overlay="menu"] #overlay #desc {grid-area:desc;margin:4px 0 8px!important;max-width:500px}
- body:not(.touchDevice)[data-overlay="menu"] #overlay #controlSelect {grid-area:controls;align-self:start;margin:4px 0 0!important}
- body:not(.touchDevice)[data-overlay="menu"] #overlay #modes {grid-area:modes;align-self:center;min-width:0}
- body:not(.touchDevice)[data-overlay="menu"] #overlay #upgrade {grid-area:modes}
- body:not(.touchDevice)[data-overlay="menu"] #overlay .startActions {grid-area:actions;align-self:end}
- body:not(.touchDevice)[data-overlay="menu"] #overlay #record {grid-area:record;align-self:start;margin:0!important}
- body:not(.touchDevice)[data-overlay="menu"] #overlay #modes .choice {min-height:108px!important}
- body:not(.touchDevice)[data-overlay="menu"] #overlay #modes .choice span {font-size:15px!important}
+ body:not(.touchDevice):is([data-overlay="menu"],[data-overlay="end"]) #overlay .eyebrow {grid-area:eyebrow;margin:0!important}
+ body:not(.touchDevice):is([data-overlay="menu"],[data-overlay="end"]) #overlay #title {grid-area:title;margin:8px 0!important}
+ body:not(.touchDevice):is([data-overlay="menu"],[data-overlay="end"]) #overlay #desc {grid-area:desc;margin:4px 0 8px!important;max-width:500px}
+ body:not(.touchDevice):is([data-overlay="menu"],[data-overlay="end"]) #overlay #controlSelect {grid-area:controls;align-self:start;margin:4px 0 0!important}
+ body:not(.touchDevice):is([data-overlay="menu"],[data-overlay="end"]) #overlay #modes {grid-area:modes;align-self:center;min-width:0}
+ body:not(.touchDevice):is([data-overlay="menu"],[data-overlay="end"]) #overlay #upgrade {grid-area:modes}
+ body:not(.touchDevice):is([data-overlay="menu"],[data-overlay="end"]) #overlay .startActions {grid-area:actions;align-self:end}
+ body:not(.touchDevice):is([data-overlay="menu"],[data-overlay="end"]) #overlay #record {grid-area:record;align-self:start;margin:0!important}
+ body:not(.touchDevice):is([data-overlay="menu"],[data-overlay="end"]) #overlay #modes .choice {min-height:108px!important}
+ body:not(.touchDevice):is([data-overlay="menu"],[data-overlay="end"]) #overlay #modes .choice span {font-size:15px!important}
 }
 
 /* Desktop Rewind matches its mobile purple pill, while other powers keep their circles. */
 @media (pointer:fine) {
+ body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) :is(.quickPower,.secondaryPower) {
+  border-radius:50%!important;border:1px solid rgba(110,214,232,.65)!important;
+  background:rgba(10,25,40,.55)!important;box-shadow:0 0 10px rgba(78,218,239,.08),inset 0 0 10px rgba(57,172,195,.08)!important;
+  color:#e2faff!important;transition:background-color .14s ease,border-color .14s ease,transform .14s ease,box-shadow .14s ease!important;
+ }
+ body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) :is(.quickPower,.secondaryPower):hover {
+  border-color:rgba(128,239,255,.95)!important;background:rgba(22,57,76,.78)!important;
+  box-shadow:0 0 14px rgba(75,219,241,.2),inset 0 0 12px rgba(57,172,195,.12)!important;transform:scale(1.04)!important;
+ }
+ body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) :is(.quickPower,.secondaryPower) .touchIcon {
+  display:block!important;order:0!important;font-size:12px!important;line-height:1!important;color:#9cf4ff!important
+ }
+ body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) :is(.quickPower,.secondaryPower) kbd {order:1!important;font-size:8px!important;padding:1px 3px!important}
+ body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) :is(.quickPower,.secondaryPower) b {order:2!important;font-size:9px!important;line-height:1.05!important}
+ body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) :is(.quickPower,.secondaryPower) small {order:3!important;font-size:7px!important;line-height:1!important}
  body:not(.touchDevice).compactPlay #hud #powerPanel #relayRewindBtn.signaturePower:not([hidden]) {
   display:flex!important;flex:0 0 auto!important;align-self:center!important;justify-self:center!important;
   box-sizing:border-box!important;width:max-content!important;height:42px!important;
@@ -2453,6 +2468,9 @@ body:not(.uiCursor) canvas {cursor:none}
 
 /* Practice stays clear of the movement area on mobile; expand goals only when asked. */
 #practicePanel .practiceHead {display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
+#practicePanel {pointer-events:none!important}
+#practicePanel .practiceHead,#practicePanel button {pointer-events:auto!important}
+#practicePanel #practiceGoals {pointer-events:auto!important}
 #practiceToggle {flex:1;min-width:0;text-align:left;background:transparent;border:0;color:#c9f7ff;padding:3px 0;font:700 13px/1.2 Segoe UI,Arial,sans-serif}
 #exitPractice {width:auto!important;min-width:48px;padding:5px 8px!important}
 @media (pointer:coarse) and (orientation:landscape) {
@@ -2472,7 +2490,7 @@ body:not(.uiCursor) canvas {cursor:none}
   background:rgba(8,20,34,.76)!important
  }
  body.touchDevice.compactPlay.practiceMode #practicePanel.isCompact.expanded #practiceGoals {
-  display:block!important;max-height:26dvh!important;overflow:auto!important;margin:3px 0!important
+  display:block!important;max-height:26dvh!important;overflow:auto!important;margin:3px 0!important;pointer-events:auto!important
  }
  body.touchDevice.compactPlay.practiceMode #practicePanel.isCompact.expanded > p {display:block!important;font-size:10px!important}
  body.touchDevice.compactPlay.practiceMode #practicePanel.isCompact.expanded > span {display:block!important}
