@@ -1263,6 +1263,10 @@ function render(){
  let sky=runType==="staged"?worlds[worldIndex()][1]:[.035,.065,.12];
  gl.clearColor(.018+sky[0]*.22,.025+sky[1]*.22,.04+sky[2]*.22,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  let aspect=w/h,cam=followCamera();
+ if(mode==="menu"||mode==="end"){
+  let yaw=Math.atan2(-12,22)+Math.sin(visualT*.14)*.09,fx=Math.sin(yaw),fz=-Math.cos(yaw),distance=7.2,ground=terrainY(0,8);
+  cam=aim(-fx*distance,ground+1.65+Math.tan(.38)*distance,8-fz*distance,fx*1.1,ground+1.05,8+fz*1.1)
+ }
  if(reality?.shake>0&&!practiceActive&&!(typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion: reduce)").matches)){
   cam.x+=Math.sin(total*85)*reality.shake*.3;cam.y+=Math.cos(total*71)*reality.shake*.2
  }
@@ -1359,7 +1363,15 @@ function loop(t){
   let target=frameAverage>1/38?.72:frameAverage>1/52?.85:1;
   renderScale+=(target-renderScale)*.04;fxBudget=frameAverage>1/38?.45:frameAverage>1/52?.7:1
  }
- let dt=Math.min(.04,raw);last=t;visualT+=dt;if(eventT>0){eventT-=dt;if(eventT<=0)$("banner").textContent=""}tick(dt);render();requestAnimationFrame(loop)}
+ let dt=Math.min(.04,raw);last=t;visualT+=dt;if(eventT>0){eventT-=dt;if(eventT<=0)$("banner").textContent=""}tick(dt);if(mode==="menu"||mode==="end")updateMenuPreview();render();requestAnimationFrame(loop)}
+
+function updateMenuPreview(){
+ // A quiet walking loop keeps the actual player character alive behind the menu.
+ let t=visualT*.58,x=Math.sin(t)*2.25,z=8+Math.sin(t*1.8)*.7;
+ let dx=x-player.x,dz=z-player.z;
+ if(Math.hypot(dx,dz)>.0001)playerFace=Math.atan2(dz,dx);
+ player.x=x;player.z=z;stride=visualT*7.5;walkBlend=.82
+}
 
 // Traversal, arenas and advanced combat
 const portals=[{x:-44,z:0},{x:44,z:0}];
@@ -2649,7 +2661,7 @@ function finishLaunchSequence(){
 function startLaunchSequence(){
  let intro=$("launchIntro");if(!intro)return;
  intro.hidden=false;$("overlay").hidden=true;document.body.classList.add("launching");
- let started=0,reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,duration=reduced?850:2350;
+ let started=0,reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,duration=reduced?1000:4200;
  $("skipLaunch").onclick=finishLaunchSequence;
  function step(now){
   if(intro.hidden)return;
