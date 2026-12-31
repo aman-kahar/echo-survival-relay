@@ -2176,6 +2176,9 @@ function objectiveInstruction(o){
 function quickObjectiveAction(o){
  if(!o)return "Follow the cyan marker.";
  if(o.cloneLesson)return cloneLessonAction(o);
+ // Campaign selection previews contain task type and goal data, but not live
+ // route coordinates. Keep Echo Link hints valid while the chooser refreshes.
+ if(o.type==="echoLink"&&(!o.q||!o.p))return touchDevice?"Lead an Echo through pink, tap Rewind, then strike it.":"Lead an Echo through pink, rewind your route, then strike it.";
  if(o.type==="reality")return reality?.open?(touchDevice?"Follow the cyan arrow. Tap ENTER at the rift.":"Follow the cyan arrow. Press G at the rift."):"Move, dodge, defeat Echoes. The rift opens soon.";
  let line=({
   capture:"Stand in the cyan ring until it fills.",escort:"Stay beside the core and guide it to gold.",
@@ -2195,7 +2198,7 @@ function quickObjectiveAction(o){
   branch:"Go to a gold or violet marker. Tap G.",gates:"Follow the cyan arrow through every gate.",
   evade:"Leave orange zones. Jump when they flash red.",hold:"Reach the ring and stay inside.",
   counterhunt:"Match each Echo shield with the shown power.",
-  echoLink:o.replayTriggered?(touchDevice?"Echo trapped · tap Arc Strike now.":"Echo trapped · face it and press F / click Arc Strike."):o.linkArmed?(touchDevice?"Your Echo is replaying · wait for violet, then tap Arc Strike.":"Your Echo is replaying · wait for violet, then press F / click Arc Strike."):(adv.history.length<40?"This Echo copies your last 4 seconds. Move through PINK, then return to CYAN.":!reality?.record?.slice(-40).some(p=>Math.hypot(p.x-o.q.x,p.z-o.q.z)<1.9)?(touchDevice?"Cross PINK, return CYAN, then tap Rewind.":"Cross PINK, return CYAN, then press C to rewind."):dist(player,o.p)>2.8?(touchDevice?"Return to CYAN, then tap Rewind.":"Return to CYAN, then press C to rewind."):(touchDevice?"Tap Rewind. Your Echo will copy the route through PINK.":"Press C to rewind. Your Echo will copy the route through PINK."))
+  echoLink:!o.q||!o.p?(touchDevice?"Lead an Echo through pink, tap Rewind, then strike it.":"Lead an Echo through pink, rewind your route, then strike it."):o.replayTriggered?(touchDevice?"Echo trapped · tap Arc Strike now.":"Echo trapped · face it and press F / click Arc Strike."):o.linkArmed?(touchDevice?"Your Echo is replaying · wait for violet, then tap Arc Strike.":"Your Echo is replaying · wait for violet, then press F / click Arc Strike."):(adv.history.length<40?"This Echo copies your last 4 seconds. Move through PINK, then return to CYAN.":!reality?.record?.slice(-40).some(p=>Math.hypot(p.x-o.q.x,p.z-o.q.z)<1.9)?(touchDevice?"Cross PINK, return CYAN, then tap Rewind.":"Cross PINK, return CYAN, then press C to rewind."):dist(player,o.p)>2.8?(touchDevice?"Return to CYAN, then tap Rewind.":"Return to CYAN, then press C to rewind."):(touchDevice?"Tap Rewind. Your Echo will copy the route through PINK.":"Press C to rewind. Your Echo will copy the route through PINK."))
   })[o.type]||"Follow the cyan arrow and finish the goal.";
   let lesson=powerLessonInstruction(o);if(lesson)line=lesson;
  return touchDevice?line.replace(/tap G/gi,"tap the prompt"):line.replace(/tap G/gi,"press G");
