@@ -71,11 +71,19 @@ function setHudPanel(name){
  if(hudPanel){
   $("fieldPanelTitle").textContent=({map:"Map",details:"Stats",help:"Help"})[hudPanel];
   keys={};virtualKeys.clear();clearTouchControls();arcHeld=false;arcFiring=false;
-  mouseUiReleased=true;document.body.classList.add("uiCursor");releaseMouse();drawMap()
+  mouseUiReleased=true;document.body.classList.add("uiCursor");releaseMouse();drawMap();fitFieldPanel()
  }
  closeMoreMenu();
  $("closeHudPanelBtn").hidden=!hudPanel
 }
+function fitFieldPanel(){
+ let panel=$("fieldPanel");
+ if(!touchDevice||panel.hidden)return;
+ let available=Math.max(1,Math.min(innerHeight,window.visualViewport?.height||innerHeight)-64);
+ panel.style.setProperty("--field-fit",String(Math.min(1,available/Math.max(1,panel.offsetHeight))))
+}
+window.addEventListener("resize",fitFieldPanel);
+window.visualViewport?.addEventListener("resize",fitFieldPanel);
 function resetHudPanel(){
  if(hudPanel)setHudPanel(hudPanel);
  closeMoreMenu()
@@ -278,11 +286,17 @@ function powerLessonInstruction(o){
  return "TRY "+names[id]+(touchDevice?"":" ("+keys[id]+")")+(remaining.length>1?" · "+remaining.length+" powers to learn":"")
 }
 function startRun(){selectedSupportPowers=[];applySelectedSupportPowers();relayClear();mirrorRun=null;realityClearEvent();reality=null;resetFlowPlay();arcFiring=false;runCheckpoint=null;checkpointMark=0;arcHeld=false;arcRepeat=0;arcPointerId=null;endlessDirector=newDirector();resetHudPanel();peakCombo=1;nextRoute=null;expRunSaved=false;expState=null;phaseT=0;cloneT=0;evolution=false;steerYaw=Math.atan2(-12,22);steerRate=0;moveVelocity={x:0,z:0};keyLookVelocity=0;keyPitchVelocity=0;lookInputT=0;resetAdvanced();initAudio();runRecord=best;recordCelebrated=false;blocks.splice(0,blocks.length,...initialBlocks.map(b=>b.slice()));navDirty=true;pressure=1;endlessGate=25;cycleT=runType==="endless"?Infinity:11;relocations=[];relocateCount=0;shiftPlanned=false;camYaw=Math.atan2(-12,22);lookYaw=camYaw;moveBasis=camYaw;inputSig="";camMotion={v:0,dir:1};playerFace=lookYaw-Math.PI/2;steerYaw=playerFace;playerTurn={v:0,dir:1};boom=1;stride=0;walkBlend=0;travel=0;footprints=[];footT=0;tryingMove=false;cue="";cueT=0;milestones=[];milestoneT=0;collected=0;reinforceT=12;facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};orbiting=false;manualView=controlStyle==="buttons";buttonLookWasActive=false;virtualKeys.clear();clearTouchControls();lookPitch=.4;camPitch=.4;stage=runType==="staged"?campaignStart:1;score=0;total=0;defeated=0;dashHits.clear();attackFx=[];floaters=[];hp=100;combo=1;comboTime=0;charge=0;inv=3.5;slowT=0;jumpT=0;jumpDuration=.9;airBase=0;doubleUsed=false;dashT=0;slideT=0;slideCooldown=0;player={x:0,z:8};enemies=[];hazards=[];particles=[];keys={};cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0,gravity:0,rewind:0};mods={speed:0,armor:0,dash:0,pulse:0,field:0,score:0,power:0};mods[classes[meta.playerClass][2]]++;if(meta.playerClass===1)hp+=20;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;beginStage();if(runType==="mirror")setTaskSupportPowers({type:"eliminate"},stage);if(runType==="mirror")mirrorStart();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);milestoneT=Infinity;hud();if(runType==="staged")showBriefing(expState.main)}
+function typedGameTitle(){
+ let word=(text,offset)=>Array.from(text,(c,i)=>'<span class="titleLetter" style="--letter:'+(i+offset)+'">'+c+'</span>').join("");
+ return '<span class="titleEcho" aria-hidden="true">'+word("Echo",0)+'</span><br><em class="titleSurvival" aria-hidden="true">'+word("Survival",4)+'</em>'
+}
 function updateStartButton(){if(mode==="menu"||mode==="end"){
  let button=$("primary");button.hidden=false;button.disabled=false;button.onclick=primaryAction;
  button.textContent=runType==="staged"?"Choose Campaign →":"Start Endless →"
 }}
-function panel(kind,title,desc,button){$("mobileBriefing").hidden=true;document.body.classList.remove("compactPlay");document.body.dataset.overlay=kind;resetHudPanel();$("expHud").hidden=true;$("pause").hidden=true;overlayKind=kind;$("overlay").hidden=false;$("hud").hidden=true;$("title").innerHTML=kind==="menu"&&title==="Echo<br><em>Survival</em>"?'<span class="titleEcho">Echo</span><br><em class="titleSurvival">Survival</em>':title;$("desc").textContent=desc;$("primary").textContent=button;$("primary").hidden=false;$("modes").hidden=kind!=="menu"&&kind!=="end";$("controlSelect").hidden=kind!=="menu"&&kind!=="end";$("upgrade").hidden=true;$("upgrade").replaceChildren();$("record").textContent="PERSONAL BEST · "+String(best).padStart(6,"0");if(kind==="menu"||kind==="end")updateStartButton()}
+function panel(kind,title,desc,button){$("mobileBriefing").hidden=true;document.body.classList.remove("compactPlay");document.body.dataset.overlay=kind;resetHudPanel();$("expHud").hidden=true;$("pause").hidden=true;overlayKind=kind;$("overlay").hidden=false;$("hud").hidden=true;$("title").innerHTML=kind==="menu"&&title==="Echo<br><em>Survival</em>"?typedGameTitle():title;
+ if(kind==="menu")$("title").setAttribute("aria-label","Echo Survival");else $("title").removeAttribute("aria-label");
+ $("desc").textContent=desc;$("primary").textContent=button;$("primary").hidden=false;$("modes").hidden=kind!=="menu"&&kind!=="end";$("controlSelect").hidden=kind!=="menu"&&kind!=="end";$("upgrade").hidden=true;$("upgrade").replaceChildren();$("record").textContent="PERSONAL BEST · "+String(best).padStart(6,"0");if(kind==="menu"||kind==="end")updateStartButton()}
 function endRun(win){if(demoRun||relayMode){returnToMenu();$("desc").textContent="That run ended. Choose a mode and start again when you’re ready.";return}relayClear();if(practiceActive){exitPractice();return}
  if(mirrorRun){
   mode="mirrorRetry";releaseMouse();keys={};arcHeld=false;arcFiring=false;
@@ -890,7 +904,7 @@ function refreshControls(){
  document.body.classList.toggle("touchDevice",touchDevice);
  $("virtualControls").hidden=!touchDevice;
  $("fullscreenBtn").hidden=!touchDevice;$("expMenuBtn").setAttribute("aria-label","Settings");$("controlTitle").textContent=touchDevice?"TOUCH CONTROLS":"DESKTOP CONTROLS";
-  $("controlSummary").textContent=touchDevice?"Left side moves · right side looks · tap a power":"WASD / arrows move · mouse turns view · Tab releases cursor for menus · click arena to lock";
+  $("controlSummary").textContent=touchDevice?"Left side moves · right side looks · tap a power":"WASD / arrows move · move mouse to look · hold right mouse for unlimited look · click menus";
  $("mouseHint").textContent=touchDevice?"Left side moves · second finger looks · tap a power":"Move mouse over arena to turn view + character · drag to fine-adjust";
 }
 let mobileLayoutState="",lastMobilePlaying=false,lastPortraitOrientation=false,touchLookHintUntil=0,touchLookHintDismissed=false;
@@ -984,16 +998,20 @@ for(let b of document.querySelectorAll("[data-action]")){
  }
 }
 refreshControls();
+let mouseLookHeld=false;
+// Leave the cursor available for the HUD. Right mouse enables unlimited look.
 function captureMouse(){
  if(controlStyle!=="mouse")return;
- mouseUiReleased=false;document.body.classList.remove("uiCursor");
- if(mode==="playing"&&!mouseLocked&&document.pointerLockElement!==canvas&&typeof canvas.requestPointerLock==="function"){
-  try{
-   let request=canvas.requestPointerLock();
-   if(request&&typeof request.catch==="function")request.catch(()=>{$("mouseHint").textContent="Mouse look ready · drag on the arena to turn · click to retry lock"})
-  }catch{$("mouseHint").textContent="Mouse look ready · drag on the arena to turn · click to retry lock"}
- }
- $("mouseHint").textContent=mouseLocked?"WASD / arrows move · mouse turns view + character · Esc pauses":"Mouse turns view + character · click locks mouse · drag to fine-adjust"
+ mouseUiReleased=true;document.body.classList.add("uiCursor");
+ $("mouseHint").textContent="Move to look · hold right mouse for unlimited look · click HUD controls"
+}
+function lockMouseForLook(){
+ if(mode!=="playing"||controlStyle!=="mouse"||hudPanel)return;
+ mouseLookHeld=true;mouseUiReleased=false;document.body.classList.remove("uiCursor");
+ try{
+  let request=canvas.requestPointerLock();
+  if(request?.catch)request.catch(()=>{mouseLookHeld=false;mouseUiReleased=true;document.body.classList.add("uiCursor")})
+ }catch{mouseLookHeld=false;mouseUiReleased=true;document.body.classList.add("uiCursor")}
 }
 function queueMouseLook(dx,dy,gain){
  dx=clamp(dx,-120,120);dy=clamp(dy,-120,120);
@@ -1002,6 +1020,7 @@ function queueMouseLook(dx,dy,gain){
  lookInputT=.4;manualView=true
 }
 function releaseMouse(){
+ mouseLookHeld=false;
  orbiting=false;
  mouseHasPoint=false;
  mouseLookPendingX=0;mouseLookPendingY=0;
@@ -1009,15 +1028,25 @@ function releaseMouse(){
 }
 document.addEventListener("pointerlockchange",()=>{
  mouseLocked=document.pointerLockElement===canvas;
-  if(mouseLocked){hadLock=true;manualView=true;mouseHasPoint=false;$("mouseHint").textContent="WASD / arrows move · mouse turns view + character · Esc pauses"}
-  else{let was=hadLock;hadLock=false;mouseHasPoint=false;$("mouseHint").textContent="Mouse turns view + character · click locks mouse · drag to fine-adjust";if(was&&mode==="playing"&&!hudPanel&&!mouseUiReleased)pause()}
+ if(mouseLocked&&!mouseLookHeld){mouseUiReleased=true;document.exitPointerLock();return}
+ if(mouseLocked)document.body.classList.remove("uiCursor");
+ else if(mode==="playing"&&mouseUiReleased)document.body.classList.add("uiCursor");
+  if(mouseLocked){hadLock=true;manualView=true;mouseHasPoint=false;$("mouseHint").textContent="WASD / arrows move · right mouse for unlimited look · Esc pauses"}
+  else{let was=hadLock;hadLock=false;mouseHasPoint=false;$("mouseHint").textContent="Move to look · hold right mouse for unlimited look · click HUD controls";if(was&&mode==="playing"&&!hudPanel&&!mouseUiReleased)pause()}
 });
-document.addEventListener("pointerlockerror",()=>{$("mouseHint").textContent="Mouse look ready · drag on the arena to turn · click to retry lock"});
-canvas.addEventListener("pointerdown",e=>{if(mode==="playing"&&controlStyle==="mouse"&&mouseLocked&&e.button===0){beginArcHold()}});
+document.addEventListener("pointerlockerror",()=>{$("mouseHint").textContent="Move over the arena to look · release right mouse to use menus"});
+canvas.addEventListener("pointerdown",e=>{
+ if(mode!=="playing"||controlStyle!=="mouse"||hudPanel)return;
+ if(e.button===2){e.preventDefault();lockMouseForLook()}
+ else if(e.button===0){beginArcHold()}
+});
 function releaseArcPointer(e){if(arcPointerId===null||arcPointerId===e.pointerId){arcHeld=false;arcPointerId=null}}
 window.addEventListener("pointerup",releaseArcPointer);window.addEventListener("pointercancel",releaseArcPointer);
 window.addEventListener("blur",()=>{arcHeld=false;arcPointerId=null;arcRepeat=0});
-canvas.addEventListener("click",()=>{if(mode==="playing"&&controlStyle==="mouse"){if(!mouseLocked)captureMouse()}});
+window.addEventListener("pointerup",e=>{
+ if(e.button!==2||!mouseLookHeld)return;
+ mouseLookHeld=false;mouseUiReleased=true;document.body.classList.add("uiCursor");releaseMouse()
+});
 document.addEventListener("mousemove",e=>{
  if(mode!=="playing"||controlStyle!=="mouse"){mouseHasPoint=false;return}
  if(mouseLocked){mouseHasPoint=false;if(e.movementX||e.movementY)queueMouseLook(e.movementX,e.movementY,.0028);return}
@@ -1028,13 +1057,7 @@ document.addEventListener("mousemove",e=>{
  let dx=e.clientX-mouseLastX,dy=e.clientY-mouseLastY;mouseLastX=e.clientX;mouseLastY=e.clientY;
  if(dx||dy)queueMouseLook(dx,dy,.0038)
 });
-canvas.addEventListener("pointerdown",e=>{
- if(mode==="playing"&&controlStyle==="mouse"&&(e.button===0||e.button===2)&&!mouseLocked){mouseHasPoint=false;orbiting=true;orbitX=e.clientX;orbitY=e.clientY;e.preventDefault();try{canvas.setPointerCapture(e.pointerId)}catch{}}
-});
-window.addEventListener("pointermove",e=>{
- if(orbiting&&!mouseLocked){let dx=e.clientX-orbitX,dy=e.clientY-orbitY;if(dx||dy)queueMouseLook(dx,dy,.008);orbitX=e.clientX;orbitY=e.clientY}
-});
-window.addEventListener("pointerup",()=>{orbiting=false;mouseHasPoint=false});window.addEventListener("pointercancel",()=>{orbiting=false;mouseHasPoint=false});
+window.addEventListener("pointercancel",()=>{orbiting=false;mouseHasPoint=false;mouseLookHeld=false});
 canvas.addEventListener("contextmenu",e=>e.preventDefault());
 window.addEventListener("blur",()=>{orbiting=false;releaseMouse()});
 
@@ -2929,8 +2952,8 @@ function showBriefing(o){
 }
 
 $("campaignClose").onclick=()=>$("campaignDialog").close();
-$("campaignLaunch").onclick=()=>campaignLaunchLevel(campaignSelected);
-$("campaignContinue").onclick=()=>campaignContinue();
+$("campaignLaunch").onclick=campaignStartSelected;
+$("campaignContinue").onclick=()=>campaignLaunchLevel(campaignSelected);
 $("relayRewindBtn").onclick=()=>relayMode?relayRewind():rewindTime();
 let launchAnimFrame=0;
 function finishLaunchSequence(){

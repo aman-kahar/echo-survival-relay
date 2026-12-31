@@ -216,51 +216,47 @@ function campaignCheckpointInfo(){
    (Number(objective.time)>=1||Number(objective.progress)>0)?saved:null
  }catch{return null}
 }
+function campaignBrowseWorld(chapter){
+ if(chapter<0||chapter>9)return;
+ let first=chapter*10+1;
+ if(!campaignLevelUnlocked(first))return;
+ campaignSelected=first;campaignRenderSelect()
+}
 function campaignRenderSelect(){
  campaignNormalize();
- let chapters=$("campaignChapters"),grid=$("campaignGrid"),selectedChapter=campaignChapter(campaignSelected);
- let checkpoint=campaignCheckpointInfo();
- chapters.replaceChildren();grid.replaceChildren();
- let access=campaignTestingUnlockAll?"TEST MODE · All 100 missions open · Progress saved through level "+meta.unlocked:"Unlocked through level "+meta.unlocked;
- $("campaignProgress").textContent=access+(checkpoint?" · Saved progress at level "+meta.campaignResume:" · No mid-level checkpoint");
- for(let chapter=0;chapter<10;chapter++){
-  let first=chapter*10+1,last=campaignTestingUnlockAll?chapter*10+10:Math.min(chapter*10+10,meta.unlocked),open=campaignTestingUnlockAll||first<=meta.unlocked;
-  let b=document.createElement("button");b.type="button";b.className="campaignChapterButton";
-  b.disabled=!open;b.classList.toggle("selected",chapter===selectedChapter);
-  let code=document.createElement("b");code.textContent="WORLD "+String(chapter+1).padStart(2,"0");
-  let name=document.createElement("span");name.textContent=worlds[chapter][0];
-  let count=document.createElement("small");count.textContent=open?(last-first+1)+"/10 open":"LOCKED";
-  b.title="Chapter rule · "+campaignChapterRule(chapter).name+": "+campaignChapterRule(chapter).detail;
-  b.append(code,name,count);b.setAttribute?.("aria-label","Chapter "+(chapter+1)+", "+worlds[chapter][0]+(open?", "+(last-first+1)+" levels unlocked":", locked"));
-  b.onclick=()=>{
-   let firstLevel=chapter*10+1,lastOpen=campaignTestingUnlockAll?chapter*10+10:Math.min(chapter*10+10,meta.unlocked);
-   campaignSelected=campaignSelected>=firstLevel&&campaignSelected<=lastOpen?campaignSelected:lastOpen;
-   campaignRenderSelect()
-  };
-  chapters.append(b)
- }
- for(let level=selectedChapter*10+1;level<=selectedChapter*10+10;level++){
+ let grid=$("campaignGrid"),chapter=campaignChapter(campaignSelected),checkpoint=campaignCheckpointInfo();
+ grid.replaceChildren();
+ $("campaignProgress").textContent=campaignTestingUnlockAll?"All 100 levels available for testing":"Unlocked through level "+meta.unlocked;
+ $("campaignChapterNumber").textContent="WORLD "+String(chapter+1).padStart(2,"0")+" / 10";
+ $("campaignChapterName").textContent=worlds[chapter][0];
+ $("campaignChapterPrev").disabled=chapter===0;
+ $("campaignChapterNext").disabled=chapter===9||!campaignLevelUnlocked((chapter+1)*10+1);
+ $("campaignChapterPrev").onclick=()=>campaignBrowseWorld(chapter-1);
+ $("campaignChapterNext").onclick=()=>campaignBrowseWorld(chapter+1);
+ for(let level=chapter*10+1;level<=chapter*10+10;level++){
   let b=document.createElement("button");b.type="button";b.className="campaignLevel";
   b.textContent=String(level).padStart(2,"0");
-  let preview=campaignObjectivePreview(level);b.title=campaignLevelName(level)+" · "+objectiveText(preview);
-  let locked=!campaignLevelUnlocked(level);b.disabled=locked;
-  if(locked)b.title=campaignLevelName(level)+" · Complete level "+(level-1)+" to unlock";
-  if(meta.stars[level]){b.dataset.stars=meta.stars[level];b.title+=" · Completed "+"★".repeat(meta.stars[level])}
-  if(campaignIsSignatureLevel(level)){b.classList.add("signature");b.title=(b.title?b.title+" · ":"")+"Chapter signature · "+campaignChapterRule(selectedChapter).name}
-  b.setAttribute?.("aria-label",locked?"Level "+level+", locked":campaignLevelName(level)+" · "+objectiveText(preview)+(meta.stars[level]?", completed with "+meta.stars[level]+" stars":""));
-  if(level===campaignSelected)b.classList.add("selected");
-  if(level===meta.campaignResume)b.classList.add("resume");
-  b.onclick=()=>{campaignSelected=level;campaignRenderSelect()};
+  let locked=!campaignLevelUnlocked(level);
+  b.disabled=locked;b.classList.toggle("selected",level===campaignSelected);
+  b.classList.toggle("signature",campaignIsSignatureLevel(level));
+  b.classList.toggle("resume",level===meta.campaignResume);
+  b.title=campaignLevelName(level);
+  b.setAttribute("aria-label","Level "+level+" · "+campaignLevelName(level)+(locked?" · Locked":""));
+  b.setAttribute("aria-pressed",String(level===campaignSelected));
+  b.onclick=()=>{if(!locked){campaignSelected=level;campaignRenderSelect()}};
   grid.append(b)
  }
- $("campaignSelectedLabel").textContent="SELECTED MISSION · "+campaignLevelName(campaignSelected);
- let preview=campaignObjectivePreview(campaignSelected),rule=campaignChapterRule(selectedChapter);
- $("campaignGoal").textContent="GOAL: "+objectiveText(preview)+" ("+preview.goal+").\nDO THIS: "+quickObjectiveAction(preview)+
-  "\nWORLD: "+worlds[selectedChapter][0]+"\nCHAPTER CHALLENGE: "+rule.name+
-  (campaignSelected%10===0?"\nBOSS: Defeat "+realityBosses[campaignChapter(campaignSelected)%realityBosses.length]+".":"");
- $("campaignLaunch").textContent=checkpoint&&campaignSelected===meta.campaignResume?"Restart mission "+campaignSelected+" ↻":"Launch mission "+campaignSelected+" →";
- $("campaignContinue").textContent="Resume checkpoint · mission "+meta.campaignResume;
- $("campaignContinue").hidden=!checkpoint;
+ let preview=campaignObjectivePreview(campaignSelected);
+ $("campaignSelectedLabel").textContent="LEVEL "+String(campaignSelected).padStart(2,"0")+" · "+campaignLevelName(campaignSelected);
+ $("campaignGoal").textContent=quickObjectiveAction(preview);
+ let resume=!!checkpoint&&campaignSelected===meta.campaignResume;
+ $("campaignLaunch").textContent=(resume?"Resume level ":"Start level ")+campaignSelected+" →";
+ $("campaignContinue").hidden=!resume;
+ $("campaignContinue").textContent="Restart"
+}
+function campaignStartSelected(){
+ if(campaignSelected===meta.campaignResume&&campaignCheckpointInfo())campaignContinue();
+ else campaignLaunchLevel(campaignSelected)
 }
 function campaignLaunchLevel(level){
  campaignNormalize();
