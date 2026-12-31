@@ -48,35 +48,59 @@ let adv=null;
 function resetAdvanced(){adv={kills:0,chainT:0,over:0,combos:0,comboT:0,wallT:0,wallY:0,wallLock:0,wallKick:false,portalT:0,portalInside:false,zone:"",drops:[],history:[],histT:0,usage:{arc:0,pulse:0,nova:0},rare:0,shieldT:0,rewindFx:0}}
 resetAdvanced();
 let defeated=0,dashHits=new Set(),attackFx=[],floaters=[];
-let endlessGate=25,hudPanel="";
+let endlessGate=25,hudPanel="",mouseUiReleased=false;
+// Keep the optional field views in one responsive, dismissible panel.
+const fieldViews={map:document.querySelector(".mapbox"),details:document.querySelector(".right"),help:$("coach")};
+for(let view of Object.values(fieldViews)){
+ $("fieldPanelBody").append(view);
+ view.hidden=true
+}
+function closeMoreMenu(){
+ $("mobileMoreMenu").hidden=true;
+ $("mobileMoreBtn").setAttribute("aria-expanded","false")
+}
 function setHudPanel(name){
+ if(name==="powers")return;
  hudPanel=hudPanel===name?"":name;
- for(let [key,cls,id] of [["map","hudMap","hudMapBtn"],["powers","hudPowers","hudPowersBtn"],["details","hudDetails","hudDetailsBtn"],["help","hudHelp","hudHelpBtn"]]){
+ for(let [key,cls,id] of [["map","hudMap","hudMapBtn"],["details","hudDetails","hudDetailsBtn"],["help","hudHelp","hudHelpBtn"]]){
   document.body.classList.toggle(cls,hudPanel===key);
-  $(id).setAttribute?.("aria-pressed",String(hudPanel===key))
+  $(id).setAttribute("aria-pressed",String(hudPanel===key));
+  fieldViews[key].hidden=hudPanel!==key
  }
- if($("closeHudPanelBtn"))$("closeHudPanelBtn").hidden=!hudPanel;
- if($("mobileMoreMenu")){$("mobileMoreMenu").hidden=true;$("mobileMoreBtn").setAttribute("aria-expanded","false")}
+ $("fieldPanel").hidden=!hudPanel;
+ if(hudPanel){
+  $("fieldPanelTitle").textContent=({map:"Map",details:"Stats",help:"Help"})[hudPanel];
+  keys={};virtualKeys.clear();clearTouchControls();arcHeld=false;arcFiring=false;
+  mouseUiReleased=true;document.body.classList.add("uiCursor");releaseMouse();drawMap()
+ }
+ closeMoreMenu();
+ $("closeHudPanelBtn").hidden=!hudPanel
 }
 function resetHudPanel(){
- if(hudPanel)setHudPanel(hudPanel)
+ if(hudPanel)setHudPanel(hudPanel);
+ closeMoreMenu()
 }
 $("hudMapBtn").onclick=()=>setHudPanel("map");
 $("hudPowersBtn").onclick=()=>setHudPanel("powers");
 $("hudDetailsBtn").onclick=()=>setHudPanel("details");
 $("hudHelpBtn").onclick=()=>setHudPanel("help");
-$("mobileMoreBtn").onclick=()=>{let open=$("mobileMoreMenu").hidden;$("mobileMoreMenu").hidden=!open;$("mobileMoreBtn").setAttribute("aria-expanded",String(open));$("closeHudPanelBtn").hidden=!hudPanel};
+$("mobileMoreBtn").onclick=()=>{
+ let open=$("mobileMoreMenu").hidden;
+ if(open&&hudPanel)setHudPanel(hudPanel);
+ $("mobileMoreMenu").hidden=!open;
+ $("mobileMoreBtn").setAttribute("aria-expanded",String(open))
+};
 $("mobileMapBtn").onclick=()=>setHudPanel("map");
 $("mobileStatsBtn").onclick=()=>setHudPanel("details");
 $("mobileHelpBtn").onclick=()=>setHudPanel("help");
 $("closeHudPanelBtn").onclick=()=>{if(hudPanel)setHudPanel(hudPanel)};
+$("fieldPanelClose").onclick=()=>{if(hudPanel)setHudPanel(hudPanel)};
 $("mobileFullscreenBtn").onclick=()=>{toggleMobileFullscreen();$("mobileMoreMenu").hidden=true;$("mobileMoreBtn").setAttribute("aria-expanded","false")};
 $("fullscreenBtn").onclick=toggleMobileFullscreen;
 async function toggleMobileFullscreen(){
- if(!touchDevice)return;
  if(document.fullscreenElement){try{await document.exitFullscreen()}catch{};return}
  try{await document.documentElement.requestFullscreen({navigationUI:"hide"})}catch{try{await document.documentElement.requestFullscreen()}catch{}}
- try{await screen.orientation?.lock?.("landscape")}catch{}
+ if(touchDevice)try{await screen.orientation?.lock?.("landscape")}catch{}
 }
 function syncFullscreenButtons(){let label=document.fullscreenElement?"⛶ Exit fullscreen":"⛶ Fullscreen";$("fullscreenBtn").textContent=label;$("mobileFullscreenBtn").textContent=document.fullscreenElement?"Exit fullscreen":"Fullscreen"}
 document.addEventListener("fullscreenchange",syncFullscreenButtons);
@@ -648,10 +672,17 @@ if(code==="KeyB"&&cool.gravity<=0){
  clearDefeated();attackFx.push({kind:"ring",x:player.x,z:player.z,r:16,life:.5,max:.5});hazards=[];inv=1.5;burst(player.x,player.z,cyan,28);setCue("Timeline break");sfx("nova");banner("TIMELINE BREAK")}}
 document.addEventListener("keydown",e=>{
  if(mode==="briefing"&&(e.code==="Enter"||e.code==="Space")){e.preventDefault();$("primary").click();return}
+ if(mode==="playing"&&e.code==="Tab"&&!touchDevice&&controlStyle==="mouse"&&!mouseUiReleased){
+  e.preventDefault();mouseUiReleased=true;document.body.classList.add("uiCursor");releaseMouse();return
+ }
  if(mode==="playing"&&!e.repeat){
   let panelKey=({KeyM:"map",KeyV:"details",KeyH:"help"})[e.code];
   if(panelKey){e.preventDefault();setHudPanel(panelKey);return}
  }
+ if(mode==="playing"&&e.code==="Escape"&&(hudPanel||!$("mobileMoreMenu").hidden)){
+  e.preventDefault();if(hudPanel)setHudPanel(hudPanel);else closeMoreMenu();return
+ }
+ if(mode==="playing"&&hudPanel)return;
  if(practiceActive&&mode==="playing"&&e.code==="KeyT"){exitPractice();return}if(mode==="playing"&&["Space","ShiftLeft","ShiftRight","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();if(e.repeat)return;if(e.code==="Escape"){if(mode==="paused")$("primary").click();else pause();return}keys[e.code]=true;
  if(e.code==="KeyF"&&mode==="playing"){arcStrike();arcFiring=true;arcRepeat=.18}
  else action(e.code)
@@ -859,7 +890,7 @@ function refreshControls(){
  document.body.classList.toggle("touchDevice",touchDevice);
  $("virtualControls").hidden=!touchDevice;
  $("fullscreenBtn").hidden=!touchDevice;$("expMenuBtn").setAttribute("aria-label","Settings");$("controlTitle").textContent=touchDevice?"TOUCH CONTROLS":"DESKTOP CONTROLS";
-  $("controlSummary").textContent=touchDevice?"Left side moves · right side looks · tap a power":"WASD / arrows move · mouse turns view + character · S / ↓ backs up";
+  $("controlSummary").textContent=touchDevice?"Left side moves · right side looks · tap a power":"WASD / arrows move · mouse turns view · Tab releases cursor for menus · click arena to lock";
  $("mouseHint").textContent=touchDevice?"Left side moves · second finger looks · tap a power":"Move mouse over arena to turn view + character · drag to fine-adjust";
 }
 let mobileLayoutState="",lastMobilePlaying=false,lastPortraitOrientation=false,touchLookHintUntil=0,touchLookHintDismissed=false;
@@ -955,6 +986,7 @@ for(let b of document.querySelectorAll("[data-action]")){
 refreshControls();
 function captureMouse(){
  if(controlStyle!=="mouse")return;
+ mouseUiReleased=false;document.body.classList.remove("uiCursor");
  if(mode==="playing"&&!mouseLocked&&document.pointerLockElement!==canvas&&typeof canvas.requestPointerLock==="function"){
   try{
    let request=canvas.requestPointerLock();
@@ -978,7 +1010,7 @@ function releaseMouse(){
 document.addEventListener("pointerlockchange",()=>{
  mouseLocked=document.pointerLockElement===canvas;
   if(mouseLocked){hadLock=true;manualView=true;mouseHasPoint=false;$("mouseHint").textContent="WASD / arrows move · mouse turns view + character · Esc pauses"}
-  else{let was=hadLock;hadLock=false;mouseHasPoint=false;$("mouseHint").textContent="Mouse turns view + character · click locks mouse · drag to fine-adjust";if(was&&mode==="playing")pause()}
+  else{let was=hadLock;hadLock=false;mouseHasPoint=false;$("mouseHint").textContent="Mouse turns view + character · click locks mouse · drag to fine-adjust";if(was&&mode==="playing"&&!hudPanel&&!mouseUiReleased)pause()}
 });
 document.addEventListener("pointerlockerror",()=>{$("mouseHint").textContent="Mouse look ready · drag on the arena to turn · click to retry lock"});
 canvas.addEventListener("pointerdown",e=>{if(mode==="playing"&&controlStyle==="mouse"&&mouseLocked&&e.button===0){beginArcHold()}});
@@ -1033,7 +1065,7 @@ function damage(amount,source=null){if(inv>0||adv.shieldT>0)return;
 if(expState)expState.hurt=true;amount*=([.8,1,1.2][meta.modifier]||1);adv.kills=0;document.body.classList.remove("hurt");void document.body.offsetWidth;document.body.classList.add("hurt");setCue("Hit · recover");hp=Math.max(0,hp-amount*(Math.pow(.88,mods.armor)));inv=1.25;combo=1;comboTime=0;sfx("hit");burst(player.x,player.z,pink,18);if(hp<=0)offerCheckpoint()}
 function reward(perfect=false){if(perfect&&reality){reality.perfect++;if(reality.perfect>=3){reality.perfect=0;slowT=Math.max(slowT,3);flowNotice("PERFECT FOCUS - TIME SLOW",3)}}if(perfect){score+=150;charge=Math.min(100,charge+15);banner("PERFECT DODGE · +150");sfx("near")}combo=Math.min(8,combo+1);comboTime=4;score+=100*combo*(1+mods.score*.2);charge=Math.min(100,charge+9);sfx("near");if(!perfect)banner("NEAR MISS · ×"+combo)}
 function tick(dt){
- if(mode!=="playing"||(touchDevice&&innerHeight>innerWidth)||document.querySelector("dialog[open]"))return;
+ if(mode!=="playing"||hudPanel||(touchDevice&&innerHeight>innerWidth)||document.querySelector("dialog[open]"))return;
  if(pressed("KeyF")||arcHeld){
   arcRepeat-=dt;if(arcRepeat<=0){arcStrike(arcFiring);arcFiring=true;arcRepeat=.18}
  }else{arcRepeat=0;arcFiring=false}
@@ -2454,25 +2486,79 @@ function walkableGuideGoal(goal){
  }
  return best
 }
+// Sample a walkable route at even distances, then weave the guide within the corridor.
+function guideSegmentClear(a,b){
+ let steps=Math.max(1,Math.ceil(dist(a,b)/.4));
+ for(let i=0;i<=steps;i++){
+  let t=i/steps;
+  if(blocked(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t,.65))return false
+ }
+ return true
+}
+function zigzagGuide(points){
+ if(points.length<2)return [];
+ // Remove grid stair-steps where a straight walk is clear.
+ let corners=[points[0]],i=0;
+ while(i<points.length-1){
+  let next=i+1;
+  for(let j=points.length-1;j>i+1;j--)if(guideSegmentClear(points[i],points[j])){next=j;break}
+  corners.push(points[next]);i=next
+ }
+ let result=[corners[0]],side=1;
+ for(let j=1;j<corners.length;j++){
+  let a=corners[j-1],b=corners[j],d=dist(a,b);
+  if(d<.1)continue;
+  let dx=(b.x-a.x)/d,dz=(b.z-a.z)/d,n=Math.ceil(d/1.6);
+  for(let k=1;k<n;k++){
+   let t=k/n,base={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};
+   let p={x:base.x-dz*.55*side,z:base.z+dx*.55*side};
+   if(!guideSegmentClear(result[result.length-1],p)||!guideSegmentClear(p,b))p=base;
+   result.push(p);side*=-1
+  }
+  result.push(b);side*=-1
+ }
+ return result
+}
+let guideGeometryCache={};
 function drawRoute(key,goal,c){
  let approach=walkableGuideGoal(goal);
  if(!approach)return;
- let pts=routeTo(key,approach);
- for(let i=1;i<pts.length;i++){
-  let a=pts[i-1],b=pts[i],d=dist(a,b);if(d<.15)continue;
-  let x=(a.x+b.x)/2,z=(a.z+b.z)/2,y=terrainY(x,z)+.07;
+ let cached=guideGeometryCache[key],zig;
+ if(cached&&dist(cached.player,player)<.55&&dist(cached.goal,approach)<.7&&visualT-cached.time<.35&&!navDirty){
+  zig=cached.zig
+ }else{
+  let pts=routeTo(key,approach);
+  if(pts.length<2&&guideSegmentClear(player,approach))pts=[{x:player.x,z:player.z},approach];
+  zig=zigzagGuide(pts);
+  guideGeometryCache[key]={player:{...player},goal:{...approach},time:visualT,zig}
+ }
+ let length=0;
+ for(let i=1;i<zig.length;i++){
+  let a=zig[i-1],b=zig[i],d=dist(a,b);if(d<.08)continue;
+  if(length>30)break;
+  let x=(a.x+b.x)/2,z=(a.z+b.z)/2,y=terrainY(x,z)+.15;
   let angle=-Math.atan2(b.z-a.z,b.x-a.x);
-  box(x,y,z,d*.78,.045,.13,c,.75,0,angle)
+  // A bright raised strip remains legible above the floor grid.
+  box(x,y,z,d+.035,.065,.22,c,1.25,0,angle);
+  length+=d
  }
 }
 function renderGuidance(){
- if(mode!=="playing"||practiceActive||!expState||expState.secretRoom||expState.arena)return;
+ if(mode!=="playing"||practiceActive||!expState||expState.secretRoom)return;
  let o=expState.risk||expState.main;
+ if(!o)return;
  let p=o.type==="survive"?null:isFieldTask(o)?taskPoint(o):o.p;
+ if(expState.arena&&reality?.open){
+  p=reality.portals.slice().sort((a,b)=>dist(a,player)-dist(b,player))[0]||null
+ }
+ // Combat objectives have moving targets rather than a fixed checkpoint.
+ if(!p&&["eliminate","powerhunt","streak","counterhunt"].includes(o.type)){
+  p=enemies.filter(e=>!e.dead&&!e.echoWaiting).sort((a,b)=>dist(a,player)-dist(b,player))[0]||null
+ }
  let c=markerStyle(o).color;
  if(p)drawRoute("task",p,c);
  let m=milestones.slice().sort((a,b)=>dist(a,player)-dist(b,player))[0];
- if(m&&(!p||dist(m,p)>4))drawRoute("milestone",m,gold);
+ if(m&&!p)drawRoute("milestone",m,gold)
 }
 function drawMilestoneToken(m,c){
  let y=terrainY(m.x,m.z),bob=Math.sin(visualT*3+m.x)*.1;
