@@ -2765,6 +2765,34 @@ function guideSegmentClear(a,b){
  }
  return true
 }
+function guideHazardGapAt(h,p,eta=0){
+ let t=Math.max(0,(h.age||0)+eta-(h.warn||0));
+ if(h.type==="burst")return dist(h,p)-(h.r||0);
+ if(h.type==="ring")return Math.abs(dist(h,p)-t*(h.speed||0))-.45;
+ let line=h.dir===1?-limit-1+t*(h.speed||0):limit+1-t*(h.speed||0);
+ return Math.abs(p[h.axis||"x"]-line)-.5
+}
+function guidePointRisk(p){
+ let eta=dist(player,p)/5,risk=0;
+ for(let h of hazards){
+  if(!h||h.age>=h.life)continue;
+  let gap=guideHazardGapAt(h,p,eta),margin=h.type==="burst"?2.5:1.8;
+  if(gap>=margin)continue;
+  let depth=clamp((margin-gap)/margin,0,1.6),weight=h.type==="burst"?12:7;
+  if((h.age||0)+eta<(h.warn||0))weight*=.55;
+  risk+=weight*depth*depth
+ }
+ return Math.min(28,risk)
+}
+function guideSegmentCost(a,b){
+ let length=dist(a,b),steps=Math.max(1,Math.ceil(length/.75)),risk=0;
+ for(let i=0;i<=steps;i++){
+  let t=i/steps,p={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};
+  risk+=guidePointRisk(p)
+ }
+ return length+risk/ (steps+1)*length
+}
+function guideSegmentLowRisk(a,b){return guideSegmentClear(a,b)&&guideSegmentCost(a,b)<=dist(a,b)+.25}
 function walkableGuideGoal(goal){
  if(!blocked(goal.x,goal.z,1.1))return goal;
  let best=null,score=Infinity;
@@ -2789,13 +2817,13 @@ function smoothGuideCorners(points){
    curve.push({x:h*h*u.x+2*h*t*b.x+t*t*v.x,z:h*h*u.z+2*h*t*b.z+t*t*v.z})
   }
   let trial=[out[out.length-1],...curve];
-  if(trial.slice(1).every((p,k)=>guideSegmentClear(trial[k],p))&&guideSegmentClear(v,c))out.push(...curve);
+  if(trial.slice(1).every((p,k)=>guideSegmentLowRisk(trial[k],p))&&guideSegmentLowRisk(v,c))out.push(...curve);
   else out.push(b)
  }
  out.push(points[points.length-1]);return out
 }
 function findGuidePath(start,goal){
- if(guideSegmentClear(start,goal))return [start,goal];
+ if(guideSegmentLowRisk(start,goal))return [start,goal];
  rebuildNav();
  const point=i=>({x:(i%N)*cell-limit,z:Math.floor(i/N)*cell-limit});
  let [sx,sz]=gridPos(start.x,start.z),first=sz*N+sx;
@@ -2810,8 +2838,11 @@ function findGuidePath(start,goal){
   if(best<0)return [];
   first=best
  }
- let count=N*N,g=new Float64Array(count),parent=new Int32Array(count),closed=new Uint8Array(count);
- g.fill(Infinity);parent.fill(-1);g[first]=dist(start,point(first));
+  let count=N*N,g=new Float64Array(count),parent=new Int32Array(count),closed=new Uint8Array(count);
+   let risk=new Float32Array(count);
+  for(let i=0;i<count;i++)if(!navMask[i])risk[i]=guidePointRisk(point(i));
+  let firstPoint=point(first);
+  g.fill(Infinity);parent.fill(-1);g[first]=dist(start,firstPoint)*(1+(guidePointRisk(start)+risk[first])*.5);
  let heap=[];
  function push(id,f){
   let item={id,f},i=heap.length;heap.push(item);
@@ -2828,14 +2859,15 @@ function findGuidePath(start,goal){
   }
   return root.id
  }
- push(first,g[first]+dist(point(first),goal));
+  push(first,g[first]+dist(point(first),goal));
+  let bestEnd=Infinity,bestIndex=-1;
  while(heap.length){
+   if(bestIndex>=0&&heap[0].f>=bestEnd)break;
   let i=pop();if(closed[i])continue;closed[i]=1;
   let p=point(i);
   if(dist(p,goal)<cell*2.5&&guideSegmentClear(p,goal)){
-   let path=[goal],j=i;
-   while(j!==-1){path.push(point(j));j=parent[j]}
-   path.push(start);path.reverse();return smoothGuideCorners(path)
+    let total=g[i]+guideSegmentCost(p,goal);
+    if(total<bestEnd){bestEnd=total;bestIndex=i}
   }
   let x=i%N,z=Math.floor(i/N);
   for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
@@ -2843,21 +2875,28 @@ function findGuidePath(start,goal){
    let nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=N||nz>=N)continue;
    let n=nz*N+nx;if(closed[n]||navMask[n])continue;
    let q=point(n);if(!guideSegmentClear(p,q))continue;
-   let prev=i,cost=g[i]+dist(p,q),par=parent[i];
+    let edge=dist(p,q)*(1+(risk[i]+risk[n])*.5),prev=i,cost=g[i]+edge,par=parent[i];
    if(par!==-1){
-    let pp=point(par),shortcut=g[par]+dist(pp,q);
-    if(shortcut<cost&&guideSegmentClear(pp,q)){prev=par;cost=shortcut}
+     let pp=point(par),shortcut=g[par]+guideSegmentCost(pp,q);
+     if(shortcut<cost&&guideSegmentClear(pp,q)){prev=par;cost=shortcut}
    }
    if(cost<g[n]){g[n]=cost;parent[n]=prev;push(n,cost+dist(q,goal))}
   }
  }
- return []
+  if(bestIndex<0)return [];
+  let path=[goal],j=bestIndex;while(j!==-1){path.push(point(j));j=parent[j]}
+  path.push(start);path.reverse();let compact=[path[0]];
+  for(let p of path.slice(1))if(dist(compact[compact.length-1],p)>.1)compact.push(p);
+  return smoothGuideCorners(compact)
 }
 let guideGeometryCache={};
+function guideHazardSignature(){
+ return hazards.filter(h=>h&&h.age<h.life).map(h=>[h.type,Math.round((h.age||0)*3),Math.round((h.x||0)*2),Math.round((h.z||0)*2),Math.round((h.r||0)*2),h.axis||"",h.dir||0].join(":")).join("|")
+}
 function drawRoute(key,goal,c){
  let approach=walkableGuideGoal(goal);if(!approach)return;
- let cached=guideGeometryCache[key],path;
- if(cached&&dist(cached.player,player)<.8&&dist(cached.goal,goal)<1&&visualT-cached.time<.8&&!navDirty){
+ let hazardKey=guideHazardSignature(),cached=guideGeometryCache[key],path;
+ if(cached&&cached.hazards===hazardKey&&dist(cached.player,player)<.8&&dist(cached.goal,goal)<1&&visualT-cached.time<.45&&!navDirty){
   path=cached.path;approach=cached.approach
  }else{
   path=findGuidePath({x:player.x,z:player.z},{x:approach.x,z:approach.z});
@@ -2871,7 +2910,7 @@ function drawRoute(key,goal,c){
     if(trial.length){path=trial;approach=q}
    }
   }
-  guideGeometryCache[key]={player:{...player},goal:{x:goal.x,z:goal.z},approach:{...approach},time:visualT,path}
+   guideGeometryCache[key]={player:{...player},goal:{x:goal.x,z:goal.z},approach:{...approach},hazards:hazardKey,time:visualT,path}
  }
  // Moving dashes follow the same obstacle-aware route as the task marker.
  let spacing=.82,offset=(visualT*.8)%spacing,travelled=0,next=offset;
@@ -2903,14 +2942,15 @@ function taskNavigationTarget(o){
  // Timed survival and dodge tasks have no fixed checkpoint. Suggest a walkable
  // position, keeping it stable until reached or a warning changes.
  let h=o.type==="evade"?hazards.find(v=>v.taskEvade&&!v.hit):null;
- if(o.guideSpot&&o.guideHazard===h&&dist(player,o.guideSpot)>1.6&&
-    !hazards.some(v=>hazardGap(v,o.guideSpot)<.8))return o.guideSpot;
+  if(o.guideSpot&&o.guideHazard===h&&dist(player,o.guideSpot)>1.6&&
+     !hazards.some(v=>hazardGap(v,o.guideSpot)<.8)&&guideSegmentCost(player,o.guideSpot)-dist(player,o.guideSpot)<1.5)return o.guideSpot;
  let best=null,bestScore=-Infinity;
  for(let i=0;i<24;i++){
   let a=i*Math.PI/12,q=safePoint(player.x+Math.cos(a)*5,player.z+Math.sin(a)*5);
   if(dist(q,player)<2||!guideSegmentClear(player,q))continue;
   let clearance=hazards.reduce((v,z)=>Math.min(v,hazardGap(z,q)),20);
-  let merit=Math.min(clearance,5)-Math.abs(dist(q,player)-5)*.2;
+   let routeRisk=guideSegmentCost(player,q)-dist(player,q);
+   let merit=Math.min(clearance,5)-Math.abs(dist(q,player)-5)*.2-routeRisk;
   if(h&&o.type==="evade")merit-=Math.abs(dist(q,h)-(h.r+1.2))*.25;
   if(merit>bestScore){best=q;bestScore=merit}
  }
@@ -2923,7 +2963,8 @@ function syncTaskNavigation(){
  if(p){
   let angle=Math.atan2(p.x-player.x,-(p.z-player.z))-camYaw;
   $("expNavArrow").style.transform="rotate("+angle+"rad)";
-  $("expNavDist").textContent=(expState.arena&&reality?.open?p.name+" · ":["survive","evade"].includes(o.type)?"Suggested position · ":"")+Math.round(dist(player,p))+"m";
+  let routeLabel=["survive","evade"].includes(o.type)?"SAFE ROUTE · ":"DESTINATION · ";
+  $("expNavDist").textContent=(expState.arena&&reality?.open?p.name+" · ":routeLabel)+Math.round(dist(player,p))+"m";
   if(expState.arena&&reality?.open)$("expDetail").textContent=touchDevice?"Safe +HP · Power +charge · Chaos overdrive. Tap at a rift.":"Safe +20 HP · Power +45 charge · Chaos overdrive. Press G at a rift."
  }
 }
