@@ -432,6 +432,8 @@ function returnToMenu(){
  mode="menu";releaseMouse();seedMenuPreviewEnemies();
  runType="endless";for(let q of document.querySelectorAll("[data-mode]")){let selected=q.dataset.mode===runType;q.classList.toggle("selected",selected);q.setAttribute("aria-pressed",String(selected))}
  panel("menu","Echo<br><em>Survival</em>","Hunters chase. Use Arc Strike to break Tank shields. Blink Echoes teleport. Ranged Echoes mark the floor. Rewind to distract, then strike.","Start Endless →");
+ // Always restore the branded home title when leaving a run, practice, or dialog.
+ $("title").innerHTML=typedGameTitle();$("title").setAttribute("aria-label","Echo Survival");
  $("modes").hidden=false;$("controlSelect").hidden=false;$("primary").onclick=primaryAction;
 }
 function chooseUpgrade(){
@@ -697,7 +699,8 @@ const practiceTasks=[
  ["hit","Defeat a training Echo"],["dodge","Dodge a marked hazard"],["breach","Break the practice barrier"],["interact","Reach the cyan marker · press G / tap Interact"]
 ];
 function renderPracticeGoals(){
- $("practiceGoals").innerHTML=practiceTasks.map(([id,label])=>'<li class="'+(practiceGoals.has(id)?"done":"")+'">'+label+'</li>').join("")
+ $("practiceGoals").innerHTML=practiceTasks.map(([id,label])=>'<li class="'+(practiceGoals.has(id)?"done":"")+'">'+label+'</li>').join("");
+ if($("practicePanel").classList.contains("isCompact")&&!$("practicePanel").classList.contains("expanded"))$("practiceToggle").textContent="Goals · "+practiceGoals.size+"/"+practiceTasks.length
 }
 function practiceMark(id){
  if(!practiceActive||practiceGoals.has(id))return;
@@ -768,7 +771,9 @@ function startPractice(){
  let fx=Math.cos(playerFace),fz=Math.sin(playerFace);practiceBeacon=safePoint(player.x+fx*13,player.z+fz*13);
  selectedSupportPowers=supportPowerChoices.map(v=>v.id);applySelectedSupportPowers();
  hazards=[];milestones=[];spawnT=Infinity;reinforceT=Infinity;stageTime=Infinity;cycleT=Infinity;charge=100;eventT=0;$("banner").textContent="";
- document.body.classList.toggle("practiceMode",true);$("practicePanel").hidden=false;renderPracticeGoals();
+ document.body.classList.toggle("practiceMode",true);$("practicePanel").hidden=false;
+ $("practicePanel").classList.toggle("isCompact",touchDevice);$("practicePanel").classList.remove("expanded");
+ $("practiceToggle").setAttribute("aria-expanded",String(!touchDevice));renderPracticeGoals();
  $("practiceInteract").hidden=true;banner("PRACTICE · FOLLOW THE CYAN MARKER");hud();captureMouse()
 }
 function exitPractice(){
@@ -785,6 +790,11 @@ function exitPractice(){
  if(mode==="playing"){hud();relayHud();captureMouse()}else document.body.classList.remove("compactPlay")
 }
 $("startPractice").onclick=startPractice;
+$("practiceToggle").onclick=()=>{
+ let panel=$("practicePanel"),expanded=panel.classList.toggle("expanded");
+ $("practiceToggle").setAttribute("aria-expanded",String(expanded));
+ $("practiceToggle").textContent=expanded?"Practice goals":"Goals · "+practiceGoals.size+"/"+practiceTasks.length;
+};
 $("exitPractice").onclick=exitPractice;
 $("practiceInteract").onclick=expInteract;
 function jumpHeight(){
@@ -1139,7 +1149,7 @@ function moveTouchPointer(e){
  if(e.pointerId===touchMovePointer&&controlStyle==="buttons")updateTouchStick(e);
  else if(e.pointerId===touchLookPointer&&controlStyle==="buttons"){
   let dx=e.clientX-touchLookPoint.x,dy=e.clientY-touchLookPoint.y;touchLookPoint={x:e.clientX,y:e.clientY};
-  let sensitivity=meta.lookSensitivity??1;touchLookPending.x+=clamp(dx,-100,100)*.005*sensitivity;touchLookPending.y+=clamp(dy,-100,100)*.005*sensitivity;lookInputT=.18;touchLookHold=1.2;manualView=true;touchLookHintDismissed=true;$("touchLookHint").hidden=true
+  let sensitivity=meta.lookSensitivity??1;touchLookPending.x+=clamp(dx,-100,100)*.0062*sensitivity;touchLookPending.y+=clamp(dy,-100,100)*.0062*sensitivity;lookInputT=.18;touchLookHold=1.2;manualView=true;touchLookHintDismissed=true;$("touchLookHint").hidden=true
  }
 }
 function releaseTouchPointer(e){
@@ -1269,7 +1279,7 @@ function tick(dt){
  if(inv<=0)hp=Math.min(100+mods.armor*20,hp+dt*1.2);
  lookInputT=Math.max(0,lookInputT-dt);
  if(touchDevice&&controlStyle==="buttons"){
-  let smooth=1-Math.exp(-12*dt),lookBlend=1-Math.exp(-15*dt);
+  let smooth=1-Math.exp(-12*dt),lookBlend=1-Math.exp(-18*dt);
   touchLookHold=Math.max(0,touchLookHold-dt);
   touchSteer.x+=(touchMove.x-touchSteer.x)*smooth;touchSteer.z+=(touchMove.z-touchSteer.z)*smooth;
   let yaw=touchLookPending.x*lookBlend,pitch=touchLookPending.y*lookBlend;
