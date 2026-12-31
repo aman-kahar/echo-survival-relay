@@ -579,7 +579,7 @@ function novaBurst(){
 }
 const tutorialPages=[
  {title:"Your mission",body:"<p>Choose <b>Endless</b> for an evolving run with rising pressure, or <b>Campaign</b> for 100 missions across ten worlds. Read the objective card before each task and follow its marker.</p><p>Defeat Echoes, break marked barriers, survive hazards, and clear the chapter boss every tenth level.</p>"},
- {title:"Movement",body:"<ul><li><b>Desktop:</b> WASD or arrow keys move; S or Down moves backward. Move the mouse over the arena to turn the camera and character. You can click powers or use their key labels.</li><li><b>Mobile:</b> drag on the left side to move, use a second finger on the field to look, and tap powers while moving.</li></ul>"},
+ {title:"Movement",body:"<ul><li><b>Desktop:</b> WASD or arrow keys move; S or Down moves backward. Right-click the arena for continuous camera rotation. Press Tab to release the cursor for menus, or Esc to pause. You can click powers or use their key labels.</li><li><b>Mobile:</b> drag on the left side to move, use a second finger on the field to look, and tap powers while moving.</li></ul>"},
  {title:"Powers",body:"<ul><li>Hold <b>F</b> for Arc. <b>E</b> fires a stun pulse, <b>R</b> uses Nova, <b>Q</b> slows threats, and <b>B</b> pulls visible Echoes.</li><li><b>C</b> is always ready after recording: rewind your route and send an Echo clone to interrupt enemies. <b>X</b> spends full charge. Use E in the air for a landing pulse.</li></ul>"},
  {title:"Read each task",body:"<ul><li>The objective panel shows <b>DO THIS</b> and <b>PROGRESS</b>. Follow its arrow and distance. Press <b>G</b> only when the interaction prompt appears.</li><li>For Counterhunt, read the shield marker and match it: Arc with F, Pulse with E, or Nova with R. Echo Relay asks you to record the route with C.</li><li>Every Staged chapter has a signature challenge at levels 1, 4 and 7, then a boss level that tests that chapter’s rule. Threats arrive one at a time with warnings.</li></ul>"}
 ];
@@ -717,7 +717,7 @@ if(code==="KeyB"&&cool.gravity<=0){
  clearDefeated();attackFx.push({kind:"ring",x:player.x,z:player.z,r:16,life:.5,max:.5});hazards=[];inv=1.5;burst(player.x,player.z,cyan,28);setCue("Timeline break");sfx("nova");banner("TIMELINE BREAK")}}
 document.addEventListener("keydown",e=>{
  if(mode==="briefing"&&(e.code==="Enter"||e.code==="Space")){e.preventDefault();$("primary").click();return}
- if(mode==="playing"&&e.code==="Tab"&&!touchDevice&&controlStyle==="mouse"&&!mouseUiReleased){
+ if(mode==="playing"&&e.code==="Tab"&&!touchDevice&&controlStyle==="mouse"&&document.pointerLockElement===canvas){
   e.preventDefault();mouseUiReleased=true;document.body.classList.add("uiCursor");releaseMouse();return
  }
  if(mode==="playing"&&!e.repeat){
@@ -935,8 +935,8 @@ function refreshControls(){
  document.body.classList.toggle("touchDevice",touchDevice);
  $("virtualControls").hidden=!touchDevice;
  $("fullscreenBtn").hidden=!touchDevice;$("expMenuBtn").setAttribute("aria-label","Settings");$("controlTitle").textContent=touchDevice?"TOUCH CONTROLS":"DESKTOP CONTROLS";
-  $("controlSummary").textContent=touchDevice?"Left side moves · right side looks · tap a power":"WASD / arrows move · mouse looks over the arena · click menus freely";
- $("mouseHint").textContent=touchDevice?"Left moves · right looks · tap powers":"Move mouse over the arena to look · click menu controls";
+  $("controlSummary").textContent=touchDevice?"Left side moves · right side looks · tap a power":"WASD / arrows move | right-click for continuous look | Tab for menus";
+ $("mouseHint").textContent=touchDevice?"Left moves · right looks · tap powers":"Right-click the arena for continuous mouse look; Tab or Esc releases the cursor · click menu controls";
 }
 let mobileLayoutState="",lastMobilePlaying=false,lastPortraitOrientation=false,touchLookHintUntil=0,touchLookHintDismissed=false;
 function syncMobileLayout(){
@@ -1029,11 +1029,11 @@ for(let b of document.querySelectorAll("[data-action]")){
  }
 }
 refreshControls();
-// Desktop look stays inside the arena. The cursor remains free for HUD controls.
+// Right-click the arena to capture relative mouse movement. Tab releases it for menus.
 function captureMouse(){
  if(controlStyle!=="mouse")return;
  mouseUiReleased=true;document.body.classList.add("uiCursor");
- $("mouseHint").textContent="Move over the arena to look · click menu controls"
+ $("mouseHint").textContent="Right-click arena for continuous look / Tab releases cursor"
 }
 function queueMouseLook(dx,dy,gain){
  dx=clamp(dx,-120,120);dy=clamp(dy,-120,120);
@@ -1044,24 +1044,41 @@ function queueMouseLook(dx,dy,gain){
 function releaseMouse(){
  orbiting=false;mouseHasPoint=false;mouseLocked=false;hadLock=false;
  mouseLookPendingX=0;mouseLookPendingY=0;
+ document.body.classList.add("uiCursor");
  if(document.pointerLockElement===canvas&&document.exitPointerLock)document.exitPointerLock()
 }
 document.addEventListener("pointerlockchange",()=>{
- // Release any lock left by a previous browser session or an older build.
- if(document.pointerLockElement===canvas&&document.exitPointerLock)document.exitPointerLock();
- mouseLocked=false;hadLock=false;mouseHasPoint=false
+ let locked=document.pointerLockElement===canvas,wasLocked=hadLock;
+ mouseLocked=locked;hadLock=locked;mouseHasPoint=false;
+ if(locked&&(mode!=="playing"||controlStyle!=="mouse"||hudPanel)){releaseMouse();return}
+ document.body.classList.toggle("uiCursor",!locked);
+ $("mouseHint").textContent=locked?"Mouse captured / Tab or Esc releases":"Right-click arena for continuous look / Tab releases cursor";
+ if(wasLocked&&!locked&&mode==="playing"&&!hudPanel)pause()
 });
 canvas.addEventListener("pointerdown",e=>{
  if(mode!=="playing"||controlStyle!=="mouse"||hudPanel)return;
  if(e.button===0)beginArcHold();
- if(e.button===2)e.preventDefault()
+ if(e.button===2){
+  e.preventDefault();
+  if(document.pointerLockElement===canvas){releaseMouse();return}
+  if(canvas.requestPointerLock){
+   try{
+    let result=canvas.requestPointerLock();
+    if(result&&result.catch)result.catch(()=>setCue("Mouse capture unavailable / move over arena to look"))
+   }catch(err){setCue("Mouse capture unavailable / move over arena to look")}
+  }
+ }
 });
 function releaseArcPointer(e){if(arcPointerId===null||arcPointerId===e.pointerId){arcHeld=false;arcPointerId=null}}
 window.addEventListener("pointerup",releaseArcPointer);window.addEventListener("pointercancel",releaseArcPointer);
 window.addEventListener("blur",()=>{arcHeld=false;arcPointerId=null;arcRepeat=0;releaseMouse()});
 document.addEventListener("mousemove",e=>{
  if(mode!=="playing"||controlStyle!=="mouse"||hudPanel){mouseHasPoint=false;return}
- // Keep the top and right UI lanes free of camera input, including the approach to buttons.
+ if(document.pointerLockElement===canvas){
+  if(e.movementX||e.movementY)queueMouseLook(e.movementX||0,e.movementY||0,.0038);
+  return
+ }
+ // Free cursor mode leaves the HUD available for clicks.
  if(e.target!==canvas||e.clientY<90||e.clientX>innerWidth-125){mouseHasPoint=false;return}
  if(!mouseHasPoint){mouseLastX=e.clientX;mouseLastY=e.clientY;mouseHasPoint=true;return}
  let dx=e.clientX-mouseLastX,dy=e.clientY-mouseLastY;

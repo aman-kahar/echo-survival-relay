@@ -2368,3 +2368,14 @@ body.touchDevice[data-overlay="menu"] #overlay .startActions {
 }
 body:not(.touchDevice)[data-overlay="menu"] #overlay .startActions button,
 body.touchDevice[data-overlay="menu"] #overlay .startActions button {grid-column:1!important;width:100%!important}
+
+/* Give the primary home actions a comfortable target. */
+body[data-overlay="menu"] #overlay .startActions button {
+ min-height:52px!important;padding:10px 14px!important;line-height:1.2!important;
+}
+@media (max-height:500px) and (orientation:landscape) {
+ body.touchDevice[data-overlay="menu"] #overlay .startActions button {
+  min-height:38px!important;padding:6px 10px!important;
+ }
+}
+body:not(.uiCursor) canvas {cursor:none}
