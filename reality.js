@@ -333,7 +333,11 @@ function realityRender(){
  if(r.friend){
   let p=r.friend.frames[r.friend.index];
   circle(p.x,p.z,.95,violet,.11,20);
-  bot(p.x,p.z,terrainY(p.x,p.z)+p.y+.03,violet,.9,p.face)
+  if(fxBudget>.5)for(let i=1;i<=4;i++){
+   let q=r.friend.frames[Math.max(0,r.friend.index-i*3)];
+   box(q.x,terrainY(q.x,q.z)+q.y+.09,q.z,.18,.09,.18,violet,.9-i*.12,2)
+  }
+  bot(p.x,p.z,terrainY(p.x,p.z)+p.y+.03,violet,.9,p.face,0,0,false,"hologram")
  }
 }
 function realityOverlay(cam,aspect,c,w,h){

@@ -9,10 +9,55 @@ if(!gl){
  $("controlSelect").hidden=true;$("modes").hidden=true;$("primary").hidden=true;$("tutorialStart").hidden=true;$("expMenuBtn").hidden=true;
  throw Error("WebGL unavailable")
 }
-const vs=`attribute vec3 p; attribute vec3 n; uniform vec3 center,size,eye; uniform float turn; uniform vec2 angle; uniform float aspect; varying mediump vec3 world,normal; varying mediump float depth;
-void main(){float ct=cos(turn),st=sin(turn);vec3 v=p*size;world=center+vec3(ct*v.x+st*v.z,v.y,-st*v.x+ct*v.z);normal=vec3(ct*n.x+st*n.z,n.y,-st*n.x+ct*n.z);float sy=sin(angle.x),cy=cos(angle.x),sp=sin(angle.y),cp=cos(angle.y);vec3 d=world-eye;float x=dot(d,vec3(cy,0.,sy));float y=dot(d,vec3(-sy*sp,cp,cy*sp));float z=dot(d,vec3(sy*cp,sp,-cy*cp));depth=z;gl_Position=vec4(x*1.55/aspect,y*1.55,1.002*z-.2,z);}`;
-const fs=`precision mediump float;uniform vec3 tint;uniform float glow,grid;varying mediump vec3 world,normal;varying mediump float depth;
-void main(){float light=.40+.45*max(dot(normal,normalize(vec3(.4,1.,.3))),0.);vec3 c=tint*(light+glow);if(grid>.5){vec2 uv=abs(fract(world.xz*.5)-.5);float line=smoothstep(.465,.495,max(uv.x,uv.y));c+=vec3(.04,.18,.23)*line;}float fog=1.-exp(-max(depth,0.)*.022);gl_FragColor=vec4(mix(c,vec3(.035,.065,.12),fog),1.);}`;
+const vs=`attribute vec3 p; attribute vec3 n; uniform vec3 center,size; uniform mediump vec3 eye; uniform float turn,tilt; uniform vec2 angle; uniform float aspect; varying mediump vec3 world,normal; varying mediump vec2 localXZ; varying mediump float depth;
+void main(){localXZ=p.xz;float ct=cos(turn),st=sin(turn),cx=cos(tilt),sx=sin(tilt);vec3 v=p*size;v=vec3(v.x,cx*v.y-sx*v.z,sx*v.y+cx*v.z);vec3 nn=vec3(n.x,cx*n.y-sx*n.z,sx*n.y+cx*n.z);world=center+vec3(ct*v.x+st*v.z,v.y,-st*v.x+ct*v.z);normal=vec3(ct*nn.x+st*nn.z,nn.y,-st*nn.x+ct*nn.z);float sy=sin(angle.x),cy=cos(angle.x),sp=sin(angle.y),cp=cos(angle.y);vec3 d=world-eye;float x=dot(d,vec3(cy,0.,sy));float y=dot(d,vec3(-sy*sp,cp,cy*sp));float z=dot(d,vec3(sy*cp,sp,-cy*cp));depth=z;gl_Position=vec4(x*1.55/aspect,y*1.55,1.002*z-.2,z);}`;
+const fs=`precision mediump float;uniform vec3 tint,eye,shadePos,atmosphere;uniform float glow,grid,surfaceKind,sceneTime;varying mediump vec3 world,normal;varying mediump vec2 localXZ;varying mediump float depth;
+float grain(vec2 p){return fract(sin(dot(mod(p,64.),vec2(12.9898,78.233)))*437.13);}
+void main(){
+ if(grid>3.5){
+  float edge=max(abs(localXZ.x),abs(localXZ.y));
+  gl_FragColor=vec4(.015,.025,.045,(1.-smoothstep(.32,.5,edge))*.42);return;
+ }
+ vec3 n=normalize(normal),lightDir=normalize(vec3(.4,1.,.3)),viewDir=normalize(eye-world);
+ if(grid>.5&&grid<1.5){
+  float detailFade=1.-smoothstep(8.,20.,depth);
+  n=normalize(n+vec3(sin(world.x*8.+world.z*3.),0.,cos(world.z*9.-world.x*2.))*.045*detailFade);
+ }
+ float diffuse=max(dot(n,lightDir),0.);
+ float hemi=.27+.13*(n.y*.5+.5);
+ float rough=.42+.12*sin(world.x*2.1+world.z*1.7);
+ float spec=pow(max(dot(n,normalize(lightDir+viewDir)),0.),mix(48.,12.,rough));
+ vec3 c=tint*(hemi+.48*diffuse+glow)+vec3(.32,.43,.53)*spec*(1.-min(glow,.9))*.38;
+ if(grid>.5&&grid<1.5){
+  vec2 uv=abs(fract(world.xz*.5)-.5);
+  float line=smoothstep(.475,.495,max(uv.x,uv.y));
+  float detail=grain(floor(world.xz*9.));
+  float fade=1.-smoothstep(9.,22.,depth);
+  c*=.96+.08*detail*fade+.035*sin(world.x*1.7)*sin(world.z*1.3);
+  float pattern=sin(world.x*2.3+world.z*1.1)*sin(world.z*2.7);
+  if(surfaceKind==1.)pattern=sin(world.z*5.+sin(world.x*1.4));
+  else if(surfaceKind==2.)pattern=sin(length(world.xz)*3.+sin(world.x));
+  else if(surfaceKind==3.)pattern=sin(world.x*2.)*cos(world.z*2.);
+  else if(surfaceKind==4.)pattern=cos(length(world.xz)*3.);
+  else if(surfaceKind==5.)pattern=sin(world.x*5.)*sin(world.z*5.);
+  else if(surfaceKind==6.)pattern=sin(world.x*3.+world.z*.5);
+  else if(surfaceKind==7.)pattern=cos(world.x*3.+world.z*3.);
+  else if(surfaceKind==8.)pattern=sin(world.z*4.)*cos(world.x);
+  else if(surfaceKind==9.)pattern=sin(world.x*1.4-world.z*1.4);
+  c*=1.+pattern*.07*fade;
+  c+=vec3(.025,.105,.14)*line;
+  vec2 shadow=(world.xz-shadePos.xz)/vec2(.65,.8);
+  float contact=(1.-smoothstep(.45,1.4,length(shadow)))*(1.-smoothstep(.1,1.2,abs(world.y-shadePos.y)));
+  c*=1.-.48*contact;
+ }
+ if(grid>2.5){
+  float scan=.5+.5*sin(world.y*42.-sceneTime*6.);
+  c*=.67+.33*scan;
+  c+=tint*.12*scan;
+ }
+ float fog=1.-exp(-max(depth,0.)*.019);
+ gl_FragColor=vec4(mix(c,atmosphere,fog),1.);
+}`;
 function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 let prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);
 let verts=[],norms=[];
@@ -24,9 +69,38 @@ const faces=[
 [[0,0,1],[[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5],[-.5,-.5,.5]]],
 [[0,0,-1],[[-.5,-.5,-.5],[-.5,.5,-.5],[.5,.5,-.5],[.5,-.5,-.5]]]];
 for(let [n,f] of faces)for(let i of [0,1,2,0,2,3]){verts.push(...f[i]);norms.push(...n)}
+// A shared rounded-edge cube for armor and structural panels.
+const bevelStart=verts.length/3;
+for(let [axis,f] of faces){
+ let fixed=axis.findIndex(v=>v!==0),u=(fixed+1)%3,v=(fixed+2)%3;
+ function corner(a,b){
+  let p=[0,0,0];p[fixed]=axis[fixed]*.5;p[u]=a;p[v]=b;
+  let inner=p.map(x=>Math.max(-.43,Math.min(.43,x))),delta=p.map((x,i)=>x-inner[i]);
+  let len=Math.hypot(...delta)||1,n=delta.map(x=>x/len);
+  return [inner.map((x,i)=>x+n[i]*.07),n]
+ }
+ let cuts=[-.5,-.43,.43,.5];
+ for(let a=0;a<3;a++)for(let b=0;b<3;b++){
+  let q=[corner(cuts[a],cuts[b]),corner(cuts[a+1],cuts[b]),corner(cuts[a+1],cuts[b+1]),corner(cuts[a],cuts[b+1])];
+  for(let i of [0,1,2,0,2,3]){verts.push(...q[i][0]);norms.push(...q[i][1])}
+ }
+}
+const bevelCount=verts.length/3-bevelStart;
 for(let [name,data] of [["p",verts],["n",norms]]){let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);let a=gl.getAttribLocation(prog,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,0,0)}
-let U={};for(let n of ["center","size","eye","angle","aspect","tint","glow","grid","turn"])U[n]=gl.getUniformLocation(prog,n);
-function box(x,y,z,w,h,d,c,g=0,grid=0,turn=0){gl.uniform1f(U.turn,turn);gl.uniform3f(U.center,x,y,z);gl.uniform3f(U.size,w,h,d);gl.uniform3fv(U.tint,reality?.event==="blackout"&&!practiceActive&&g<.5?c.map(v=>v*.18):c);gl.uniform1f(U.glow,g);gl.uniform1f(U.grid,grid);gl.drawArrays(gl.TRIANGLES,0,36)}
+let U={};for(let n of ["center","size","eye","angle","aspect","tint","glow","grid","turn","tilt","shadePos","atmosphere","surfaceKind","sceneTime"])U[n]=gl.getUniformLocation(prog,n);
+function box(x,y,z,w,h,d,c,g=0,grid=0,turn=0,tilt=0){gl.uniform1f(U.turn,turn);gl.uniform1f(U.tilt,tilt);gl.uniform3f(U.center,x,y,z);gl.uniform3f(U.size,w,h,d);gl.uniform3fv(U.tint,reality?.event==="blackout"&&!practiceActive&&g<.5?c.map(v=>v*.18):c);gl.uniform1f(U.glow,g);gl.uniform1f(U.grid,grid);gl.drawArrays(gl.TRIANGLES,grid===4?12:grid===2||grid===3?bevelStart:0,grid===4?6:grid===2||grid===3?bevelCount:36)}
+function renderContactShadows(){
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+ for(let [x,z,w,h,d] of blocks){
+  if(Math.hypot(x-player.x,z-player.z)>30||terrainY(x,z)!==0)continue;
+  box(x-h*.16,.045,z-h*.12,w+1.1+h*.32,.01,d+1.1+h*.24,dark,0,4)
+ }
+ for(let e of enemies)if(!e.dead&&Math.hypot(e.x-player.x,e.z-player.z)<20)
+  box(e.x-.15,terrainY(e.x,e.z)+.045,e.z-.1,1.35,.01,1.55,dark,0,4);
+ let y=terrainY(player.x,player.z);
+ box(player.x-.17,y+.046,player.z-.12,1.55,.01,1.75,dark,0,4);
+ gl.depthMask(true);gl.disable(gl.BLEND)
+}
 gl.enable(gl.DEPTH_TEST);
 const cyan=[.13,.85,1],pink=[1,.16,.38],violet=[.59,.28,1],dark=[.11,.18,.28],steel=[.19,.28,.39],gold=[1,.68,.19];
 const blocks=[[-10,-9,3,2.4,3],[9,-10,3,2.7,3],[-12,4,3,2,4],[12,4,3,2,4],[-6,11,3,2.3,3],[7,12,3,2.5,3],[0,-5,3,1.6,3],
@@ -889,7 +963,7 @@ function shiftArena(dt){
 }
 function followCamera(){
  let ground=terrainY(player.x,player.z)+adv.wallY+(relayMode?.height||0)+(!practiceActive?(reality?.floatY||0)*.7:0);
- let fx=Math.sin(camYaw),fz=-Math.cos(camYaw),distance=6.4,rise=distance*Math.tan(camPitch),frac=1;
+ let fx=Math.sin(camYaw),fz=-Math.cos(camYaw),distance=6.1,rise=distance*Math.tan(camPitch),frac=1;
  // Shorten the camera boom at the arena boundary and behind cover.
  for(let i=1;i<=24;i++){
   let q=i/24,x=player.x-fx*distance*q,z=player.z-fz*distance*q,y=ground+1.65+rise*q;
@@ -902,7 +976,8 @@ function followCamera(){
  frac=Math.min(frac,boom);
  let x=player.x-fx*distance*frac,z=player.z-fz*distance*frac,y=1.65+rise*frac;
  if(frac<.45)y+=1.6*(1-frac/.45);
- return aim(x,y+ground,z,player.x+fx*1.1,ground+clamp(1.05+(.4-camPitch)*1.8,.15,1.9),player.z+fz*1.1)
+ let airFollow=jumpHeight()*.10;
+ return aim(x,y+ground+airFollow,z,player.x+fx*1.1,ground+airFollow+clamp(1.05+(.4-camPitch)*1.8,.15,1.9),player.z+fz*1.1)
 }
 function drawMap(){
  if(hudPanel!=="map")return;
@@ -1366,20 +1441,45 @@ function circle(x,z,r,c,y=.055,n=32){
  }
  for(let i=0;i<n;i++){let a=i/n*Math.PI*2;box(x+Math.cos(a)*r,y,z+Math.sin(a)*r,.16,.065,.16,c,.9)}
 }
-function bot(x,z,y,c,scale=1,face=0,gait=0,phase=0,flipped=false){
+function bot(x,z,y,c,scale=1,face=0,gait=0,phase=0,flipped=false,pose=""){
  let rot=Math.PI/2-face,ct=Math.cos(rot),st=Math.sin(rot);
- function part(lx,ly,lz,w,h,d,col,g=0){
-  box(x+(ct*lx+st*lz)*scale,y+(flipped?1.45-ly:ly)*scale,z+(-st*lx+ct*lz)*scale,w*scale,h*scale,d*scale,col,g,0,rot)
+ let crouch=pose==="slide"?.53:1,lean=pose==="slide"?.68:pose==="dash"?.35:pose==="air"?-.2:.08*gait;
+ let distant=Math.hypot(x-player.x,z-player.z)>18,mesh=pose==="hologram"?3:fxBudget<.5?0:2;
+ function part(lx,ly,lz,w,h,d,col,g=0,tilt=0){
+  let py=ly*crouch,pz=lz+(1-crouch)*ly*.42;
+  box(x+(ct*lx+st*pz)*scale,y+(flipped?1.45-py:py)*scale,z+(-st*lx+ct*pz)*scale,w*scale,h*scale*crouch,d*scale,col,g,mesh,rot,flipped?0:tilt+lean)
  }
- let swing=Math.sin(phase)*gait,bob=Math.abs(swing)*.045;
- part(0,.08,0,.9,.09,.9,c,.65);
- part(0,.67+bob,0,.58,.73,.48,c,.22);
- part(0,1.19+bob,0,.52,.38,.5,steel,.4);
- part(0,1.2+bob,.255,.38,.12,.035,c,1.4);
+ let swing=Math.sin(phase)*gait,bob=Math.abs(swing)*.035;
+ let plate=[.22,.29,.36],joint=[.075,.105,.15],trim=c.map(v=>v*.65);
+ if(distant){
+  part(0,.78+bob,0,.57,.62,.38,c,.14);
+  part(0,1.27+bob,0,.47,.34,.43,plate,.18);
+  part(0,1.29+bob,.23,.39,.14,.05,c,1);
+  for(let s of [-1,1]){
+   part(s*.36,.72+bob,-s*swing*.2,.18,.45,.24,plate,.15);
+   part(s*.15,.29,s*swing*.23,.19,.48,.27,plate,.12)
+  }
+  return
+ }
+ part(0,.59+bob,0,.46,.24,.32,joint,.12);
+ part(0,.84+bob,.015,.58,.42,.36,c,.10);
+ part(0,.91+bob,.205,.47,.25,.095,plate,.12);
+ part(0,1.07+bob,0,.29,.12,.27,joint,.12);
+ part(0,1.27+bob,.015,.47,.34,.43,plate,.18);
+ part(0,1.29+bob,.231,.39,.14,.055,c,1.0);
+ part(0,.85+bob,-.225,.42,.42,.17,joint,.10);
+ part(0,.87+bob,-.32,.28,.28,.065,trim,.55);
+ part(0,.62+bob,-.015,.47,.10,.34,plate,.12);
  for(let s of [-1,1]){
-  part(s*.39,.68+bob,-s*swing*.24,.18,.52,.32,c,.25);
-  part(s*.17,.3+Math.max(0,s*swing)*.08,s*swing*.24,.2,.34,.3,steel,.2);
-  part(s*.17,.14+Math.max(0,s*swing)*.08,s*swing*.24+.06,.23,.12,.37,c,.35)
+  let step=s*swing, lift=Math.max(0,step)*.09;
+  part(s*.32,.98+bob,0,.22,.19,.34,c,.15);
+  part(s*.36,.78+bob,-step*.14,.15,.28,.19,joint,.1,-step*.35);
+  part(s*.37,.62+bob,-step*.23,.17,.24,.21,plate,.12,-step*.3);
+  part(s*.37,.49+bob,-step*.26,.14,.12,.17,joint,.1);
+  part(s*.15,.44+lift,step*.17,.19,.29,.23,plate,.12,step*.45);
+  part(s*.15,.24+lift,step*.26,.17,.23,.21,joint,.1,-step*.35);
+  part(s*.15,.12+lift,step*.26+.065,.21,.13,.36,plate,.12);
+  part(s*.15,.055+lift,step*.26+.065,.22,.065,.37,trim,.23)
  }
 }
 function projectPoint(cam,aspect,wx,wy,wz){
@@ -1419,7 +1519,16 @@ function render(){
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  gl.viewport(0,0,w,h);
  let sky=runType==="staged"?worlds[worldIndex()][1]:[.035,.065,.12];
- gl.clearColor(.018+sky[0]*.22,.025+sky[1]*.22,.04+sky[2]*.22,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ // Draw a low-cost atmospheric gradient before the 3D scene.
+ let haze=[.025+sky[0]*.16,.042+sky[1]*.18,.075+sky[2]*.2];
+ gl.disable(gl.SCISSOR_TEST);gl.clearColor(haze[0],haze[1],haze[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.enable(gl.SCISSOR_TEST);
+ for(let i=0;i<10;i++){
+  let t=(i+.5)/10,k=t*t,lo=Math.floor(h*i/10),hi=Math.floor(h*(i+1)/10);
+  gl.scissor(0,lo,w,hi-lo);
+  gl.clearColor(haze[0]*(1-.73*k),haze[1]*(1-.70*k),haze[2]*(1-.60*k),1);gl.clear(gl.COLOR_BUFFER_BIT)
+ }
+ gl.disable(gl.SCISSOR_TEST);
  let aspect=w/h,cam=followCamera();
  if(mode==="menu"||mode==="end"){
   let yaw=Math.atan2(-12,22)+Math.sin(visualT*.14)*.09,fx=Math.sin(yaw),fz=-Math.cos(yaw),distance=7.2,ground=terrainY(0,8);
@@ -1430,8 +1539,12 @@ function render(){
  }
  combatOverlay(cam,aspect);
  gl.uniform3f(U.eye,cam.x,cam.y,cam.z);gl.uniform2f(U.angle,cam.yaw,cam.pitch);gl.uniform1f(U.aspect,aspect);
+ gl.uniform3f(U.atmosphere,...haze);gl.uniform3f(U.shadePos,player.x,terrainY(player.x,player.z),player.z);
+ gl.uniform1f(U.surfaceKind,runType==="staged"?worldIndex():0);gl.uniform1f(U.sceneTime,visualT%1000);
+ // A distant base plane grounds the skyline beyond the playable boundary.
+ box(0,-4.3,0,175,.35,175,[.075,.12,.19]);
  renderAdvancedGround();
- renderChapterFloor();renderAdvancedObjects();renderWorldDetails();renderGuidance();renderExpedition();realityRender();mirrorRender();relayRender();demoRender();
+ renderChapterFloor();renderContactShadows();renderAdvancedObjects();renderWorldDetails();renderGuidance();renderExpedition();realityRender();mirrorRender();relayRender();demoRender();
  for(let side of [-1,1]){
   box(side*(limit+.8),.13,0,.55,.45,2*limit+2,dark);box(0,.13,side*(limit+.8),2*limit+2,.45,.55,dark);
   box(side*(limit+.5),.37,0,.07,.07,2*limit+1,cyan,.9);box(0,.37,side*(limit+.5),2*limit+1,.07,.07,cyan,.9);
@@ -1448,11 +1561,18 @@ function render(){
    for(let j=0;j<3;j++)box(x+(j-1)*.8,bh*.52,z+bd/2+.02,.32,.9,.04,gold,.7);
    circle(x,z,1.8,orange,.1,20);continue
   }
-  box(x,bh/2,z,bw,bh,bd,steel);box(x,bh+.04,z,bw+.12,.12,bd+.12,dark);
+  box(x,bh/2,z,bw,bh,bd,steel,0,2);box(x,bh+.04,z,bw+.12,.12,bd+.12,dark,0,2);
   box(x,.24,z,bw+.08,.09,bd+.08,mapAccent,.55);
   box(x,bh-.3,z+bd/2+.01,bw-.3,.08,.025,mapAccent,.75);
   box(x+bw/2+.01,bh-.3,z,.025,.08,bd-.3,mapAccent,.75);
   box(x,bh+.12,z,bw*.55,.035,bd*.55,mapAccent,.3);
+  if(Math.hypot(x-player.x,z-player.z)<19&&fxBudget>.5){
+   // Recessed panel seams and vents stay within the existing collision shape.
+   for(let j=0;j<3;j++){
+    box(x+(j-1)*bw*.19,bh*.48,z+bd/2+.015,bw*.13,bh*.25,.025,dark,0,2);
+    box(x+(j-1)*bw*.16,bh+.15,z-bd*.34,bw*.11,.035,.12,steel)
+   }
+  }
  }
  for(let r of relocations){
   let [x,z,w,h,d]=r.destination;
@@ -1492,8 +1612,20 @@ function render(){
   box(f.x,.035,f.z,.26*a,.025,.37*a,[.08*a,.55*a,.68*a],.65,0,Math.PI/2-f.face)
  }
  let floor=terrainY(player.x,player.z);
- box(player.x,floor+.025,player.z,.95,.035,.95,[.07,.16,.21]);
- bot(player.x,player.z,terrainY(player.x,player.z)+height+adv.wallY+.05,skins[meta.skin][1],mirrorRun?.slideT>0&&!practiceActive?.75:1,playerFace,Math.min(1,walkBlend+Math.abs(playerTurn.v)*.045),stride,!practiceActive&&reality?.floatY>3.3);
+ let backStep=pressed("KeyS")||pressed("ArrowDown");
+ bot(player.x,player.z,terrainY(player.x,player.z)+height+adv.wallY+.05,skins[meta.skin][1],1,playerFace,Math.min(1,walkBlend+Math.abs(playerTurn.v)*.045),backStep?-stride:stride,!practiceActive&&reality?.floatY>3.3,slideT>0||mirrorRun?.slideT>0?"slide":dashT>0?"dash":jumpT>0?"air":"");
+ if(dashT>0&&fxBudget>.5){
+  for(let i=1;i<=3;i++){
+   let x=player.x-dashDir.x*i*.48,z=player.z-dashDir.z*i*.48;
+   box(x,floor+.5,z,.32,.55,.32,cyan,.75-i*.15,2)
+  }
+ }
+ if(adv.rewindFx>0&&fxBudget>.5){
+  for(let i=0;i<6;i++){
+   let a=i*Math.PI/3+adv.rewindFx*6,r=.55+adv.rewindFx*.85;
+   box(player.x+Math.cos(a)*r,floor+.2+i*.17,player.z+Math.sin(a)*r,.08,.18,.08,violet,1,2)
+  }
+ }
  // A bright ground ring and forward chevron identify the controlled character.
  circle(player.x,player.z,1.02,cyan,floor+.09,24);
  let fx=Math.cos(playerFace),fz=Math.sin(playerFace),rx=-fz,rz=fx;
@@ -2686,7 +2818,7 @@ function renderExpedition(){
  if(e.arena){
   if(!e.secretFound&&e.secret){let p=e.secret;box(p.x,.4,p.z,.7,.8,.7,violet,.7);circle(p.x,p.z,1.4,violet,.1,24)}
   if(e.secretRoom&&e.room)circle(e.room.x,e.room.z,3,violet,.12,24);
-  if(e.clone&&cloneT>0)bot(e.clone.x,e.clone.z,terrainY(e.clone.x,e.clone.z)+.03,violet,1,playerFace);return
+  if(e.clone&&cloneT>0)bot(e.clone.x,e.clone.z,terrainY(e.clone.x,e.clone.z)+.03,violet,1,playerFace,0,0,false,"hologram");return
  }
  if(o.type!=="survive"){
   let p=isFieldTask(o)?taskPoint(o):o.p;
@@ -2714,7 +2846,7 @@ function renderExpedition(){
   let p=e.room;circle(p.x,p.z,3,violet,.12,24);
   for(let a=0;a<8;a++){let t=a*Math.PI/4;box(p.x+Math.cos(t)*3,1,p.z+Math.sin(t)*3,.25,2,.25,violet,.5)}
  }
- if(e.clone&&cloneT>0)bot(e.clone.x,e.clone.z,terrainY(e.clone.x,e.clone.z)+.03,violet,1,playerFace)
+  if(e.clone&&cloneT>0)bot(e.clone.x,e.clone.z,terrainY(e.clone.x,e.clone.z)+.03,violet,1,playerFace,0,0,false,"hologram")
 }
 function syncCoreRewindButton(){
  let button=$("relayRewindBtn"),active=mode==="playing"&&!practiceActive&&!mirrorRun&&!relayMode&&["staged","endless"].includes(runType)&&!!expState;
@@ -2869,6 +3001,14 @@ function configureWorld(){
 }
 function renderWorldDetails(){
  let c=worlds[worldIndex()][2];
+ // Distant structures sit outside the playable boundary and never affect navigation.
+ for(let i=0;i<20;i++){
+  let a=i*Math.PI*2/20,r=65+(i%3)*4,x=Math.cos(a)*r,z=Math.sin(a)*r;
+  let h=5+(i*7%11),w=3+(i%4)*1.2,base=[.12,.17,.24];
+  box(x,-4+h/2,z,w,h,w*.8,base,0,2);
+  box(x,-4+h+.14,z,w*.8,.28,w*.65,steel);
+  if(i%3===0)box(x,-4+h*.72,z+w*.4+.02,w*.7,.09,.04,c,.5)
+ }
  for(let i=0;i<30;i++){
   let a=i*2.39996,x=Math.cos(a)*47,z=Math.sin(a)*47,h=1.5+(i%5)*.65;
   let style=worldIndex();
