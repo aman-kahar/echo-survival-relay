@@ -354,7 +354,7 @@ function applySelectedSupportPowers(){
 }
 function supportPowerIdsForTask(o,level=stage){
  if(runType==="staged"&&level<=10){
-  return ({1:[],2:[],3:[],4:["pulse"],5:["slow"],6:["nova"],7:["gravity"],8:["pulse","nova","ultimateSkill"],9:["pulse","nova"],10:["pulse","nova","gravity","ultimateSkill"]})[level]||[]
+  return ({1:[],2:[],3:[],4:["pulse"],5:["slow"],6:["pulse","slow","nova"],7:["gravity"],8:["pulse","nova","ultimateSkill"],9:["pulse","nova","ultimateSkill"],10:["pulse","nova","gravity","ultimateSkill"]})[level]||[]
  }
  let profiles={echoLink:["pulse"],evade:["slow"],breach:["pulse","nova"],eliminate:["pulse","nova","gravity"],hunt:["gravity","pulse"],powerhunt:["pulse","nova","gravity","ultimateSkill"],counterhunt:["pulse","slow","nova"],streak:["pulse","nova"],ambush:["gravity","nova","pulse"],gates:["slow","gravity"],sequence:["slow"],survey:["slow"],supply:["gravity"],patrol:["pulse","gravity"],sync:["slow","pulse"],salvage:["gravity","pulse"],intercept:["slow","nova"],hold:["pulse","slow"]};
  let ids=(profiles[o?.type]||["pulse","slow"]).slice();
@@ -376,6 +376,7 @@ function markPowerLessonUsed(id){
 }
 function powerLessonInstruction(o){
  if(o?.requiredTaskPower==="pulse")return touchDevice?"Follow orange marks. Tap Stun Pulse to break each barrier.":"Follow orange marks. Break each barrier with Stun Pulse (E).";
+ if(o?.requiredTaskPower==="nova")return touchDevice?"Defeat the Echoes with Nova Burst.":"Defeat the Echoes with Nova Burst (R).";
  let remaining=(o?.powerLessons||[]).filter(id=>!o.powerLessonUsed?.[id]);if(!remaining.length)return "";
  let names=({rewind:"Rewind + Echo",arc:"Arc Strike",dash:"Dash",jump:"Jump",slide:"Slide",pulse:"Stun Pulse",slow:"Time Field",nova:"Nova Burst",gravity:"Gravity Pull",ultimateSkill:"Timeline Break"});
  let keys={rewind:"C",arc:"F",dash:"Shift",jump:"Space",slide:"Z",pulse:"E",slow:"Q",nova:"R",gravity:"B",ultimateSkill:"X"};
@@ -2143,8 +2144,13 @@ function taskHint(o){
  if(o.type==="hold")return "Reach the ring and stay inside until the timer fills.";
  if(o.type==="evade")return "When an orange burst turns pink, press SPACE to jump or SHIFT to dash through it.";
  if(o.type==="branch")return o.sub?taskHint(o.sub):"Go to a marker: gold chooses a fight; violet chooses a scan. Press G.";
+ if(o.requiredTaskPower==="nova")return "Defeat the Echoes with Nova Burst (R). Each Echo is vulnerable to Nova.";
  if(o.type==="eliminate")return "Defeat any Echoes. Press F or click to strike; E pulses; R bursts; SHIFT dashes.";
- if(o.type==="powerhunt")return "Get a kill with different attacks: F/click Arc, E Pulse, R Nova, SHIFT Dash, or X Ultimate.";
+ if(o.type==="powerhunt"){
+  let available=runType==="staged"?campaignPowerAttackKinds(stage):campaignPowerAttackKinds(100);
+  let labels={arc:"Arc (F)",pulse:"Pulse (E)",nova:"Nova (R)",dash:"Dash (Shift)",ultimate:"Timeline Break (X)"};
+  return "Get a kill with different attacks: "+available.map(id=>labels[id]).join(", ")+". Each attack type counts once."
+ }
  if(o.type==="streak")return "Defeat the next Echo before the 9-second chain timer runs out.";
  if(o.type==="ambush")return o.started?"Defeat the Echoes marked in gold.":"Follow the arrow into the marked area to start the ambush.";
  if(o.type==="breach")return "Follow the arrow to an orange barrier. Face it and use F/click, E, or R; SHIFT dash also damages it.";
@@ -2326,8 +2332,9 @@ function recordTaskKill(kind,e){
   banner("ECHO DESTROYED · "+o.progress+" / "+o.goal);sfx("stage");
   if(o.progress<o.goal){prepareEchoLink(o,o.difficulty||0,false);spawnEchoBaitTarget(o,runType==="staged")}
  }
- if(o.type==="eliminate")o.progress++;
- if(o.type==="powerhunt"&&["arc","pulse","nova","dash","ultimate"].includes(kind)&&!o.kinds.includes(kind)){
+ if(o.type==="eliminate"&&(!o.requiredTaskPower||kind===o.requiredTaskPower))o.progress++;
+ let availablePowerKinds=runType==="staged"?campaignPowerAttackKinds(stage):campaignPowerAttackKinds(100);
+ if(o.type==="powerhunt"&&availablePowerKinds.includes(kind)&&!o.kinds.includes(kind)){
   o.kinds.push(kind);o.progress=o.kinds.length
  }
  if(o.type==="counterhunt"&&e.taskPowerBroken)o.progress++;
@@ -3327,7 +3334,7 @@ function restoreCheckpoint(withEntry=false){
   if(runType==="staged"&&expState?.main){
    let hadCurrentLessons=expState.main.campaignPowerLessonVersion===campaignPowerLessonVersion;
    campaignSyncPowerLessons(expState.main,stage);
-   if(stage===8&&!hadCurrentLessons)charge=100
+   if((stage===8||stage===9)&&!hadCurrentLessons)charge=100
   }
  cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0,gravity:0,rewind:0,...(cool||{})};
  blocks.splice(0,blocks.length,...s.layout);navDirty=true;flow=[];flowT=0;particles=[];attackFx=[];floaters=[];

@@ -1,9 +1,9 @@
 // Staged campaign progression, chapter maps, level selection and saved resume.
 let campaignSelected=1;
 let campaignCheckpointT=0;
-const campaignMapVersion=7;
+const campaignMapVersion=8;
 const campaignBasicLevels=10;
-const campaignPowerLessonVersion=2;
+const campaignPowerLessonVersion=3;
 const campaignChapterRules=[
  {type:"echoLink",name:"Echo trap",detail:"Lead an Echo across the pink trap, rewind your route, then strike while it is stunned."},
  {type:"evade",name:"Precision dodge",detail:"Read each warning and dodge at the last safe moment."},
@@ -17,7 +17,7 @@ const campaignChapterRules=[
  {type:"eliminate",name:"Marked eliminations",detail:"Defeat the required Echo count while the threat director sends one attacker at a time."}
 ];
 const campaignTaskPatterns=[
- ["echoLink","evade","evade","breach","hunt","powerhunt","ambush","counterhunt","powerhunt","eliminate"],
+ ["echoLink","evade","evade","breach","hunt","eliminate","ambush","counterhunt","powerhunt","eliminate"],
  ["evade","sequence","hunt","evade","breach","eliminate","evade","survey","echoLink","evade"],
  ["breach","eliminate","gates","breach","salvage","hunt","breach","ambush","evade","breach"],
  ["hunt","evade","breach","hunt","patrol","powerhunt","hunt","streak","counterhunt","hunt"],
@@ -29,7 +29,7 @@ const campaignTaskPatterns=[
  ["eliminate","evade","hunt","eliminate","supply","powerhunt","eliminate","counterhunt","sync","eliminate"]
 ];
 const campaignMissionTitles=[
- ["The Echo Loop","Last Second","Over the Burst","Break the Pier","Marked Predator","Three Ways to Strike","Dockside Ambush","Shield Signal","Change the Rhythm","Rift Warden"],
+ ["The Echo Loop","Last Second","Over the Burst","Break the Pier","Marked Predator","Nova Trial","Dockside Ambush","Shield Signal","Change the Rhythm","Rift Warden"],
  ["Thin Ice","Relay Sequence","Whiteout Hunter","Icefall Dodge","Frozen Bulkhead","Cold Front","Blue Ice Dash","Survey the Drift","Echo in the Blizzard","The Last Safe Shelf"],
  ["Heatline Breach","Ashfall","Crossfire Gates","Furnace Wall","Core Recovery","Cinder Hunt","Break the Kiln","Ashfall Ambush","Magma Warning","Ember Titan"],
  ["Marked in the Canopy","Rootline Dodge","Thorn Barrier","Green Stalker","Secure the Grove","Power Cycle","Hunter Among Vines","Chain Reaction","Shield Bloom","Verdant Warden"],
@@ -48,6 +48,13 @@ function campaignPowerLessons(level){
  };
  return (lessons[level]||[]).slice()
 }
+function campaignPowerAttackKinds(level=100){
+ let kinds=["arc","dash"];
+ if(level>=4)kinds.push("pulse");
+ if(level>=6)kinds.push("nova");
+ if(level>=8)kinds.push("ultimate");
+ return kinds
+}
 function campaignSyncPowerLessons(o,level,reset=false){
  if(!o)return;
  let expected=campaignPowerLessons(level),same=!reset&&o.campaignPowerLessonVersion===campaignPowerLessonVersion&&
@@ -55,7 +62,7 @@ function campaignSyncPowerLessons(o,level,reset=false){
  let used=same&&o.powerLessonUsed&&typeof o.powerLessonUsed==="object"?o.powerLessonUsed:{};
  o.campaignLevel=level;o.campaignPowerLessonVersion=campaignPowerLessonVersion;
  o.powerLessons=expected;o.powerLessonUsed=Object.fromEntries(expected.filter(id=>used[id]).map(id=>[id,true]));
- o.requiredTaskPower=o.type==="breach"&&expected.includes("pulse")?"pulse":null;
+ o.requiredTaskPower=o.type==="breach"&&expected.includes("pulse")?"pulse":o.type==="eliminate"&&level===6?"nova":null;
 }
 function campaignChapterRule(chapter){return campaignChapterRules[clamp(chapter|0,0,campaignChapterRules.length-1)]}
 function campaignIsSignatureLevel(level){return [0,3,6,9].includes((level-1)%10)}
@@ -65,7 +72,8 @@ function campaignEndlessUnlocked(){campaignNormalize();return meta.unlocked>camp
 function campaignThreatGap(level,o){
  let base=Math.max(8,12-Math.floor((level-1)/20));
  if(o?.type==="streak")return Math.max(5.5,base-3);
- if(["eliminate","powerhunt","counterhunt"].includes(o?.type))return Math.max(6.5,base-2);
+ if(o?.requiredTaskPower==="nova"||o?.type==="powerhunt")return Math.max(2.5,base-9);
+ if(["eliminate","counterhunt"].includes(o?.type))return Math.max(6.5,base-2);
  return base
 }
 function campaignBuildMap(chapter,origin=player){
@@ -333,7 +341,7 @@ function campaignBeginLevel(level){
  o.difficulty=difficulty;o.campaignWithin=within;o.chapterRule=chapterRule.name;
  campaignSyncPowerLessons(o,level,true);
  o.requiredTaskPower=type==="breach"&&o.powerLessons.includes("pulse")?"pulse":null;
- if(level===8)charge=100;
+ if(level===8||level===9)charge=100;
  o.chapterSignature=type===chapterRule.type;o.chapterTier=Math.floor(within/3);
  if(type==="gates"){
   o.goal=3+Math.floor(within/2);o.step=0;o.progress=0;o.sites=[fieldSite(player)];
@@ -451,7 +459,9 @@ function campaignDifficultyTick(dt){
  let spawnEcho=needsCombatEcho||e.campaignThreatIndex%3!==2;
  e.campaignThreatIndex++;
  if(spawnEcho){
-  campaignSpawnEcho(false);banner("ONE ECHO APPROACHING");sfx("danger")
+  let waveSize=o.type==="powerhunt"||o.requiredTaskPower==="nova"?2:1;
+  for(let i=0;i<waveSize;i++)campaignSpawnEcho(false);
+  banner(waveSize>1?"ECHO PAIR APPROACHING":"ONE ECHO APPROACHING");sfx("danger")
  }else{
   let p=null;
   for(let i=0;i<32;i++){
@@ -474,6 +484,9 @@ function campaignSpawnEcho(opening=false){
  e.kind=types[(expState.campaignThreatSerial||0)%types.length];
  e.shield=e.kind==="tank"?"arc":null;
  e.maxHp=(e.kind==="tank"?135:100)+Math.min(75,(stage-1)*.85);e.hp=e.maxHp;
+ if(expState.main?.requiredTaskPower==="nova"){
+  e.kind="hunter";e.shield=null;e.maxHp=60;e.hp=e.maxHp
+ }
  if(expState.main?.type==="counterhunt"){
   e.shield=["arc","pulse","nova"][expState.main.progress%3];e.taskExpectedPower=e.shield;
   e.taskPowerBroken=false;e.marked=true
