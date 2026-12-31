@@ -196,16 +196,17 @@ function campaignObjectiveReady(o){
  return true
 }
 function campaignNormalize(){
- meta.unlocked=clamp(Number(meta.unlocked)||1,1,100);
- meta.campaignResume=clamp(Number(meta.campaignResume)||1,1,meta.unlocked);
+ meta.unlocked=clamp(Math.floor(Number(meta.unlocked))||1,1,100);
+ meta.campaignResume=clamp(Math.floor(Number(meta.campaignResume))||1,1,meta.unlocked);
  meta.stars=meta.stars&&typeof meta.stars==="object"?meta.stars:{};
+ for(let level=1;level<=100;level++)meta.stars[level]=clamp(Math.floor(Number(meta.stars[level]))||0,0,3);
  meta.campaignBosses=meta.campaignBosses&&typeof meta.campaignBosses==="object"?meta.campaignBosses:{};
 }
 function campaignOpenSelect(){
  campaignNormalize();
  campaignSelected=clamp(meta.campaignResume,1,meta.unlocked);
  campaignRenderSelect();
- $("campaignDialog").showModal();
+ let dialog=$("campaignDialog");if(!dialog.open)dialog.showModal();
 }
 function campaignCheckpointInfo(){
  try{
@@ -266,7 +267,7 @@ function campaignLaunchLevel(level){
  if(!campaignLevelUnlocked(level))return;
  campaignSelected=level;campaignStart=level;stage=level;runType="staged";
  if($("campaignDialog").open)$("campaignDialog").close();
- startRun();captureMouse();
+ startRun();
 }
 function campaignContinue(){
  campaignNormalize();
@@ -283,7 +284,7 @@ function campaignContinue(){
   campaignRelinkCheckpoint(saved.state);
   if($("campaignDialog").open)$("campaignDialog").close();
   runType="staged";campaignStart=saved.stage;stage=saved.stage;runCheckpoint=saved.state;
-  restoreCheckpoint();return;
+  restoreCheckpoint(true);return;
  }
  campaignLaunchLevel(meta.campaignResume)
 }
@@ -473,7 +474,7 @@ function campaignTaskTarget(){
 function campaignRender(){
  if(runType!=="staged"||!expState||mode!=="playing")return;
  let o=expState.main,p=campaignTaskTarget(),chapter=campaignChapter(stage);
- $("expHud").hidden=false;$("expObjective").textContent="LEVEL "+String(stage).padStart(2,"0")+" · "+objectiveText(o).toUpperCase();
+ $("expHud").hidden=false;$("expObjective").textContent=(touchDevice?"":"LEVEL "+String(stage).padStart(2,"0")+" · ")+objectiveText(o).toUpperCase();
  $("clock").textContent=Math.floor(o.time)+"s";$("clockLabel").textContent="MISSION TIME";
  $("expDetail").textContent=quickObjectiveAction(o);
  let event=expState.campaignThreatActive;
@@ -483,7 +484,7 @@ function campaignRender(){
   o.type==="echoLink"?(o.replayTriggered?"ECHO TRAPPED · ARC STRIKE NOW":o.linkArmed?"ECHO COPY IS PLAYING · WAIT FOR VIOLET":"CROSS PINK · RETURN CYAN · REWIND"):
   event?.kind==="hazard"?"DODGE THE SINGLE HAZARD":event?.kind==="enemy"?"ONE ECHO · NEXT EVENT AFTER CLEAR":
   expState.campaignThreatWait>0?"NEXT EVENT IN "+Math.ceil(expState.campaignThreatWait)+"s":"CLEAR THE CURRENT THREAT";
- $("expProgress").textContent=objectiveProgressText(o);
+ $("expProgress").textContent=hudObjectiveProgress(o);
  let rule=campaignChapterRule(chapter);
  let signature="CHAPTER "+String(chapter+1).padStart(2,"0")+" · "+rule.name+(o.chapterSignature?" · SIGNATURE TIER "+(o.chapterTier+1)+"/4":"");
  signature+=" · ";

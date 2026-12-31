@@ -30,4 +30,4 @@ Remove redundant prompts only when the same information remains accessible. Keep
 
 ## Verification limits
 
-JavaScript syntax checks and simulated desktop and mobile starts for all 100 missions passed. The simulation also exercises the first clone lesson and checks enemy rotation and mobile task reopening. Actual rendering, full mission playthroughs, audio, pointer lock and physical touch input remain unverified.
+JavaScript syntax checks and simulated desktop and mobile starts for all 100 missions passed. The simulation also exercises the first clone lesson and checks enemy rotation. Desktop Edge and emulated landscape touch screens were tested with browser clicks and touch input, including Campaign selection, entry animations and camera follow. The mobile task card now stays visible without a toggle. Physical phones, full mission playthroughs, audio and device-specific performance still need testing.

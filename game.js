@@ -89,6 +89,7 @@ const mobileUA=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||"")|
 // mouse controls. Prefer the primary pointer type plus a real mobile UA.
 const touchDevice=Boolean(window.matchMedia?.("(pointer: coarse)")?.matches||mobileUA);
 let controlStyle=touchDevice?"buttons":"mouse",virtualKeys=new Map(),buttonLookWasActive=false,touchMove={x:0,z:0},touchMovePointer=null,touchLookPointer=null,touchLookPoint={x:0,y:0},touchOrigin={x:0,y:0};
+let touchLookHold=0,touchDirectionAngle=null;
 let touchSteer={x:0,z:0},touchLookPending={x:0,y:0};
 let camYaw=Math.atan2(-12,22),lookYaw=camYaw,moveBasis=camYaw,inputSig="",camMotion={v:0,dir:1},playerFace=-Math.PI/2,playerTurn={v:0,dir:1},boom=1,cameraDt=0,stride=0,walkBlend=0,travel=0,footprints=[],footT=0,tryingMove=false,cue="",cueT=0,milestones=[],milestoneT=0,collected=0,reinforceT=12,orbiting=false,orbitX=0,orbitY=0,mouseLastX=0,mouseLastY=0,mouseHasPoint=false,lookPitch=.4,camPitch=.4,mouseLocked=false,hadLock=false,manualView=false,mouseLookPendingX=0,mouseLookPendingY=0,pressure=1,cycleT=11,relocations=[],relocateCount=0,shiftPlanned=false;
 let mode="menu",runType="endless",stage=1,score=0,best=0,stageTime=24,total=0,hp=100,combo=1,comboTime=0;
@@ -252,8 +253,11 @@ function powerLessonInstruction(o){
  let id=remaining[0];
  return "TRY "+names[id]+(touchDevice?"":" ("+keys[id]+")")+(remaining.length>1?" · "+remaining.length+" powers to learn":"")
 }
-function startRun(){selectedSupportPowers=[];applySelectedSupportPowers();relayClear();mirrorRun=null;realityClearEvent();reality=null;resetFlowPlay();arcFiring=false;runCheckpoint=null;checkpointMark=0;arcHeld=false;arcRepeat=0;arcPointerId=null;endlessDirector=newDirector();resetHudPanel();peakCombo=1;nextRoute=null;expRunSaved=false;expState=null;phaseT=0;cloneT=0;evolution=false;steerYaw=Math.atan2(-12,22);steerRate=0;moveVelocity={x:0,z:0};keyLookVelocity=0;keyPitchVelocity=0;lookInputT=0;resetAdvanced();initAudio();runRecord=best;recordCelebrated=false;blocks.splice(0,blocks.length,...initialBlocks.map(b=>b.slice()));navDirty=true;pressure=1;endlessGate=25;cycleT=runType==="endless"?Infinity:11;relocations=[];relocateCount=0;shiftPlanned=false;camYaw=Math.atan2(-12,22);lookYaw=camYaw;moveBasis=camYaw;inputSig="";camMotion={v:0,dir:1};playerFace=lookYaw-Math.PI/2;steerYaw=playerFace;playerTurn={v:0,dir:1};boom=1;stride=0;walkBlend=0;travel=0;footprints=[];footT=0;tryingMove=false;cue="";cueT=0;milestones=[];milestoneT=0;collected=0;reinforceT=12;facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};orbiting=false;manualView=controlStyle==="buttons";buttonLookWasActive=false;virtualKeys.clear();clearTouchControls();lookPitch=.4;camPitch=.4;stage=runType==="staged"?campaignStart:1;score=0;total=0;defeated=0;dashHits.clear();attackFx=[];floaters=[];hp=100;combo=1;comboTime=0;charge=0;inv=3.5;slowT=0;jumpT=0;jumpDuration=.9;airBase=0;doubleUsed=false;dashT=0;slideT=0;slideCooldown=0;player={x:0,z:8};enemies=[];hazards=[];particles=[];keys={};cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0,gravity:0,rewind:0};mods={speed:0,armor:0,dash:0,pulse:0,field:0,score:0,power:0};mods[classes[meta.playerClass][2]]++;if(meta.playerClass===1)hp+=20;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;beginStage();if(runType==="mirror")setTaskSupportPowers({type:"eliminate"},stage);if(runType==="mirror")mirrorStart();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);milestoneT=Infinity;resetTaskCardPreview();hud();if(runType==="staged")showBriefing(expState.main)}
-function updateStartButton(){if(mode==="menu"||mode==="end")$("primary").textContent=runType==="staged"?"Choose Campaign →":"Start Endless →"}
+function startRun(){selectedSupportPowers=[];applySelectedSupportPowers();relayClear();mirrorRun=null;realityClearEvent();reality=null;resetFlowPlay();arcFiring=false;runCheckpoint=null;checkpointMark=0;arcHeld=false;arcRepeat=0;arcPointerId=null;endlessDirector=newDirector();resetHudPanel();peakCombo=1;nextRoute=null;expRunSaved=false;expState=null;phaseT=0;cloneT=0;evolution=false;steerYaw=Math.atan2(-12,22);steerRate=0;moveVelocity={x:0,z:0};keyLookVelocity=0;keyPitchVelocity=0;lookInputT=0;resetAdvanced();initAudio();runRecord=best;recordCelebrated=false;blocks.splice(0,blocks.length,...initialBlocks.map(b=>b.slice()));navDirty=true;pressure=1;endlessGate=25;cycleT=runType==="endless"?Infinity:11;relocations=[];relocateCount=0;shiftPlanned=false;camYaw=Math.atan2(-12,22);lookYaw=camYaw;moveBasis=camYaw;inputSig="";camMotion={v:0,dir:1};playerFace=lookYaw-Math.PI/2;steerYaw=playerFace;playerTurn={v:0,dir:1};boom=1;stride=0;walkBlend=0;travel=0;footprints=[];footT=0;tryingMove=false;cue="";cueT=0;milestones=[];milestoneT=0;collected=0;reinforceT=12;facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};orbiting=false;manualView=controlStyle==="buttons";buttonLookWasActive=false;virtualKeys.clear();clearTouchControls();lookPitch=.4;camPitch=.4;stage=runType==="staged"?campaignStart:1;score=0;total=0;defeated=0;dashHits.clear();attackFx=[];floaters=[];hp=100;combo=1;comboTime=0;charge=0;inv=3.5;slowT=0;jumpT=0;jumpDuration=.9;airBase=0;doubleUsed=false;dashT=0;slideT=0;slideCooldown=0;player={x:0,z:8};enemies=[];hazards=[];particles=[];keys={};cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0,gravity:0,rewind:0};mods={speed:0,armor:0,dash:0,pulse:0,field:0,score:0,power:0};mods[classes[meta.playerClass][2]]++;if(meta.playerClass===1)hp+=20;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;beginStage();if(runType==="mirror")setTaskSupportPowers({type:"eliminate"},stage);if(runType==="mirror")mirrorStart();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);milestoneT=Infinity;hud();if(runType==="staged")showBriefing(expState.main)}
+function updateStartButton(){if(mode==="menu"||mode==="end"){
+ let button=$("primary");button.hidden=false;button.disabled=false;button.onclick=primaryAction;
+ button.textContent=runType==="staged"?"Choose Campaign →":"Start Endless →"
+}}
 function panel(kind,title,desc,button){$("mobileBriefing").hidden=true;document.body.classList.remove("compactPlay");document.body.dataset.overlay=kind;resetHudPanel();$("expHud").hidden=true;$("pause").hidden=true;overlayKind=kind;$("overlay").hidden=false;$("hud").hidden=true;$("title").innerHTML=title;$("desc").textContent=desc;$("primary").textContent=button;$("primary").hidden=false;$("modes").hidden=kind!=="menu"&&kind!=="end";$("controlSelect").hidden=kind!=="menu"&&kind!=="end";$("upgrade").hidden=true;$("upgrade").replaceChildren();$("record").textContent="PERSONAL BEST · "+String(best).padStart(6,"0");if(kind==="menu"||kind==="end")updateStartButton()}
 function endRun(win){if(demoRun||relayMode){returnToMenu();$("desc").textContent="That run ended. Choose a mode and start again when you’re ready.";return}relayClear();if(practiceActive){exitPractice();return}
  if(mirrorRun){
@@ -267,6 +271,7 @@ function endRun(win){if(demoRun||relayMode){returnToMenu();$("desc").textContent
 const upgrades=[
 ["speed","Thrusters","+12% movement speed"],["armor","Phase plating","+20 maximum integrity and heal"],["dash","Quick drive","20% shorter dash cooldown"],["pulse","Wide pulse","+1.5 stun radius"],["field","Long field","+1 second time field"],["score","High voltage","+20% score gain"],["power","Power amplifier","+15% power damage"]];
 function returnToMenu(){
+ cancelRunEntry();
  if($("demoIntro").open)$("demoIntro").close();
  if($("relayDialog").open)$("relayDialog").close();
  if(relayMode)relayClear();
@@ -275,7 +280,7 @@ function returnToMenu(){
  realityClearEvent();reality=null;mirrorRun=null;expState=null;enemies=[];hazards=[];
  keys={};virtualKeys.clear();arcHeld=false;arcFiring=false;arcRepeat=0;
  mode="menu";releaseMouse();seedMenuPreviewEnemies();
- runType="endless";for(let q of document.querySelectorAll("[data-mode]"))q.classList.toggle("selected",q.dataset.mode===runType);
+ runType="endless";for(let q of document.querySelectorAll("[data-mode]")){let selected=q.dataset.mode===runType;q.classList.toggle("selected",selected);q.setAttribute("aria-pressed",String(selected))}
  panel("menu","Echo<br><em>Survival</em>","Hunters chase. Use Arc Strike to break Tank shields. Blink Echoes teleport. Ranged Echoes mark the floor. Rewind to distract, then strike.","Start Endless →");
  $("modes").hidden=false;$("controlSelect").hidden=false;$("primary").onclick=primaryAction;
 }
@@ -309,14 +314,45 @@ function pause(){arcFiring=false;arcHeld=false;arcRepeat=0;if(mode!=="playing")r
   retry.textContent="Restart Mirror Run";retry.onclick=()=>{startRun();captureMouse()};$("upgrade").append(retry)
  }
 }
-function primaryAction(){initAudio();if((mode==="menu"||mode==="end")&&runType==="staged"){campaignOpenSelect();return}if((mode==="menu"||mode==="end")&&runType==="endless"){startRun();captureMouse();return}if(mode==="paused"){mode="playing";$("overlay").hidden=true;$("hud").hidden=false;$("pause").hidden=false;hud();relayHud();captureMouse();return}if(mode==="checkpoint"){restoreCheckpoint();return}
- if(mode==="briefing"){$("mobileBriefing").hidden=true;mode="playing";resetTaskCardPreview();$("overlay").hidden=true;$("hud").hidden=false;$("pause").hidden=false;hud();captureMouse();return}
+let runEntryFrame=0;
+function cancelRunEntry(){
+ if(runEntryFrame)cancelAnimationFrame(runEntryFrame);runEntryFrame=0;
+ $("runEntry").hidden=true;document.body.classList.remove("enteringRun")
+}
+function finishRunEntry(){
+ cancelRunEntry();if(mode!=="entry")return;
+ mode="playing";$("hud").hidden=false;$("pause").hidden=false;
+ hud();relayHud();captureMouse()
+}
+function beginRunEntry(){
+ cancelRunEntry();releaseMouse();keys={};virtualKeys.clear();clearTouchControls();
+ mode="entry";$("overlay").hidden=true;$("mobileBriefing").hidden=true;$("hud").hidden=true;$("pause").hidden=true;
+ let entry=$("runEntry"),reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+ $("entryType").textContent=runType==="staged"?"CAMPAIGN · LEVEL "+String(stage).padStart(2,"0"):"ENDLESS RUN";
+ $("entryTitle").textContent=runType==="staged"?campaignMissionTitle(stage):"Rift opening";
+ entry.hidden=false;document.body.classList.add("enteringRun");
+ let elapsed=0,previous=0,duration=reduced?300:1500;
+ function step(now){
+  if(mode!=="entry")return;
+  if(previous&&!(touchDevice&&innerHeight>innerWidth))elapsed+=Math.min(80,now-previous);
+  previous=now;
+  if(elapsed>=duration){finishRunEntry();return}
+  runEntryFrame=requestAnimationFrame(step)
+ }
+ runEntryFrame=requestAnimationFrame(step)
+}
+function primaryAction(){
+ if((mode==="menu"||mode==="end")&&runType==="staged"){campaignOpenSelect();return}
+ initAudio();
+ if((mode==="menu"||mode==="end")&&runType==="endless"){startRun();beginRunEntry();return}
+ if(mode==="paused"){mode="playing";$("overlay").hidden=true;$("hud").hidden=false;$("pause").hidden=false;hud();relayHud();captureMouse();return}if(mode==="checkpoint"){restoreCheckpoint();return}
+ if(mode==="briefing"){$("mobileBriefing").hidden=true;beginRunEntry();return}
  if(mode==="mirrorRetry"||mode==="mirrorEnd"){returnToMenu();return}
  startRun();captureMouse()}
 $("primary").onclick=primaryAction;
 for(let b of document.querySelectorAll("[data-mode]"))b.onclick=()=>{
  runType=b.dataset.mode;
- for(let q of document.querySelectorAll("[data-mode]"))q.classList.toggle("selected",q===b);
+ for(let q of document.querySelectorAll("[data-mode]")){q.classList.toggle("selected",q===b);q.setAttribute("aria-pressed",String(q===b))}
  updateStartButton();sfx("click")
 };
 $("helpBtn").onclick=openTutorial;
@@ -836,7 +872,7 @@ function syncMobileLayout(){
  if(playing&&!lastMobilePlaying){touchLookHintUntil=performance.now()+3000;touchLookHintDismissed=false}
  lastMobilePlaying=playing;
  lastPortraitOrientation=portrait;
- let taskCardBusy=!$("expHud").hidden&&($("expHud").classList.contains("taskExpanded")||$("expHud").classList.contains("hasInteract")||$("expHud").classList.contains("hasRewind"));
+ let taskCardBusy=!$("expHud").hidden;
  $("touchLookHint").hidden=!(playing&&!showPrompt&&!taskCardBusy&&!touchLookHintDismissed&&performance.now()<touchLookHintUntil);
  let state=portrait+"|"+showPrompt;
  if(state===mobileLayoutState)return;
@@ -857,6 +893,7 @@ for(let b of document.querySelectorAll("[data-key]")){
 }
 function clearTouchControls(){
  touchMove.x=0;touchMove.z=0;touchMovePointer=null;touchLookPointer=null;
+ touchLookHold=0;touchDirectionAngle=null;
  touchSteer={x:0,z:0};touchLookPending={x:0,y:0};
  let thumb=$("moveThumb"),stick=$("floatingStick");
  if(thumb){thumb.style.left="50%";thumb.style.top="50%"}
@@ -877,7 +914,7 @@ function startTouchPointer(e){
  e.preventDefault();
  if(touchMovePointer===null&&e.clientX<=innerWidth*.5){
   touchMovePointer=e.pointerId;
-  moveBasis=lookYaw;inputSig="";
+  moveBasis=lookYaw;inputSig="";touchDirectionAngle=null;
   const edge=56;touchOrigin={x:e.clientX,y:e.clientY};
   let stick=$("floatingStick"),baseX=clamp(e.clientX,edge,Math.max(edge,innerWidth*.5-edge)),baseY=clamp(e.clientY,edge,Math.max(edge,innerHeight-edge));
   stick.style.left=baseX+"px";stick.style.top=baseY+"px";stick.classList.add("active");stick.hidden=false;
@@ -890,11 +927,11 @@ function moveTouchPointer(e){
  if(e.pointerId===touchMovePointer&&controlStyle==="buttons")updateTouchStick(e);
  else if(e.pointerId===touchLookPointer&&controlStyle==="buttons"){
   let dx=e.clientX-touchLookPoint.x,dy=e.clientY-touchLookPoint.y;touchLookPoint={x:e.clientX,y:e.clientY};
-  let sensitivity=meta.lookSensitivity??1;touchLookPending.x+=clamp(dx,-100,100)*.0035*sensitivity;touchLookPending.y+=clamp(dy,-100,100)*.0035*sensitivity;lookInputT=.18;manualView=true;touchLookHintDismissed=true;$("touchLookHint").hidden=true
+  let sensitivity=meta.lookSensitivity??1;touchLookPending.x+=clamp(dx,-100,100)*.0035*sensitivity;touchLookPending.y+=clamp(dy,-100,100)*.0035*sensitivity;lookInputT=.18;touchLookHold=1.2;manualView=true;touchLookHintDismissed=true;$("touchLookHint").hidden=true
  }
 }
 function releaseTouchPointer(e){
- if(e.pointerId===touchMovePointer){touchMovePointer=null;touchMove.x=0;touchMove.z=0;$("floatingStick").hidden=true;$("floatingStick").classList.remove("active");$("moveThumb").style.left="50%";$("moveThumb").style.top="50%"}
+ if(e.pointerId===touchMovePointer){touchMovePointer=null;touchDirectionAngle=null;touchMove.x=0;touchMove.z=0;$("floatingStick").hidden=true;$("floatingStick").classList.remove("active");$("moveThumb").style.left="50%";$("moveThumb").style.top="50%"}
  if(e.pointerId===touchLookPointer)touchLookPointer=null
 }
 document.addEventListener("pointerdown",startTouchPointer,true);document.addEventListener("pointermove",moveTouchPointer,true);
@@ -1009,9 +1046,11 @@ function tick(dt){
  lookInputT=Math.max(0,lookInputT-dt);
  if(touchDevice&&controlStyle==="buttons"){
   let smooth=1-Math.exp(-12*dt),lookBlend=1-Math.exp(-15*dt);
+  touchLookHold=Math.max(0,touchLookHold-dt);
   touchSteer.x+=(touchMove.x-touchSteer.x)*smooth;touchSteer.z+=(touchMove.z-touchSteer.z)*smooth;
   let yaw=touchLookPending.x*lookBlend,pitch=touchLookPending.y*lookBlend;
   lookYaw+=yaw;lookPitch=clamp(lookPitch+pitch,.08,1.12);
+  if(touchMovePointer!==null)moveBasis+=yaw;
   touchLookPending.x-=yaw;touchLookPending.y-=pitch;
   if(Math.abs(touchLookPending.x)<.0001)touchLookPending.x=0;
   if(Math.abs(touchLookPending.y)<.0001)touchLookPending.y=0;
@@ -1046,7 +1085,14 @@ function tick(dt){
  let moveStrength=Math.min(1,Math.hypot(x,z)),sig=Math.round(x*100)+","+Math.round(z*100),active=moveStrength>.06,zone=zoneAt(player.x,player.z);
  let movementYaw=playerFace;
  if(active){
-  if(touchDevice&&controlStyle==="buttons")moveBasis=lookYaw;
+  if(touchDevice&&controlStyle==="buttons"){
+   // Keep a held stick on its original world heading while the camera follows.
+   let direction=Math.atan2(x,-z),delta=touchDirectionAngle===null?0:Math.atan2(Math.sin(direction-touchDirectionAngle),Math.cos(direction-touchDirectionAngle));
+   if(touchDirectionAngle===null||Math.abs(delta)>.6){
+    if(touchDirectionAngle!==null)moveBasis=lookYaw;
+    touchDirectionAngle=direction
+   }
+  }
   else if(sig!==inputSig||lookActive||mouseLocked)moveBasis=lookYaw;
   let f=-z,r=x;
   let tx=Math.sin(moveBasis)*f+Math.cos(moveBasis)*r;
@@ -1064,6 +1110,10 @@ function tick(dt){
  let turnOmega=touchDevice?3.2:controlStyle==="buttons"?3.6:6,turnMaxSpeed=touchDevice?1.65:controlStyle==="buttons"?1.35:3.4;
  playerFace=turnAngle(playerFace,steerYaw,playerTurn,dt,turnOmega,turnMaxSpeed);
  facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};
+ if(touchDevice&&controlStyle==="buttons"&&active&&touchLookPointer===null&&touchLookHold<=0&&!(z>.06&&Math.abs(x)<.08)){
+  let target=playerFace+Math.PI/2,delta=Math.atan2(Math.sin(target-lookYaw),Math.cos(target-lookYaw));
+  lookYaw+=clamp(delta*(1-Math.exp(-3*dt)),-1.8*dt,1.8*dt)
+ }
  // Follow the turning character smoothly when free look is not in use.
  if(!touchDevice&&!mouseLocked&&(!manualView||controlStyle==="buttons")&&!lookActive&&Math.abs(keyLookVelocity)<=.01){
   lookYaw=playerFace+Math.PI/2
@@ -1196,7 +1246,7 @@ function hudFrame(dt){
 }
 function hud(){
  $("pause").hidden=mode!=="playing";document.body.classList.add("compactPlay");flowHud();peakCombo=Math.max(peakCombo,combo);expHud();campaignRender();syncTaskCard();checkPersonalBest();
- $("stage").textContent=practiceActive?"PRACTICE":mirrorRun?String(mirrorRun.phase+1).padStart(2,"0"):String(stage).padStart(2,"0");$("score").textContent=String(Math.floor(score)).padStart(6,"0");$("clock").textContent=practiceActive?"∞":mirrorRun?Math.floor(mirrorRun.time)+"s":expState?.arena?Math.floor(runType==="endless"?total:expState.main.time)+"s":runType==="endless"?Math.floor(total)+"s":String(Math.max(0,Math.ceil(stageTime))).padStart(2,"0");
+ $("stage").textContent=practiceActive?"PRACTICE":mirrorRun?String(mirrorRun.phase+1).padStart(2,"0"):String(stage).padStart(2,"0");$("score").textContent=String(Math.floor(score)).padStart(6,"0");$("clock").textContent=practiceActive?"∞":mirrorRun?Math.floor(mirrorRun.time)+"s":runType==="staged"&&expState?.main?Math.floor(expState.main.time)+"s":expState?.arena?Math.floor(total)+"s":runType==="endless"?Math.floor(total)+"s":String(Math.max(0,Math.ceil(stageTime))).padStart(2,"0");
   $("clockLabel").textContent=mirrorRun?"RUN TIME":runType==="endless"?"RUN TIME":"MISSION TIME";$("stageLabel").textContent=mirrorRun?"SECTION":"LEVEL";
  let state=playerState();$("coverStatus").hidden=!playerInCover();$("activity").textContent=state;$("tagAction").textContent=state;$("coachHint").textContent=coaching();
  let max=100+mods.armor*20;$("hp").textContent=Math.ceil(hp)+" / "+max;$("hpbar").style.width=(hp/max*100)+"%";
@@ -1206,37 +1256,23 @@ function hud(){
  $("advancedStatus").textContent=advancedStatus();
  $("ultimateSkill").classList.toggle("cool",charge<100);$("ultimated").textContent=Math.floor(charge)+"%";$("slidecd").textContent=slideCooldown>0?Math.ceil(slideCooldown)+"s":"READY";$("slide").classList.toggle("cool",slideCooldown>0);$("defeated").textContent=defeated;demoHud();
 }
-let taskCardText="",taskCardSource=null,taskCardExpanded=false,taskCardPinned=false,taskCardUntil=0;
-function resetTaskCardPreview(){taskCardText="";taskCardSource=null;taskCardExpanded=true;taskCardPinned=false;taskCardUntil=performance.now()+5200}
+
 function syncTaskCard(){
- let card=$("expHud"),button=$("taskToggle"),now=performance.now();
- // This card is already the desktop mission HUD. Only mobile should apply
- // timed collapse/reopen behavior; hiding it here erased desktop objectives.
- if(!touchDevice){button.hidden=true;return}
+ let card=$("expHud");
+ if(!touchDevice)return;
  let active=touchDevice&&mode==="playing"&&!practiceActive&&!$("hud").hidden;
- let source=expState?.risk||expState?.main||expState||mirrorRun||relayMode||runType;
  if(active&&!expState&&!mirrorRun&&!relayMode){
   $("expHud").hidden=false;$("expObjective").textContent="SURVIVE THE WAVE";
   $("expDetail").textContent="Move, dodge, and defeat Echoes. Follow the cyan marker.";
   $("expProgress").textContent="ECHOES ALIVE · "+enemies.filter(e=>!e.dead).length;
   $("expNav").hidden=true;$("expInteract").hidden=true
  }
- let title=$("expObjective").textContent+(source?.cloneLesson?"|"+cloneLessonAction(source):"");
- if(title!==taskCardText||source!==taskCardSource){taskCardText=title;taskCardSource=source;taskCardExpanded=true;taskCardPinned=false;taskCardUntil=now+5200}
- if(!taskCardPinned&&now>=taskCardUntil)taskCardExpanded=false;
  card.hidden=!active;
- card.classList.toggle("taskExpanded",active&&taskCardExpanded);
+ card.classList.remove("taskExpanded");
  card.classList.remove("taskActionsOnly");
  card.classList.toggle("hasInteract",active&&!$("expInteract").hidden);
  card.classList.remove("hasRewind");
- button.hidden=!active;button.textContent=taskCardExpanded?"Task −":"Task +";
- button.setAttribute("aria-expanded",String(active&&taskCardExpanded));
- button.setAttribute("aria-label",taskCardExpanded?"Close goal details":"Show goal details");
 }
-$("taskToggle").onclick=()=>{
- taskCardExpanded=!taskCardExpanded;taskCardPinned=taskCardExpanded;
- taskCardUntil=0;syncTaskCard()
-};
 function aim(x,y,z,tx,ty,tz){return {x,y,z,yaw:Math.atan2(tx-x,-(tz-z)),pitch:Math.atan2(ty-y,Math.hypot(tx-x,tz-z))}}
 function circle(x,z,r,c,y=.055,n=32){
  if(r>5){
@@ -1874,6 +1910,18 @@ function objectiveProgressText(o){
  if(o.type==="scan")return "Scan progress: "+Math.floor(o.progress)+" / "+o.goal+"s";
  return "Progress: "+Math.floor(o.progress||0)+" / "+Math.floor(o.goal||1)
 }
+function hudObjectiveProgress(o){
+ if(!touchDevice)return objectiveProgressText(o);
+ if(o.cloneLesson||o.type==="ambush"&&!o.started)return "";
+ if(o.type==="counterhunt"){
+  let key=enemies.find(e=>!e.dead&&e.taskExpectedPower)?.taskExpectedPower;
+  return Math.floor(o.progress)+" / "+o.goal+(key?" · "+key.toUpperCase()+" SHIELD":"")
+ }
+ if(o.type==="streak"&&o.progress>0)return Math.floor(o.progress)+" / "+o.goal+" · "+Math.ceil(o.streakT)+"s";
+ if(o.type==="sync"&&o.step===1)return "1 / "+o.goal+" · "+Math.ceil(Math.max(0,o.deadline))+"s";
+ if(o.type==="powerhunt")return o.kinds.length+" / "+o.goal+" ATTACK TYPES";
+ return Math.floor(o.progress||0)+" / "+Math.floor(o.goal||1)+(o.type==="evade"?" DODGES":"")
+}
 
 const combatTasks=["eliminate","powerhunt","streak","ambush","breach","counterhunt"];
 function taskWall(block){return (expState?.arena?.walls||expState?.main?.walls)?.find(w=>w.block===block&&!w.broken)}
@@ -2487,7 +2535,9 @@ function syncCoreRewindButton(){
   let frames=reality.record.slice(-distance),crossed=frames.some(p=>Math.hypot(p.x-mission.q.x,p.z-mission.q.z)<1.9);
   next=!crossed?"Cross pink first":dist(player,mission.p)>2.8?"Return to cyan":"Rewind + Echo"
  }
- button.textContent=remaining>0?prefix+"Rewind "+remaining+"s":prefix+next;
+ let mobileLabel=remaining>0?"↶ Rewind · "+remaining+"s":!ready?"↶ Rewind · "+Math.ceil((distance-Math.min(adv.history.length,reality?.record?.length||0))/10)+"s":
+  next==="Rewind + Echo"?"↶ Rewind + Echo":"↶ Rewind · "+(next==="Move farther"?"move farther":next.toLowerCase());
+ button.textContent=touchDevice?mobileLabel:remaining>0?prefix+"Rewind "+remaining+"s":prefix+next;
  button.classList.toggle("cool",remaining>0);
  button.title="Rewind "+(required?"4":"3")+" seconds. Your Echo clone replays that route and interrupts Echoes.";
  button.setAttribute("aria-label","Rewind and send your Echo clone"+(remaining>0?"; ready in "+remaining+" seconds":next==="Rewind + Echo"?"":"; "+next));
@@ -2526,14 +2576,14 @@ function expHud(){
  }
  $("expHud").hidden=!show;if(!show)return;
  let e=expState,o=e.risk||e.main;
- $("expObjective").textContent=(runType==="staged"?"LEVEL "+String(stage).padStart(2,"0")+" · "+campaignMissionTitle(stage).toUpperCase()+" · ":"")+objectiveText(o).toUpperCase();
+ $("expObjective").textContent=(runType==="staged"&&!touchDevice?"LEVEL "+String(stage).padStart(2,"0")+" · "+campaignMissionTitle(stage).toUpperCase()+" · ":"")+objectiveText(o).toUpperCase();
  let nav=$("expNav"),point=o.type==="survive"?null:isFieldTask(o)?taskPoint(o):o.p;
  nav.hidden=!point;
  if(point){let angle=Math.atan2(point.x-player.x,-(point.z-player.z))-camYaw;
   $("expNavArrow").style.transform="rotate("+angle+"rad)";$("expNavDist").textContent=Math.round(dist(player,point))+"m"
  }
  $("expDetail").textContent=quickObjectiveAction(o);
- $("expProgress").textContent=objectiveProgressText(o);
+ $("expProgress").textContent=hudObjectiveProgress(o);
  if(o.modifier==="timed")$("expProgress").textContent+=" · "+Math.ceil(Math.max(0,o.timeLeft))+"s left";
  if(o.modifier==="contested")$("expProgress").textContent+=taskContested(o)?" · Echoes blocking this task":" · Clear Echoes at the marker";
  let taskNearby=taskCanInteract(o),cacheNearby=!e.secretFound&&e.secret&&dist(player,e.secret)<2.2;
@@ -2712,8 +2762,8 @@ function offerCheckpoint(){
  let b=document.createElement("button");b.className="choice";b.textContent="Finish run";b.onclick=()=>endRun(false);
  $("upgrade").hidden=false;$("upgrade").append(b)
 }
-function restoreCheckpoint(){
- if(!runCheckpoint){startRun();return}
+function restoreCheckpoint(withEntry=false){
+ if(!runCheckpoint){startRun();if(withEntry)beginRunEntry();return}
  realityClearEvent();
  let s=structuredClone(runCheckpoint);reality=s.reality||null;if(reality?.deck)decks.push(reality.deck);
  ({player,enemies,hazards,expState,endlessDirector,adv,cool,mods,stage,stageTime,total,score,hp,combo,comboTime,charge,defeated,collected,
@@ -2727,7 +2777,8 @@ function restoreCheckpoint(){
  cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0,gravity:0,rewind:0,...(cool||{})};
  blocks.splice(0,blocks.length,...s.layout);navDirty=true;flow=[];flowT=0;particles=[];attackFx=[];floaters=[];
  keys={};virtualKeys.clear();moveVelocity={x:0,z:0};inputSig="";inv=3.5;jumpT=0;dashT=0;arcHeld=false;arcFiring=false;arcRepeat=0;
- resetFlowPlay();mode="playing";$("overlay").hidden=true;$("hud").hidden=false;setTaskSupportPowers(expState?.risk||expState?.main,stage);resetTaskCardPreview();hud();captureMouse();banner("CHECKPOINT RESTORED")
+ resetFlowPlay();mode="playing";$("overlay").hidden=true;$("hud").hidden=false;setTaskSupportPowers(expState?.risk||expState?.main,stage);hud();
+ if(withEntry)beginRunEntry();else captureMouse();banner("CHECKPOINT RESTORED")
 }
 function showBriefing(o){
  mode="briefing";releaseMouse();keys={};arcHeld=false;arcFiring=false;
