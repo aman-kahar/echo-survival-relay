@@ -500,6 +500,47 @@ body.touchDevice.compactPlay #fullscreenBtn{display:none!important}
 @media(pointer:coarse) and (orientation:landscape) and (max-width:760px){
  body.touchDevice.compactPlay #mobileBriefing{top:calc(94px + env(safe-area-inset-top));width:min(420px,calc(100vw - 16px));max-height:min(28dvh,112px)}
 }
+
+/* Mobile home and end screens fit the viewport instead of scrolling inside the panel. */
+@media(pointer:coarse) and (orientation:landscape){
+ body.touchDevice[data-overlay="menu"] #overlay,
+ body.touchDevice[data-overlay="end"] #overlay{overflow:hidden}
+ body.touchDevice[data-overlay="menu"] #overlay .panel,
+ body.touchDevice[data-overlay="end"] #overlay .panel{
+  width:100%;height:100%;max-height:100%;overflow:hidden;align-content:center;row-gap:2px
+ }
+ body.touchDevice[data-overlay="menu"] #overlay .choices,
+ body.touchDevice[data-overlay="end"] #overlay .choices{min-width:0}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-width:760px){
+ body.touchDevice[data-overlay="menu"] #overlay .panel,
+ body.touchDevice[data-overlay="end"] #overlay .panel{grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);column-gap:10px}
+ body.touchDevice[data-overlay="menu"] #overlay .choice,
+ body.touchDevice[data-overlay="end"] #overlay .choice{min-width:0;padding:7px}
+ body.touchDevice[data-overlay="menu"] #overlay .choice span,
+ body.touchDevice[data-overlay="end"] #overlay .choice span{font-size:clamp(8px,2.2vh,10px)}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:430px){
+ body.touchDevice[data-overlay="menu"] #overlay .panel,
+ body.touchDevice[data-overlay="end"] #overlay .panel{row-gap:0}
+ body.touchDevice[data-overlay="menu"] #overlay h1,
+ body.touchDevice[data-overlay="end"] #overlay h1{font-size:clamp(32px,8vh,46px);margin:3px 0}
+ body.touchDevice[data-overlay="menu"] #overlay #desc,
+ body.touchDevice[data-overlay="end"] #overlay #desc{margin:3px 0;font-size:clamp(10px,2.5vh,12px);line-height:1.2}
+ body.touchDevice[data-overlay="menu"] #hookSteps{gap:3px;margin:3px 0 5px;font-size:7px}
+ body.touchDevice[data-overlay="menu"] #modes .choice,
+ body.touchDevice[data-overlay="end"] #modes .choice{min-height:0;padding:6px}
+ body.touchDevice[data-overlay="menu"] #modes .choice b,
+ body.touchDevice[data-overlay="end"] #modes .choice b{font-size:12px}
+ body.touchDevice[data-overlay="menu"] #modes .choice span,
+ body.touchDevice[data-overlay="end"] #modes .choice span{font-size:8px;line-height:1.15}
+ body.touchDevice[data-overlay="menu"] #overlay #primary,
+ body.touchDevice[data-overlay="end"] #overlay #primary{min-width:0;min-height:36px;padding:7px 10px;font-size:12px}
+ body.touchDevice[data-overlay="menu"] #overlay .tutorialButton,
+ body.touchDevice[data-overlay="end"] #overlay .tutorialButton{min-height:36px;padding:7px 10px;font-size:11px}
+ body.touchDevice[data-overlay="menu"] #overlay #record,
+ body.touchDevice[data-overlay="end"] #overlay #record{margin-top:2px;font-size:8px}
+}
 /* Final touch layout: landscape gate across every mobile screen. */
 #expHud .mirrorSteps{display:none}
 #expHud.mirrorActive .mirrorSteps{display:flex}
@@ -1433,3 +1474,24 @@ body.homeArriving #overlay .panel{animation:homeArrive .62s cubic-bezier(.2,.7,.
 @media(max-width:650px){#hookSteps{gap:5px;font-size:8px;margin:7px 0 10px}#modes .choice{min-height:62px;padding:9px}.launchPortal{width:min(62vw,56vh,330px)}}
 @media(max-height:480px){#hookSteps{margin:5px 0 7px}#modes .choice{min-height:54px;padding:7px 9px}.launchCopy h2{font-size:30px;margin:9px 0 7px}.launchCopy{padding:10px}}
 @media(prefers-reduced-motion:reduce){.launchPortal,.launchPortal::before,.launchPortal::after,.launchPortal i,.launchPortal b,body.homeArriving #overlay .panel{animation:none!important}*{scroll-behavior:auto!important}}
+
+/* Keep menu content inside the available viewport on both pointer types. */
+#overlay{overflow:hidden!important}
+#overlay .panel{height:auto!important;max-height:none!important;overflow:visible!important;scale:var(--screen-fit,1);transform-origin:left center}
+body.touchDevice #overlay .panel{transform-origin:center center}
+dialog{position:fixed!important;inset:50% auto auto 50%!important;margin:0!important;max-height:none!important;max-width:none!important;overflow:visible!important;transform:translate(-50%,-50%) scale(var(--screen-fit,1));transform-origin:center}
+#campaignChapters{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:8px 0}
+#campaignGrid{grid-template-columns:repeat(10,minmax(0,1fr));margin:6px 0 9px}
+#campaignGoal{white-space:pre-line;margin:6px 0;font-size:13px;line-height:1.3}
+#campaignDialog,#expDialog,#tutorialDialog,#demoIntro,#relayDialog{padding:clamp(12px,2vh,22px)}
+@media(max-height:500px){
+ #campaignChapters .campaignChapterButton{min-height:0;padding:5px;gap:2px}
+ #campaignChapters .campaignChapterButton span{font-size:10px}
+ #campaignGrid .campaignLevel{min-height:0;padding:5px 0}
+ #campaignDialog h2,#expDialog h2,#tutorialTitle{font-size:24px;margin:5px 0}
+ #expContent .settingGroup{padding:6px 8px;gap:4px}
+ #expContent{gap:5px}
+ #tutorialBody{font-size:13px;line-height:1.3}
+ .tutorialNav,.tutorialProgress{margin:7px 0}
+}
+@media(max-width:550px){#campaignGrid{grid-template-columns:repeat(5,minmax(0,1fr))}}

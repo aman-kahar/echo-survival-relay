@@ -89,6 +89,7 @@ const mobileUA=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||"")|
 // mouse controls. Prefer the primary pointer type plus a real mobile UA.
 const touchDevice=Boolean(window.matchMedia?.("(pointer: coarse)")?.matches||mobileUA);
 let controlStyle=touchDevice?"buttons":"mouse",virtualKeys=new Map(),buttonLookWasActive=false,touchMove={x:0,z:0},touchMovePointer=null,touchLookPointer=null,touchLookPoint={x:0,y:0},touchOrigin={x:0,y:0};
+let touchSteer={x:0,z:0},touchLookPending={x:0,y:0};
 let camYaw=Math.atan2(-12,22),lookYaw=camYaw,moveBasis=camYaw,inputSig="",camMotion={v:0,dir:1},playerFace=-Math.PI/2,playerTurn={v:0,dir:1},boom=1,cameraDt=0,stride=0,walkBlend=0,travel=0,footprints=[],footT=0,tryingMove=false,cue="",cueT=0,milestones=[],milestoneT=0,collected=0,reinforceT=12,orbiting=false,orbitX=0,orbitY=0,mouseLastX=0,mouseLastY=0,mouseHasPoint=false,lookPitch=.4,camPitch=.4,mouseLocked=false,hadLock=false,manualView=false,mouseLookPendingX=0,mouseLookPendingY=0,pressure=1,cycleT=11,relocations=[],relocateCount=0,shiftPlanned=false;
 let mode="menu",runType="endless",stage=1,score=0,best=0,stageTime=24,total=0,hp=100,combo=1,comboTime=0;
 const supportPowerChoices=[
@@ -847,6 +848,7 @@ for(let b of document.querySelectorAll("[data-key]")){
 }
 function clearTouchControls(){
  touchMove.x=0;touchMove.z=0;touchMovePointer=null;touchLookPointer=null;
+ touchSteer={x:0,z:0};touchLookPending={x:0,y:0};
  let thumb=$("moveThumb"),stick=$("floatingStick");
  if(thumb){thumb.style.left="50%";thumb.style.top="50%"}
  if(stick){stick.hidden=true;stick.classList.remove("active")}
@@ -866,6 +868,7 @@ function startTouchPointer(e){
  e.preventDefault();
  if(touchMovePointer===null&&e.clientX<=innerWidth*.5){
   touchMovePointer=e.pointerId;
+  moveBasis=lookYaw;inputSig="";
   const edge=56;touchOrigin={x:e.clientX,y:e.clientY};
   let stick=$("floatingStick"),baseX=clamp(e.clientX,edge,Math.max(edge,innerWidth*.5-edge)),baseY=clamp(e.clientY,edge,Math.max(edge,innerHeight-edge));
   stick.style.left=baseX+"px";stick.style.top=baseY+"px";stick.classList.add("active");stick.hidden=false;
@@ -878,7 +881,7 @@ function moveTouchPointer(e){
  if(e.pointerId===touchMovePointer&&controlStyle==="buttons")updateTouchStick(e);
  else if(e.pointerId===touchLookPointer&&controlStyle==="buttons"){
   let dx=e.clientX-touchLookPoint.x,dy=e.clientY-touchLookPoint.y;touchLookPoint={x:e.clientX,y:e.clientY};
-  let sensitivity=meta.lookSensitivity??1;lookYaw+=dx*.006*sensitivity;lookPitch=clamp(lookPitch+dy*.006*sensitivity,.08,1.12);lookInputT=.18;manualView=true;touchLookHintDismissed=true;$("touchLookHint").hidden=true
+  let sensitivity=meta.lookSensitivity??1;touchLookPending.x+=clamp(dx,-100,100)*.0035*sensitivity;touchLookPending.y+=clamp(dy,-100,100)*.0035*sensitivity;lookInputT=.18;manualView=true;touchLookHintDismissed=true;$("touchLookHint").hidden=true
  }
 }
 function releaseTouchPointer(e){
@@ -904,7 +907,14 @@ for(let b of document.querySelectorAll("[data-action]")){
 }
 refreshControls();
 function captureMouse(){
- if(controlStyle==="mouse")$("mouseHint").textContent="Move mouse over arena to turn view + character · drag to fine-adjust"
+ if(controlStyle!=="mouse")return;
+ if(mode==="playing"&&!mouseLocked&&document.pointerLockElement!==canvas&&typeof canvas.requestPointerLock==="function"){
+  try{
+   let request=canvas.requestPointerLock();
+   if(request&&typeof request.catch==="function")request.catch(()=>{$("mouseHint").textContent="Mouse look ready · drag on the arena to turn · click to retry lock"})
+  }catch{$("mouseHint").textContent="Mouse look ready · drag on the arena to turn · click to retry lock"}
+ }
+ $("mouseHint").textContent=mouseLocked?"WASD / arrows move · mouse turns view + character · Esc pauses":"Mouse turns view + character · click locks mouse · drag to fine-adjust"
 }
 function queueMouseLook(dx,dy,gain){
  dx=clamp(dx,-120,120);dy=clamp(dy,-120,120);
@@ -920,10 +930,10 @@ function releaseMouse(){
 }
 document.addEventListener("pointerlockchange",()=>{
  mouseLocked=document.pointerLockElement===canvas;
-  if(mouseLocked){hadLock=true;manualView=true;$("mouseHint").textContent="WASD / arrows move · mouse turns view + character · Esc releases"}
-  else{let was=hadLock;hadLock=false;$("mouseHint").textContent="Move mouse over arena to turn view + character · drag to fine-adjust";if(was&&mode==="playing")pause()}
+  if(mouseLocked){hadLock=true;manualView=true;mouseHasPoint=false;$("mouseHint").textContent="WASD / arrows move · mouse turns view + character · Esc pauses"}
+  else{let was=hadLock;hadLock=false;mouseHasPoint=false;$("mouseHint").textContent="Mouse turns view + character · click locks mouse · drag to fine-adjust";if(was&&mode==="playing")pause()}
 });
-document.addEventListener("pointerlockerror",()=>{$("mouseHint").textContent="Move mouse over arena to turn view + character · drag to fine-adjust"});
+document.addEventListener("pointerlockerror",()=>{$("mouseHint").textContent="Mouse look ready · drag on the arena to turn · click to retry lock"});
 canvas.addEventListener("pointerdown",e=>{if(mode==="playing"&&controlStyle==="mouse"&&mouseLocked&&e.button===0){beginArcHold()}});
 function releaseArcPointer(e){if(arcPointerId===null||arcPointerId===e.pointerId){arcHeld=false;arcPointerId=null}}
 window.addEventListener("pointerup",releaseArcPointer);window.addEventListener("pointercancel",releaseArcPointer);
@@ -987,6 +997,15 @@ function tick(dt){
  charge=Math.min(100,charge+dt*1.25);
  if(inv<=0)hp=Math.min(100+mods.armor*20,hp+dt*1.2);
  lookInputT=Math.max(0,lookInputT-dt);
+ if(touchDevice&&controlStyle==="buttons"){
+  let smooth=1-Math.exp(-12*dt),lookBlend=1-Math.exp(-15*dt);
+  touchSteer.x+=(touchMove.x-touchSteer.x)*smooth;touchSteer.z+=(touchMove.z-touchSteer.z)*smooth;
+  let yaw=touchLookPending.x*lookBlend,pitch=touchLookPending.y*lookBlend;
+  lookYaw+=yaw;lookPitch=clamp(lookPitch+pitch,.08,1.12);
+  touchLookPending.x-=yaw;touchLookPending.y-=pitch;
+  if(Math.abs(touchLookPending.x)<.0001)touchLookPending.x=0;
+  if(Math.abs(touchLookPending.y)<.0001)touchLookPending.y=0;
+ }
  if(controlStyle==="mouse"&&(mouseLookPendingX||mouseLookPendingY)){
   // Ease raw mouse movement into the view so high-rate events never snap the camera.
   let blend=1-Math.exp(-18*dt),yawStep=mouseLookPendingX*blend,pitchStep=mouseLookPendingY*blend;
@@ -1010,14 +1029,15 @@ function tick(dt){
  }
  if(controlStyle==="mouse")lookActive=lookInputT>0;
  let arrowMove=true;
- let x=clamp((pressed("KeyD")||arrowMove&&pressed("ArrowRight")?1:0)-(pressed("KeyA")||arrowMove&&pressed("ArrowLeft")?1:0)+(controlStyle==="buttons"?touchMove.x:0),-1,1),
- z=clamp((pressed("KeyS")||arrowMove&&pressed("ArrowDown")?1:0)-(pressed("KeyW")||arrowMove&&pressed("ArrowUp")?1:0)+(controlStyle==="buttons"?touchMove.z:0),-1,1);
+ let x=clamp((pressed("KeyD")||arrowMove&&pressed("ArrowRight")?1:0)-(pressed("KeyA")||arrowMove&&pressed("ArrowLeft")?1:0)+(controlStyle==="buttons"?touchSteer.x:0),-1,1),
+ z=clamp((pressed("KeyS")||arrowMove&&pressed("ArrowDown")?1:0)-(pressed("KeyW")||arrowMove&&pressed("ArrowUp")?1:0)+(controlStyle==="buttons"?touchSteer.z:0),-1,1);
  // Resolve a direction against the view when the input changes. Holding a
  // direction keeps that world heading stable as the camera follows the turn.
  let moveStrength=Math.min(1,Math.hypot(x,z)),sig=Math.round(x*100)+","+Math.round(z*100),active=moveStrength>.06,zone=zoneAt(player.x,player.z);
  let movementYaw=playerFace;
  if(active){
-  if(sig!==inputSig||lookActive||mouseLocked)moveBasis=lookYaw;
+  if(touchDevice&&controlStyle==="buttons")moveBasis=lookYaw;
+  else if(sig!==inputSig||lookActive||mouseLocked)moveBasis=lookYaw;
   let f=-z,r=x;
   let tx=Math.sin(moveBasis)*f+Math.cos(moveBasis)*r;
   let tz=-Math.cos(moveBasis)*f+Math.sin(moveBasis)*r;
@@ -1031,10 +1051,11 @@ function tick(dt){
   steerYaw=lookYaw-Math.PI/2
  }
  inputSig=sig;buttonLookWasActive=lookActive;
- playerFace=turnAngle(playerFace,steerYaw,playerTurn,dt,6,3.4);
+ let turnOmega=touchDevice?3.2:controlStyle==="buttons"?3.6:6,turnMaxSpeed=touchDevice?1.65:controlStyle==="buttons"?1.35:3.4;
+ playerFace=turnAngle(playerFace,steerYaw,playerTurn,dt,turnOmega,turnMaxSpeed);
  facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};
  // Follow the turning character smoothly when free look is not in use.
- if(!mouseLocked&&(!manualView||controlStyle==="buttons")&&!lookActive&&Math.abs(keyLookVelocity)<=.01){
+ if(!touchDevice&&!mouseLocked&&(!manualView||controlStyle==="buttons")&&!lookActive&&Math.abs(keyLookVelocity)<=.01){
   lookYaw=playerFace+Math.PI/2
  }
  camYaw=turnAngle(camYaw,lookYaw,camMotion,dt,7,4.2);
@@ -1052,10 +1073,11 @@ function tick(dt){
    // Steer velocity toward the requested heading while the character turns.
    // Clamping cos(turn error) to zero made backward and sharp turns appear stuck.
    let targetSpeed=sliding?speed:active?speed*moveStrength:0;
-   let targetHeading=active?movementYaw:playerFace;
+   let reverseOnly=z>.06&&Math.abs(x)<.08;
+   let targetHeading=active?(controlStyle==="buttons"&&!reverseOnly?playerFace:movementYaw):playerFace;
    let targetX=Math.cos(targetHeading)*targetSpeed,targetZ=Math.sin(targetHeading)*targetSpeed;
    let currentSpeed=Math.hypot(moveVelocity.x,moveVelocity.z);
-   let response=targetSpeed>currentSpeed?9:15,blend=1-Math.exp(-response*dt);
+   let response=controlStyle==="buttons"?(targetSpeed>currentSpeed?5.5:7.5):(targetSpeed>currentSpeed?9:15),blend=1-Math.exp(-response*dt);
    moveVelocity.x+=(targetX-moveVelocity.x)*blend;
    moveVelocity.z+=(targetZ-moveVelocity.z)*blend;
    if(Math.hypot(moveVelocity.x,moveVelocity.z)<.025)moveVelocity={x:0,z:0};
@@ -2722,4 +2744,27 @@ function startLaunchSequence(){
 $("modes").hidden=false;updateStartButton();
 // Ambient preview uses the same arena and all four enemy archetypes.
 seedMenuPreviewEnemies();mirrorMenuRecord();requestAnimationFrame(loop);startLaunchSequence();
+
+// Measure open menus at their natural size and fit them to the visible viewport.
+let menuFitFrame=0;
+function fitMenuScreens(){
+ menuFitFrame=0;
+ let vw=Math.min(innerWidth,window.visualViewport?.width||innerWidth),vh=Math.min(innerHeight,window.visualViewport?.height||innerHeight);
+ let overlay=$("overlay"),panel=overlay.querySelector(".panel");
+ if(!overlay.hidden&&panel.offsetHeight){
+  let css=getComputedStyle(overlay),availableW=vw-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight),availableH=vh-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);
+  panel.style.setProperty("--screen-fit",Math.max(.2,Math.min(1,availableW/panel.offsetWidth,availableH/panel.offsetHeight)).toFixed(4))
+ }
+ for(let dialog of document.querySelectorAll("dialog[open]")){
+  if(!dialog.offsetHeight)continue;
+  dialog.style.setProperty("--screen-fit",Math.max(.2,Math.min(1,(vw-16)/dialog.offsetWidth,(vh-16)/dialog.offsetHeight)).toFixed(4))
+ }
+}
+function scheduleMenuFit(){if(!menuFitFrame)menuFitFrame=requestAnimationFrame(fitMenuScreens)}
+let menuFitObserver=new ResizeObserver(scheduleMenuFit);
+menuFitObserver.observe($("overlay").querySelector(".panel"));
+for(let dialog of document.querySelectorAll("dialog"))menuFitObserver.observe(dialog);
+let menuContentObserver=new MutationObserver(scheduleMenuFit);
+for(let element of [$("overlay"),...document.querySelectorAll("dialog")])menuContentObserver.observe(element,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["open","hidden","data-overlay"]});
+window.addEventListener("resize",scheduleMenuFit);window.visualViewport?.addEventListener("resize",scheduleMenuFit);scheduleMenuFit();
 
