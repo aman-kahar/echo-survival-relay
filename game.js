@@ -2935,12 +2935,15 @@ function taskNavigationTarget(o){
  if(expState?.arena&&reality?.open)return reality.portals.slice().sort((a,b)=>dist(a,player)-dist(b,player))[0]||null;
  let p=isFieldTask(o)?taskPoint(o):o.p;
  if(p&&Number.isFinite(p.x)&&Number.isFinite(p.z))return p;
- if(["eliminate","powerhunt","streak","counterhunt"].includes(o.type)){
+  if(o.type==="counterhunt")return null;
+  if(["eliminate","powerhunt","streak"].includes(o.type)){
   p=enemies.filter(e=>!e.dead&&!e.echoWaiting).sort((a,b)=>dist(a,player)-dist(b,player))[0];
-  if(p)return p
+   return p||null
  }
- // Timed survival and dodge tasks have no fixed checkpoint. Suggest a walkable
- // position, keeping it stable until reached or a warning changes.
+  // Only timed survival and dodge tasks need a generated safe destination.
+  // Combat tasks without a live target and other unfinished objectives without
+  // a destination should hide navigation instead of inventing a waypoint.
+  if(!["survive","evade"].includes(o.type))return null;
  let h=o.type==="evade"?hazards.find(v=>v.taskEvade&&!v.hit):null;
   if(o.guideSpot&&o.guideHazard===h&&dist(player,o.guideSpot)>1.6&&
      !hazards.some(v=>hazardGap(v,o.guideSpot)<.8)&&guideSegmentCost(player,o.guideSpot)-dist(player,o.guideSpot)<1.5)return o.guideSpot;
