@@ -385,6 +385,13 @@ function typedGameTitle(){
  return '<span class="titleEcho" aria-hidden="true">'+word("Echo",0)+'</span><br><em class="titleSurvival" aria-hidden="true">'+word("Survival",4)+'</em>'
 }
 function updateStartButton(){if(mode==="menu"||mode==="end"){
+ let locked=!campaignEndlessUnlocked(),endless=document.querySelector('[data-mode="endless"]'),note=$("endlessLockNote");
+ if(locked&&runType==="endless")runType="staged";
+ if(endless){endless.disabled=locked;endless.setAttribute("aria-disabled",String(locked));endless.classList.toggle("locked",locked)}
+ if(note)note.hidden=!locked;
+ for(let option of document.querySelectorAll("[data-mode]")){
+  let selected=option.dataset.mode===runType;option.classList.toggle("selected",selected);option.setAttribute("aria-pressed",String(selected))
+ }
  let button=$("primary");button.hidden=false;button.disabled=false;button.onclick=primaryAction;
  button.textContent=runType==="staged"?"Choose Campaign →":"Start Endless →"
 }}
@@ -495,6 +502,9 @@ function beginRunEntry(){
 }
 function primaryAction(){
  initAudio();
+ if((mode==="menu"||mode==="end")&&runType==="endless"&&!campaignEndlessUnlocked()){
+  runType="staged";updateStartButton();campaignOpenSelect();return
+ }
  if((mode==="menu"||mode==="end")&&runType==="staged"){campaignOpenSelect();return}
  initAudio();
  if((mode==="menu"||mode==="end")&&runType==="endless"){startRun();beginRunEntry();return}

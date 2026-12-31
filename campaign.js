@@ -2,8 +2,7 @@
 let campaignSelected=1;
 let campaignCheckpointT=0;
 const campaignMapVersion=7;
-// Keep every mission available while the campaign is being tested.
-const campaignTestingUnlockAll=true;
+const campaignBasicLevels=10;
 const campaignChapterRules=[
  {type:"echoLink",name:"Echo trap",detail:"Lead an Echo across the pink trap, rewind your route, then strike while it is stunned."},
  {type:"evade",name:"Precision dodge",detail:"Read each warning and dodge at the last safe moment."},
@@ -51,7 +50,8 @@ function campaignPowerLessons(level){
 function campaignChapterRule(chapter){return campaignChapterRules[clamp(chapter|0,0,campaignChapterRules.length-1)]}
 function campaignIsSignatureLevel(level){return [0,3,6,9].includes((level-1)%10)}
 function campaignChapter(level){return Math.floor((level-1)/10)}
-function campaignLevelUnlocked(level){return campaignTestingUnlockAll||level<=meta.unlocked}
+function campaignLevelUnlocked(level){return level<=meta.unlocked}
+function campaignEndlessUnlocked(){campaignNormalize();return meta.unlocked>campaignBasicLevels}
 function campaignThreatGap(level,o){
  let base=Math.max(8,12-Math.floor((level-1)/20));
  if(o?.type==="streak")return Math.max(5.5,base-3);
@@ -196,10 +196,13 @@ function campaignObjectiveReady(o){
  return true
 }
 function campaignNormalize(){
- meta.unlocked=clamp(Math.floor(Number(meta.unlocked))||1,1,100);
- meta.campaignResume=clamp(Math.floor(Number(meta.campaignResume))||1,1,meta.unlocked);
  meta.stars=meta.stars&&typeof meta.stars==="object"?meta.stars:{};
  for(let level=1;level<=100;level++)meta.stars[level]=clamp(Math.floor(Number(meta.stars[level]))||0,0,3);
+ // Older testing builds exposed every mission. Rebuild access only from the
+ // consecutive cleared levels so test unlocks cannot bypass campaign gates.
+ let unlocked=1;while(unlocked<100&&meta.stars[unlocked]>0)unlocked++;
+ meta.unlocked=unlocked;
+ meta.campaignResume=clamp(Math.floor(Number(meta.campaignResume))||1,1,meta.unlocked);
  meta.campaignBosses=meta.campaignBosses&&typeof meta.campaignBosses==="object"?meta.campaignBosses:{};
 }
 function campaignOpenSelect(){
@@ -227,7 +230,7 @@ function campaignRenderSelect(){
  campaignNormalize();
  let grid=$("campaignGrid"),chapter=campaignChapter(campaignSelected),checkpoint=campaignCheckpointInfo();
  grid.replaceChildren();
- $("campaignProgress").textContent=campaignTestingUnlockAll?"All 100 levels available for testing":"Unlocked through level "+meta.unlocked;
+ $("campaignProgress").textContent="Unlocked through level "+meta.unlocked+" · clear a level to unlock the next";
  $("campaignChapterNumber").textContent="WORLD "+String(chapter+1).padStart(2,"0")+" / 10";
  $("campaignChapterName").textContent=worlds[chapter][0];
  $("campaignChapterPrev").disabled=chapter===0;
@@ -366,9 +369,9 @@ function campaignBeginLevel(level){
 }
 function campaignOnComplete(level,stars){
  campaignNormalize();
- meta.unlocked=Math.max(meta.unlocked,Math.min(100,level+1));
  meta.stars[level]=Math.max(meta.stars[level]||0,stars);
- if(level>=meta.campaignResume)meta.campaignResume=Math.min(100,level+1);
+ campaignNormalize();
+ if(level>=meta.campaignResume)meta.campaignResume=Math.min(meta.unlocked,level+1);
  if(level%10===0){
   let chapter=String(campaignChapter(level)+1);
   if(!meta.campaignBosses[chapter]){
