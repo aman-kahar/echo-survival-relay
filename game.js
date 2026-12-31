@@ -1310,7 +1310,7 @@ function hudFrame(dt){
  if(hudRefreshLeft<=0){hudRefreshLeft=.1;hud()}
 }
 function hud(){
- $("pause").hidden=mode!=="playing";document.body.classList.add("compactPlay");flowHud();peakCombo=Math.max(peakCombo,combo);expHud();campaignRender();syncTaskCard();checkPersonalBest();
+ $("pause").hidden=mode!=="playing";document.body.classList.add("compactPlay");flowHud();peakCombo=Math.max(peakCombo,combo);expHud();campaignRender();syncTaskCard();syncTaskNavigation();checkPersonalBest();
  $("stage").textContent=practiceActive?"PRACTICE":mirrorRun?String(mirrorRun.phase+1).padStart(2,"0"):String(stage).padStart(2,"0");$("score").textContent=String(Math.floor(score)).padStart(6,"0");$("clock").textContent=practiceActive?"∞":mirrorRun?Math.floor(mirrorRun.time)+"s":runType==="staged"&&expState?.main?Math.floor(expState.main.time)+"s":expState?.arena?Math.floor(total)+"s":runType==="endless"?Math.floor(total)+"s":String(Math.max(0,Math.ceil(stageTime))).padStart(2,"0");
   $("clockLabel").textContent=mirrorRun?"RUN TIME":runType==="endless"?"RUN TIME":"MISSION TIME";$("stageLabel").textContent=mirrorRun?"SECTION":"LEVEL";
  let state=playerState();$("coverStatus").hidden=!playerInCover();$("activity").textContent=state;$("tagAction").textContent=state;$("coachHint").textContent=coaching();
@@ -2596,34 +2596,60 @@ function drawRoute(key,goal,c){
   path=findGuidePath({x:player.x,z:player.z},{x:approach.x,z:approach.z});
   guideGeometryCache[key]={player:{...player},goal:{...approach},time:visualT,path}
  }
- // A continuous, thin route follows the walkable path over the terrain.
- let remaining=36;
- for(let i=1;i<path.length&&remaining>0;i++){
-  let a=path[i-1],b=path[i],d=dist(a,b);if(d<.04)continue;
-  let span=Math.min(d,remaining),parts=Math.ceil(span/.75),angle=-Math.atan2(b.z-a.z,b.x-a.x);
-  for(let j=0;j<parts;j++){
-   let t=(j+.5)/parts*span/d,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;
-   box(x,terrainY(x,z)+.14,z,span/parts+.035,.035,.12,c,1.15,0,angle)
+ // Moving dashes follow the same obstacle-aware route as the task marker.
+ let spacing=.85,offset=(visualT*.8)%spacing,travelled=0,next=offset;
+ for(let i=1;i<path.length&&travelled<120;i++){
+  let a=path[i-1],b=path[i],d=dist(a,b);if(d<.001)continue;
+  let span=Math.min(d,120-travelled),angle=-Math.atan2(b.z-a.z,b.x-a.x);
+  while(next<travelled+span){
+   let t=(next-travelled)/d,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;
+   box(x,terrainY(x,z)+.15,z,.42,.04,.15,c,1.2,0,angle);
+   next+=spacing
   }
-  remaining-=span
+  travelled+=span
+ }
+}
+// Shared by the HUD and the world route so both always point to the same target.
+function taskNavigationTarget(o){
+ if(!o)return null;
+ if(expState?.arena&&reality?.open)return reality.portals.slice().sort((a,b)=>dist(a,player)-dist(b,player))[0]||null;
+ let p=isFieldTask(o)?taskPoint(o):o.p;
+ if(p&&Number.isFinite(p.x)&&Number.isFinite(p.z))return p;
+ if(["eliminate","powerhunt","streak","counterhunt"].includes(o.type)){
+  p=enemies.filter(e=>!e.dead&&!e.echoWaiting).sort((a,b)=>dist(a,player)-dist(b,player))[0];
+  if(p)return p
+ }
+ // Timed survival and dodge tasks have no fixed checkpoint. Suggest a walkable
+ // position, keeping it stable until reached or a warning changes.
+ let h=o.type==="evade"?hazards.find(v=>v.taskEvade&&!v.hit):null;
+ if(o.guideSpot&&o.guideHazard===h&&dist(player,o.guideSpot)>1.6&&
+    !hazards.some(v=>hazardGap(v,o.guideSpot)<.8))return o.guideSpot;
+ let best=null,bestScore=-Infinity;
+ for(let i=0;i<24;i++){
+  let a=i*Math.PI/12,q=safePoint(player.x+Math.cos(a)*5,player.z+Math.sin(a)*5);
+  if(dist(q,player)<2||!guideSegmentClear(player,q))continue;
+  let clearance=hazards.reduce((v,z)=>Math.min(v,hazardGap(z,q)),20);
+  let merit=Math.min(clearance,5)-Math.abs(dist(q,player)-5)*.2;
+  if(h&&o.type==="evade")merit-=Math.abs(dist(q,h)-(h.r+1.2))*.25;
+  if(merit>bestScore){best=q;bestScore=merit}
+ }
+ o.guideHazard=h;o.guideSpot=best;return best
+}
+function syncTaskNavigation(){
+ if(mode!=="playing"||practiceActive||!expState||mirrorRun||relayMode||demoRun)return;
+ let o=expState.risk||expState.main,p=taskNavigationTarget(o),nav=$("expNav");
+ nav.hidden=!p;
+ if(p){
+  let angle=Math.atan2(p.x-player.x,-(p.z-player.z))-camYaw;
+  $("expNavArrow").style.transform="rotate("+angle+"rad)";
+  $("expNavDist").textContent=(expState.arena&&reality?.open?p.name+" · ":["survive","evade"].includes(o.type)?"Suggested position · ":"")+Math.round(dist(player,p))+"m";
+  if(expState.arena&&reality?.open)$("expDetail").textContent=touchDevice?"Safe +HP · Power +charge · Chaos overdrive. Tap at a rift.":"Safe +20 HP · Power +45 charge · Chaos overdrive. Press G at a rift."
  }
 }
 function renderGuidance(){
- if(meta.showNavigation===false)return;
- if(mode!=="playing"||practiceActive||!expState||expState.secretRoom)return;
- let o=expState.risk||expState.main;
- if(!o)return;
- let p=o.type==="survive"?null:isFieldTask(o)?taskPoint(o):o.p;
- if(expState.arena&&reality?.open){
-  p=reality.portals.slice().sort((a,b)=>dist(a,player)-dist(b,player))[0]||null
- }
- // Combat objectives have moving targets rather than a fixed checkpoint.
- if(!p&&["eliminate","powerhunt","streak","counterhunt"].includes(o.type)){
-  p=enemies.filter(e=>!e.dead&&!e.echoWaiting).sort((a,b)=>dist(a,player)-dist(b,player))[0]||null
- }
- if(p)drawRoute("task",p,markerStyle(o).color);
- let m=milestones.slice().sort((a,b)=>dist(a,player)-dist(b,player))[0];
- if(m&&!p)drawRoute("milestone",m,gold)
+ if(meta.showNavigation===false||mode!=="playing"||practiceActive||!expState||expState.secretRoom||mirrorRun||relayMode||demoRun)return;
+ let o=expState.risk||expState.main,p=taskNavigationTarget(o);
+ if(p)drawRoute("task",p,expState.arena&&reality?.open&&p.color?p.color:markerStyle(o).color)
 }
 function drawMilestoneToken(m,c){
  let y=terrainY(m.x,m.z),bob=Math.sin(visualT*3+m.x)*.1;

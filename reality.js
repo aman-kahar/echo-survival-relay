@@ -342,8 +342,8 @@ function realityOverlay(cam,aspect,c,w,h){
  for(let v of r.portals){
   let p=projectPoint(cam,aspect,v.x,terrainY(v.x,v.z)+2,v.z);
   if(!p||p.x<0||p.x>w||p.y<0||p.y>h)continue;
-  let hint=v.id==="safe"?"HEAL":v.id==="power"?"BOOST":"DANGER";
-  c.fillStyle="#091322";c.fillRect(p.x-44,p.y-12,88,16);
+  let hint=v.id==="safe"?"+20 HP":v.id==="power"?"+45 CHARGE":"OVERDRIVE + RISK";
+  c.fillStyle="#091322";c.fillRect(p.x-76,p.y-12,152,16);
   c.fillStyle=v.id==="safe"?"#64f0ac":v.id==="power"?"#82bdff":"#ff79ad";
   c.fillText(v.name+" / "+hint,p.x,p.y)
  }

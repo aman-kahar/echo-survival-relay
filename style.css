@@ -2315,3 +2315,56 @@ body.compactPlay #hud #powerPanel #relayRewindBtn[hidden] {display:none!importan
  body:not(.touchDevice).compactPlay #hud #powerPanel .quickPower,
  body:not(.touchDevice).compactPlay #hud #powerPanel .secondaryPower {gap:0!important}
 }
+
+/* Start and Tutorial share the mode-card width on both devices. */
+body[data-overlay="menu"] #overlay .startActions {
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important;width:100%!important;
+}
+body[data-overlay="menu"] #overlay .startActions button {
+ width:100%!important;min-width:0!important;margin:0!important;
+}
+body[data-overlay="menu"] #overlay #tutorialStart {grid-row:2!important}
+@media(max-height:500px) and (orientation:landscape) {
+ body.touchDevice[data-overlay="menu"] #overlay .startActions {gap:4px!important}
+ body.touchDevice[data-overlay="menu"] #overlay .startActions button {min-height:30px!important;padding:4px 8px!important}
+}
+/* Give the name and status room inside the desktop circle. */
+body:not(.touchDevice).compactPlay #hud #powerPanel .quickPower .touchIcon,
+body:not(.touchDevice).compactPlay #hud #powerPanel .secondaryPower .touchIcon {display:none!important}
+body:not(.touchDevice).compactPlay #hud #powerPanel .quickPower,
+body:not(.touchDevice).compactPlay #hud #powerPanel .secondaryPower {gap:2px!important;justify-content:center!important}
+body:not(.touchDevice).compactPlay #hud #powerPanel .quickPower b,
+body:not(.touchDevice).compactPlay #hud #powerPanel .secondaryPower b {
+ width:42px!important;max-width:42px!important;font:700 10px/1.05 Segoe UI,Arial,sans-serif!important;
+ white-space:normal!important;text-align:center!important;
+}
+body:not(.touchDevice).compactPlay #hud #powerPanel .quickPower small,
+body:not(.touchDevice).compactPlay #hud #powerPanel .secondaryPower small {font-size:8px!important}
+body.compactPlay #expHud #expNav:not([hidden]) {display:inline-flex!important;align-items:center;gap:5px}
+
+body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) :is(.quickPower,.secondaryPower) {
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ gap:2px!important;padding:3px!important;overflow:hidden!important;
+}
+body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) :is(.quickPower,.secondaryPower) .touchIcon {display:none!important}
+body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) :is(.quickPower,.secondaryPower) :is(kbd,b,small) {
+ position:static!important;inset:auto!important;transform:none!important;flex:none!important;
+ margin:0!important;max-height:none!important;line-height:1.05!important;text-align:center!important;
+}
+body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) :is(.quickPower,.secondaryPower) b {
+ display:block!important;width:40px!important;max-width:40px!important;white-space:normal!important;
+ font:700 10px/1.05 Segoe UI,Arial,sans-serif!important;overflow:visible!important;
+}
+body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) :is(.quickPower,.secondaryPower) kbd {
+ display:block!important;font:700 9px/1 Consolas,monospace!important;padding:1px 3px!important;
+}
+body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) :is(.quickPower,.secondaryPower) small {
+ display:block!important;font:600 8px/1 Consolas,monospace!important;
+}
+
+body:not(.touchDevice)[data-overlay="menu"] #overlay .startActions,
+body.touchDevice[data-overlay="menu"] #overlay .startActions {
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-flow:row!important;
+}
+body:not(.touchDevice)[data-overlay="menu"] #overlay .startActions button,
+body.touchDevice[data-overlay="menu"] #overlay .startActions button {grid-column:1!important;width:100%!important}
