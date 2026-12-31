@@ -1,35 +1,33 @@
 # Echo Survival review
 
-## Assessment
+## Current assessment
 
-The strongest idea is the player using a rewind clone to manipulate enemies. The game has a playable structure around it, but the number of objectives and powers can make the identity hard to grasp. A large campaign is only valuable if each mission teaches or combines a distinct skill. The current build has promising systems and needs focused playtesting before it can be called submission ready. No one can guarantee a challenge win.
+Rewind and the replaying clone give the game a recognizable identity. The first mission now demonstrates that interaction directly. The main remaining risk is whether players find later missions meaningfully different and understand the visual cues under pressure. A 100-mission count alone does not establish that. A challenge win cannot be guaranteed.
 
-## Changes in this revision
+## Changes made
 
-- Fixed the mobile task button so players can reopen and pin the instructions. Updated the HUD order so Campaign updates do not continually reset the task panel.
-- Restored the intended Campaign enemy rotation. Single enemy encounters now rotate through unlocked types, with Arc shields on Tanks. Counter missions retain their prescribed shields.
-- Paused the simulation while a dialog is open so players can read Settings safely.
-- Reduced HUD refresh frequency and stopped drawing the hidden minimap. Movement and combat continue at the normal frame rate.
-- Included mobile briefings in viewport fitting so the Begin button stays reachable on short screens.
+- Level 1 now asks the player to move, rewind, watch a Hunter follow the clone, and strike the distracted Hunter. The task changes its instruction as each step becomes available.
+- The rewind control uses the correct three-second recording for this lesson. Later Echo Trap missions retain their four-second route puzzle.
+- Mission briefings and power lessons show one action at a time. Shield breaks use a single notification.
+- Campaign missions can supply a practice target if the objective is finished with a required power lesson still incomplete.
+- Echo Link boss missions now also spawn the required bait target. Replaying an earlier level proceeds to the following level instead of jumping to the furthest unlocked level.
+- The level-clear screen shows defeats, distractions and time, with a replay option and upgrade choices for continuing.
 
-## Recommended next work
+## Next priorities
 
 | Priority | Action | Reason |
 | --- | --- | --- |
-| 1 | Add a short playable opening where the clone visibly distracts one Hunter and the player strikes it. Show one instruction at a time. | Establishes the goal and signature mechanic through play. |
-| 1 | Add clear hit, shield break, clone contact and failure feedback near the action. | Players need to understand why an attack worked or failed. |
-| 1 | Playtest touch controls on real phones and desktop pointer lock in the deployed browser. | Simulated input cannot establish comfort, multitouch reliability or device performance. |
-| 2 | Review the first ten missions and remove redundant prompts or tasks that can finish without meaningful interaction. | The opening should teach and reward a skill on each mission. |
-| 2 | Introduce each enemy with a safe encounter and a visible counter, then combine two types gradually. | Distinct behavior makes difficulty readable. |
-| 2 | Reduce duplicate status messages and simplify long task descriptions. | Keeps the arena visible and the next action clear. |
-| 3 | Add a mission completion screen showing clone hits, successful counters and a clear retry or next action. | Gives players a reason to improve. |
-| 3 | Profile rendering on low end phones and batch repeated geometry if needed. | WebGL draw calls remain numerous. The HUD change alone cannot guarantee a frame rate. |
-| 3 | Review all 100 missions for route accessibility, pacing and repeated patterns. Add handcrafted variations only where playtests show repetition. | Procedural variety does not guarantee different experiences. |
+| 1 | Watch new players complete levels 1–3 without coaching on a phone and desktop. | Check whether they discover rewind, aim at the Hunter and understand the clear screen. |
+| 1 | Verify the deployed build on real devices, including simultaneous movement and powers, mouse camera and rotation. | Simulated input cannot measure touch comfort or actual frame rate. |
+| 2 | Play through the first ten missions and note where players hesitate or retry. | Adjust the encounters that feel repetitive or demand unrelated actions. |
+| 2 | Strengthen the visible differences between enemy behaviors and their counters where playtests show confusion. | New enemy names should correspond to readable decisions. |
+| 3 | Profile rendering on low-end phones and optimize repeated geometry if needed. | HUD throttling does not establish WebGL performance. |
+| 3 | Review later missions for reachable routes, pacing and repetition. | Procedural variation needs playtesting across the campaign. |
 
-## Release decisions
+## Remove and release decisions
 
-Remove duplicate or unused legacy controls only after checking their references in the active modes. Keep the rewind mechanic, clear task navigation and accessible pause controls. Campaign testing unlocks remain enabled as requested during development. Switch to sequential unlocks before a public progression release after testing.
+Remove redundant prompts only when the same information remains accessible. Keep the task, pause, and signature ability controls. Testing unlocks remain enabled. Set `campaignTestingUnlockAll` to `false` in `campaign.js` for sequential progression when testing is complete.
 
-## Verification and limits
+## Verification limits
 
-All JavaScript files passed Node syntax checks. A simulated DOM and WebGL environment loaded the scripts, started Endless and advanced the first frames of all 100 Campaign missions in desktop and mobile configurations. The simulation also checked the four Campaign enemy types and mobile task reopening. This does not verify visual rendering, actual touch gestures, pointer lock, audio, frame rates or full mission completion. The desktop capture returned the Codex window, so a visual browser playthrough remains outstanding.
+JavaScript syntax checks and simulated desktop and mobile starts for all 100 missions passed. The simulation also exercises the first clone lesson and checks enemy rotation and mobile task reopening. Actual rendering, full mission playthroughs, audio, pointer lock and physical touch input remain unverified.

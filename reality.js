@@ -181,21 +181,37 @@ function realityTick(dt){
    let p=friend.frames[friend.index];
    let task=["staged","endless"].includes(runType)&&expState?.main?.type==="echoLink"?expState.main:null;
    let baitTarget=task?echoBaitTarget(task):null;
+   if(task?.cloneLesson&&task.linkArmed&&baitTarget){
+    // The marked Hunter follows the replay so its distraction is visible.
+    let d=dist(baitTarget,p)||.001;
+    if(d>2.4&&!coverBetween(baitTarget,p)){
+     move(baitTarget,(p.x-baitTarget.x)/d*Math.min(d-2.4,8*dt),(p.z-baitTarget.z)/d*Math.min(d-2.4,8*dt),.42);
+     baitTarget.faceTarget=Math.atan2(p.z-baitTarget.z,p.x-baitTarget.x)
+    }
+    if(dist(baitTarget,p)<=2.6){
+     task.replayTriggered=true;task.linkArmed=false;baitTarget.echoWaiting=false;baitTarget.echoBaitHit=true;
+     baitTarget.stun=12;baitTarget.wind=0;baitTarget.lunge=0;
+     if(expState.stats)expState.stats.distractions++;
+     floaters.push({x:baitTarget.x,z:baitTarget.z,y:2.2,text:"DISTRACTED",life:1.5,color:"#c49aff"});
+     flowNotice("HUNTER DISTRACTED · ARC STRIKE",2);sfx("clone")
+    }
+   }
    friend.hitT=(friend.hitT||0)-dt;
    if(friend.hitT<=0){
     let e=enemies.find(v=>!v.dead&&v!==baitTarget&&dist(v,p)<3&&!coverBetween(p,v));
     if(e){damageEcho(e,20,"pulse");friend.hitT=.8}
    }
-   if(task?.linkArmed&&baitTarget&&Math.hypot(p.x-task.q.x,p.z-task.q.z)<1.9&&dist(baitTarget,p)<2.4){
+   if(task?.linkArmed&&!task.cloneLesson&&baitTarget&&Math.hypot(p.x-task.q.x,p.z-task.q.z)<1.9&&dist(baitTarget,p)<2.4){
     task.replayTriggered=true;task.linkArmed=false;task.linkHold=0;
     baitTarget.echoWaiting=false;baitTarget.echoBaitHit=true;baitTarget.stun=5.2;
     baitTarget.wind=0;baitTarget.lunge=0;
+    if(expState.stats)expState.stats.distractions++;
     attackFx.push({kind:"ring",x:task.q.x,z:task.q.z,r:4,life:.55,max:.55,c:violet});
-    flowNotice("ECHO TRAPPED · ARC STRIKE NOW",2.5);banner("TRAP SPRUNG · ARC STRIKE THE VIOLET ECHO");sfx("shield");
+    banner("TRAP SPRUNG · ARC STRIKE THE VIOLET ECHO");sfx("shield");
     r.friend=null
    }
   if(r.friend&&r.friend.life<=0){
-    if(task?.linkArmed){task.linkArmed=false;task.linkHold=0;banner("ECHO MISSED THE TRAP · RECORD THE ROUTE AGAIN")}
+    if(task?.linkArmed){task.linkArmed=false;task.linkHold=0;banner(task.cloneLesson?"CLONE LOST THE HUNTER · REWIND AGAIN":"ECHO MISSED THE TRAP · RECORD THE ROUTE AGAIN")}
    r.friend=null
   }
  }

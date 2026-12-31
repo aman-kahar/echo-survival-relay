@@ -17,7 +17,7 @@ const campaignChapterRules=[
  {type:"eliminate",name:"Marked eliminations",detail:"Defeat the required Echo count while the threat director sends one attacker at a time."}
 ];
 const campaignTaskPatterns=[
- ["echoLink","evade","breach","eliminate","hunt","powerhunt","ambush","counterhunt","powerhunt","eliminate"],
+ ["echoLink","evade","evade","breach","hunt","powerhunt","ambush","counterhunt","powerhunt","eliminate"],
  ["evade","sequence","hunt","evade","breach","eliminate","evade","survey","echoLink","evade"],
  ["breach","eliminate","gates","breach","salvage","hunt","breach","ambush","evade","breach"],
  ["hunt","evade","breach","hunt","patrol","powerhunt","hunt","streak","counterhunt","hunt"],
@@ -29,7 +29,7 @@ const campaignTaskPatterns=[
  ["eliminate","evade","hunt","eliminate","supply","powerhunt","eliminate","counterhunt","sync","eliminate"]
 ];
 const campaignMissionTitles=[
- ["The Echo Loop","Last Second","Break the Pier","Pulse the Pack","Marked Predator","Three Ways to Strike","Dockside Ambush","Shield Signal","Change the Rhythm","Rift Warden"],
+ ["The Echo Loop","Last Second","Over the Burst","Break the Pier","Marked Predator","Three Ways to Strike","Dockside Ambush","Shield Signal","Change the Rhythm","Rift Warden"],
  ["Thin Ice","Relay Sequence","Whiteout Hunter","Icefall Dodge","Frozen Bulkhead","Cold Front","Blue Ice Dash","Survey the Drift","Echo in the Blizzard","The Last Safe Shelf"],
  ["Heatline Breach","Ashfall","Crossfire Gates","Furnace Wall","Core Recovery","Cinder Hunt","Break the Kiln","Ashfall Ambush","Magma Warning","Ember Titan"],
  ["Marked in the Canopy","Rootline Dodge","Thorn Barrier","Green Stalker","Secure the Grove","Power Cycle","Hunter Among Vines","Chain Reaction","Shield Bloom","Verdant Warden"],
@@ -305,6 +305,7 @@ function campaignMigrateCheckpointMap(state,level){
 function campaignBeginLevel(level){
  campaignNormalize();
  configureWorld();expStartStage();expState.arena=null;
+ expState.stats={rewinds:0,distractions:0,arcHits:0,startingKills:defeated};
  expState.campaignOpeningT=level===1?12:8;expState.campaignThreatWait=3;expState.campaignThreatIndex=0;
  expState.campaignThreatSerial=0;expState.campaignThreatActive=null;expState.campaignThreatWarned=false;
  // Staged threats come from the campaign director, not independent reality timers.
@@ -338,7 +339,12 @@ function campaignBeginLevel(level){
  }else if(type==="streak"){
   o.goal=3+Math.floor(within/2);o.progress=0
  }else if(type==="echoLink"){
-  o.goal=1+Math.floor(within/3);o.progress=0;o.step=0;prepareEchoLink(o,within,true)
+  o.goal=1+Math.floor(within/3);o.progress=0;o.step=0;prepareEchoLink(o,within,true);
+  if(level===1){
+   // The first encounter teaches the clone without requiring a timed trap route.
+   o.cloneLesson=true;o.goal=1;o.p={x:player.x,z:player.z};
+   o.q=safePoint(player.x+facing.x*5,player.z+facing.z*5)
+  }
  }else if(type==="powerhunt"){
   o.goal=3+Math.floor(within/5);o.progress=0;o.kinds=[]
  }
@@ -350,6 +356,8 @@ function campaignBeginLevel(level){
   reality.boss=realityBosses[chapter%realityBosses.length];realitySpawnBoss();
   let boss=enemies[enemies.length-1];boss.stun=8;boss.attackCD=12;boss.specialCD=18;
   if(o.type==="counterhunt"){boss.taskExpectedPower="arc";boss.taskPowerBroken=false;boss.marked=true}
+  // Echo Link bosses still need a separate bait target for their objective.
+  if(o.type==="echoLink")spawnEchoBaitTarget(o,true);
  }else if(o.type==="echoLink")spawnEchoBaitTarget(o,true);
  else if(!["evade","hunt","ambush"].includes(o.type))campaignSpawnEcho(true);
  if(o.type==="evade")o.hazardT=12;
@@ -385,10 +393,23 @@ function campaignSaveCheckpoint(state){
 }
 function campaignCheckpointTick(dt){
  if(runType!=="staged"||mode!=="playing")return;
+ campaignLessonTick(dt);
  campaignDifficultyTick(dt);
  if(stage!==meta.campaignResume)return;
  campaignCheckpointT-=dt;
  if(campaignCheckpointT<=0){captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);campaignCheckpointT=9}
+}
+function campaignLessonTick(dt){
+ let o=expState?.main;
+ if(!o||o.cloneLesson||o.done||o.progress<o.goal||!(o.powerLessons||[]).some(id=>!o.powerLessonUsed?.[id]))return;
+ // A completed objective must still provide a target for an unfinished power lesson.
+ if(enemies.some(e=>!e.dead))return;
+ o.lessonSpawnT=Math.max(0,(o.lessonSpawnT??3)-dt);
+ if(o.lessonSpawnT>0)return;
+ let e=campaignSpawnEcho(false);if(!e)return;
+ e.lessonEcho=true;e.shield=null;e.taskExpectedPower=null;e.taskPowerBroken=false;e.marked=true;
+ e.stun=5;e.attackCD=9;o.lessonSpawnT=3;
+ banner("PRACTICE ECHO · USE THE HIGHLIGHTED POWER")
 }
 function campaignDifficultyTick(dt){
  let e=expState;if(!e||e.arena)return;
