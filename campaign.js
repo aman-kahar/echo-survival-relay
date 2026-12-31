@@ -17,7 +17,7 @@ const campaignChapterRules=[
  {type:"eliminate",name:"Marked eliminations",detail:"Defeat the required Echo count while the threat director sends one attacker at a time."}
 ];
 const campaignTaskPatterns=[
- ["echoLink","breach","eliminate","echoLink","evade","counterhunt","echoLink","powerhunt","ambush","eliminate"],
+ ["echoLink","evade","breach","eliminate","hunt","powerhunt","ambush","counterhunt","powerhunt","eliminate"],
  ["evade","sequence","hunt","evade","breach","eliminate","evade","survey","echoLink","evade"],
  ["breach","eliminate","gates","breach","salvage","hunt","breach","ambush","evade","breach"],
  ["hunt","evade","breach","hunt","patrol","powerhunt","hunt","streak","counterhunt","hunt"],
@@ -28,6 +28,13 @@ const campaignTaskPatterns=[
  ["ambush","powerhunt","breach","ambush","intercept","evade","ambush","counterhunt","streak","ambush"],
  ["eliminate","evade","hunt","eliminate","supply","powerhunt","eliminate","counterhunt","sync","eliminate"]
 ];
+function campaignPowerLessons(level){
+ let lessons={
+  1:["rewind","arc"],2:["dash"],3:["jump","slide"],4:["pulse"],5:["slow"],
+  6:["nova"],7:["gravity"],8:["ultimateSkill"],9:["arc","pulse","nova"],10:["rewind","arc"]
+ };
+ return (lessons[level]||[]).slice()
+}
 function campaignChapterRule(chapter){return campaignChapterRules[clamp(chapter|0,0,campaignChapterRules.length-1)]}
 function campaignIsSignatureLevel(level){return [0,3,6,9].includes((level-1)%10)}
 function campaignChapter(level){return Math.floor((level-1)/10)}
@@ -160,10 +167,11 @@ function campaignObjectivePreview(level){
   hold:8+Math.floor(difficulty/2),ambush:3+Math.floor(within/2),powerhunt:3+Math.floor(within/5),
   streak:3+Math.floor(within/2),counterhunt:2+Math.floor(within/2),
   echoLink:1+Math.floor(within/3)})[type]??1;
- return {type,difficulty,goal,step:0,started:false,progress:0,kinds:[]}
+ return {type,difficulty,goal,step:0,started:false,progress:0,kinds:[],powerLessons:campaignPowerLessons(level),powerLessonUsed:{}}
 }
 function campaignObjectiveReady(o){
  if(!o||!Number.isFinite(Number(o.goal))||Number(o.goal)<=0||Number(o.progress||0)+1e-6<Number(o.goal))return false;
+ if((o.powerLessons||[]).some(id=>!o.powerLessonUsed?.[id]))return false;
  if(o.type==="gates"&&Number(o.step||0)<o.goal)return false;
  if(o.type==="breach"&&(!Array.isArray(o.walls)||o.walls.length===0||o.walls.length<o.goal||o.walls.some(w=>!w.broken)))return false;
  if(o.type==="hunt"&&(!o.target||!o.target.dead))return false;
@@ -294,6 +302,8 @@ function campaignBeginLevel(level){
  let o=nextEndlessObjective(type,difficulty,within);
  let chapterRule=campaignChapterRule(chapter);
  o.difficulty=difficulty;o.campaignWithin=within;o.chapterRule=chapterRule.name;
+ o.powerLessons=campaignPowerLessons(level);o.powerLessonUsed={};
+ if(level===8)charge=100;
  o.chapterSignature=type===chapterRule.type;o.chapterTier=Math.floor(within/3);
  if(type==="gates"){
   o.goal=3+Math.floor(within/2);o.step=0;o.progress=0;o.sites=[fieldSite(player)];
@@ -319,7 +329,7 @@ function campaignBeginLevel(level){
   o.goal=3+Math.floor(within/5);o.progress=0;o.kinds=[]
  }
  o.bossGate=within===9;
- expState.main=o;expState.completed=false;
+  expState.main=o;expState.completed=false;setTaskSupportPowers(o,level);
  stageTime=Infinity;spawnT=Infinity;reinforceT=Infinity;cycleT=Infinity;
  hazards=[];enemies=[];flowT=0;
  if(o.bossGate){

@@ -98,7 +98,7 @@ const supportPowerChoices=[
  {id:"gravity",name:"Gravity pull",detail:"Pull visible Echoes close and interrupt them.",code:"KeyB"},
  {id:"ultimateSkill",name:"Timeline break",detail:"Spend full charge to stop threats.",code:"KeyX"}
 ];
-let selectedSupportPowers=[],powerPickerSelection=new Set(),pendingPowerLaunch=null;
+let selectedSupportPowers=[];
 let player={x:0,z:8},enemies=[],hazards=[],particles=[],keys={},cool={},jumpT=0,jumpDuration=.9,airBase=0,doubleUsed=false,dashT=0,slideT=0,slideCooldown=0,dashDir={x:0,z:-1},facing={x:0,z:-1},inv=0,slowT=0,charge=0,mods={},spawnT=0,eventT=0,flowT=0,flow=[],last=0,visualT=0,muted=false,audio=null,overlayKind="menu";
 try{best=Number(localStorage.getItem("echo-survival-best")||0);muted=localStorage.getItem("echo-survival-muted")==="1"}catch{}
 function save(){try{localStorage.setItem("echo-survival-best",String(best));localStorage.setItem("echo-survival-muted",muted?"1":"0")}catch{}}
@@ -214,70 +214,44 @@ function beginStage(){
  expState={main:null,risk:null,rest:0,secretFound:true,hurt:false,completed:false,breather:0,
   secretRoom:false,arena:null,openingT:3.5};
  let first=nextEndlessObjective("eliminate",1);first.goal=1;first.progress=0;first.started=true;first.spawnCD=2.8;
- expState.main=first;
+  expState.main=first;setTaskSupportPowers(first,1);
  stageTime=Infinity;spawnT=Infinity;reinforceT=Infinity;cycleT=Infinity;
  hazards=[];enemies=[];flowT=0;
  banner("FIRST ECHO · DEFEAT IT");sfx("stage")
 }
 function applySelectedSupportPowers(){
  for(let option of supportPowerChoices){let button=$(option.id);button.hidden=!selectedSupportPowers.includes(option.id)}
+ let group=document.querySelector(".supportGroup");if(group)group.hidden=selectedSupportPowers.length===0;
  $("expPowers").hidden=true
 }
-function startRun(){if(selectedSupportPowers.length!==4)selectedSupportPowers=supportPowerChoices.slice(0,4).map(v=>v.id);applySelectedSupportPowers();relayClear();mirrorRun=null;realityClearEvent();reality=null;resetFlowPlay();arcFiring=false;runCheckpoint=null;checkpointMark=0;arcHeld=false;arcRepeat=0;arcPointerId=null;endlessDirector=newDirector();resetHudPanel();peakCombo=1;nextRoute=null;expRunSaved=false;expState=null;phaseT=0;cloneT=0;evolution=false;steerYaw=Math.atan2(-12,22);steerRate=0;moveVelocity={x:0,z:0};keyLookVelocity=0;keyPitchVelocity=0;lookInputT=0;resetAdvanced();initAudio();runRecord=best;recordCelebrated=false;blocks.splice(0,blocks.length,...initialBlocks.map(b=>b.slice()));navDirty=true;pressure=1;endlessGate=25;cycleT=runType==="endless"?Infinity:11;relocations=[];relocateCount=0;shiftPlanned=false;camYaw=Math.atan2(-12,22);lookYaw=camYaw;moveBasis=camYaw;inputSig="";camMotion={v:0,dir:1};playerFace=lookYaw-Math.PI/2;steerYaw=playerFace;playerTurn={v:0,dir:1};boom=1;stride=0;walkBlend=0;travel=0;footprints=[];footT=0;tryingMove=false;cue="";cueT=0;milestones=[];milestoneT=0;collected=0;reinforceT=12;facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};orbiting=false;manualView=controlStyle==="buttons";buttonLookWasActive=false;virtualKeys.clear();clearTouchControls();lookPitch=.4;camPitch=.4;stage=runType==="staged"?campaignStart:1;score=0;total=0;defeated=0;dashHits.clear();attackFx=[];floaters=[];hp=100;combo=1;comboTime=0;charge=0;inv=3.5;slowT=0;jumpT=0;jumpDuration=.9;airBase=0;doubleUsed=false;dashT=0;slideT=0;slideCooldown=0;player={x:0,z:8};enemies=[];hazards=[];particles=[];keys={};cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0,gravity:0,rewind:0};mods={speed:0,armor:0,dash:0,pulse:0,field:0,score:0,power:0};mods[classes[meta.playerClass][2]]++;if(meta.playerClass===1)hp+=20;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;beginStage();if(runType==="mirror")mirrorStart();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);milestoneT=Infinity;resetTaskCardPreview();hud();if(runType==="staged")showBriefing(expState.main)}
-function updateStartButton(){if(mode==="menu"||mode==="end")$("primary").textContent=runType==="staged"?"Start Staged Run →":"Start Endless Run →"}
-function renderSupportPowerPicker(){
- let root=$("powerPickOptions");root.replaceChildren();
- let required=new Set(pendingPowerLaunch?.required||[]);
- for(let option of supportPowerChoices){
-  let button=document.createElement("button");button.type="button";button.className="powerPickOption";
-  let selected=powerPickerSelection.has(option.id);button.setAttribute("aria-pressed",String(selected));
-  let name=document.createElement("b");name.textContent=option.name;
-  let detail=document.createElement("span");detail.textContent=option.detail;
-  let state=document.createElement("small");state.textContent=required.has(option.id)?"REQUIRED FOR THIS LEVEL":selected?"SELECTED":"TAP TO SELECT";
-  button.append(name,detail,state);
-  button.onclick=()=>{
-   if(required.has(option.id))return;
-   if(powerPickerSelection.has(option.id))powerPickerSelection.delete(option.id);
-   else if(powerPickerSelection.size<4)powerPickerSelection.add(option.id);
-   renderSupportPowerPicker()
-  };
-  root.append(button)
+function supportPowerIdsForTask(o,level=stage){
+ if(runType==="staged"&&level<=10){
+  return ({1:[],2:[],3:[],4:["pulse"],5:["slow"],6:["nova"],7:["gravity"],8:["pulse","nova","ultimateSkill"],9:["pulse","nova"],10:["pulse","nova","gravity","ultimateSkill"]})[level]||[]
  }
- let count=powerPickerSelection.size;$("powerPickCount").textContent=count+" of 4 selected";
- $("powerPickStart").disabled=count!==4;
- $("powerPickStart").textContent=pendingPowerLaunch?.kind==="campaignLaunch"?"Start level "+pendingPowerLaunch.level+" →":pendingPowerLaunch?.kind==="campaignContinue"?"Resume level →":"Start run →";
- let launchKind=pendingPowerLaunch?.kind;
- if(launchKind==="endless")$("powerPickHint").textContent="Rewind + Echo are always available. Choose four support powers before the run.";
- else if(launchKind==="campaignLaunch"){
-  let goal=objectiveText(campaignObjectivePreview(pendingPowerLaunch.level));
-  $("powerPickHint").textContent="Level "+pendingPowerLaunch.level+" goal: "+goal+". Rewind + Echo stay equipped; choose four support powers."
- }else if(launchKind==="campaignContinue")$("powerPickHint").textContent="Rewind + Echo stay equipped. Choose four support powers for your saved level.";
- else $("powerPickHint").textContent="Rewind + Echo are always available. Choose four support powers; Dash, Jump, Arc Strike, and Slide stay available.";
+ let profiles={echoLink:["pulse"],evade:["slow"],breach:["pulse","nova"],eliminate:["pulse","nova","gravity"],hunt:["gravity","pulse"],powerhunt:["pulse","nova","gravity","ultimateSkill"],counterhunt:["pulse","slow","nova"],streak:["pulse","nova"],ambush:["gravity","nova","pulse"],gates:["slow","gravity"],sequence:["slow"],survey:["slow"],supply:["gravity"],patrol:["pulse","gravity"],sync:["slow","pulse"],salvage:["gravity","pulse"],intercept:["slow","nova"],hold:["pulse","slow"]};
+ let ids=(profiles[o?.type]||["pulse","slow"]).slice();
+ if(o?.bossGate||level%10===0)ids=["pulse","nova","gravity","ultimateSkill"];
+ if(o?.type==="counterhunt"&&!o?.bossGate)return ["pulse","nova"];
+ let cap=runType==="endless"?Math.min(4,2+Math.floor(Math.max(0,level-1)/6)):Math.min(4,1+Math.floor(((level-1)%10)/3));
+ return ids.slice(0,cap)
 }
-function chooseRecommendedSupportPowers(){
- let chosen=new Set(pendingPowerLaunch?.required||[]);
- for(let id of ["pulse","slow","nova","gravity","ultimateSkill"])if(chosen.size<4)chosen.add(id);
- powerPickerSelection=chosen;renderSupportPowerPicker()
+function setTaskSupportPowers(o,level=stage){selectedSupportPowers=supportPowerIdsForTask(o,level);applySelectedSupportPowers()}
+function markPowerLessonUsed(id){
+ let o=expState?.risk||expState?.main;
+ if(runType!=="staged"||!o?.powerLessons?.includes(id))return;
+ o.powerLessonUsed||={};if(o.powerLessonUsed[id])return;
+ o.powerLessonUsed[id]=true;
+ let name=({rewind:"Rewind + Echo",arc:"Arc Strike",dash:"Dash",jump:"Jump",slide:"Slide",pulse:"Stun Pulse",slow:"Time Field",nova:"Nova Burst",gravity:"Gravity Pull",ultimateSkill:"Timeline Break"})[id]||id;
+ setCue("Power lesson complete · "+name)
 }
-function openSupportPowerPicker(kind,level=null,required=[],returnToCampaign=false){
- pendingPowerLaunch={kind,level,required:[...required],returnToCampaign};powerPickerSelection=new Set(required);
- if($("campaignDialog").open)$("campaignDialog").close();
- renderSupportPowerPicker();$("powerPickDialog").showModal()
+function powerLessonInstruction(o){
+ let remaining=(o?.powerLessons||[]).filter(id=>!o.powerLessonUsed?.[id]);if(!remaining.length)return "";
+ let names=({rewind:"Rewind + Echo",arc:"Arc Strike",dash:"Dash",jump:"Jump",slide:"Slide",pulse:"Stun Pulse",slow:"Time Field",nova:"Nova Burst",gravity:"Gravity Pull",ultimateSkill:"Timeline Break"});
+ let keys={rewind:"C",arc:"F",dash:"Shift",jump:"Space",slide:"Z",pulse:"E",slow:"Q",nova:"R",gravity:"B",ultimateSkill:"X"};
+ return "LESSON · Use "+remaining.map(id=>names[id]+(touchDevice?"":" ("+keys[id]+")")).join(" + ")
 }
-function cancelSupportPowerPicker(){
- let returnToCampaign=!!pendingPowerLaunch?.returnToCampaign;
- pendingPowerLaunch=null;if($("powerPickDialog").open)$("powerPickDialog").close();
- if(returnToCampaign){campaignRenderSelect();$("campaignDialog").showModal()}
-}
-function confirmSupportPowerPicker(){
- if(powerPickerSelection.size!==4)return;
- selectedSupportPowers=[...powerPickerSelection];applySelectedSupportPowers();
- let next=pendingPowerLaunch;pendingPowerLaunch=null;$("powerPickDialog").close();
- if(next?.kind==="campaignLaunch"){campaignLaunchLevel(next.level);return}
- if(next?.kind==="campaignContinue"){campaignContinue();return}
- startRun();captureMouse()
-}
-function requiredSupportPowers(level){return []}
+function startRun(){selectedSupportPowers=[];applySelectedSupportPowers();relayClear();mirrorRun=null;realityClearEvent();reality=null;resetFlowPlay();arcFiring=false;runCheckpoint=null;checkpointMark=0;arcHeld=false;arcRepeat=0;arcPointerId=null;endlessDirector=newDirector();resetHudPanel();peakCombo=1;nextRoute=null;expRunSaved=false;expState=null;phaseT=0;cloneT=0;evolution=false;steerYaw=Math.atan2(-12,22);steerRate=0;moveVelocity={x:0,z:0};keyLookVelocity=0;keyPitchVelocity=0;lookInputT=0;resetAdvanced();initAudio();runRecord=best;recordCelebrated=false;blocks.splice(0,blocks.length,...initialBlocks.map(b=>b.slice()));navDirty=true;pressure=1;endlessGate=25;cycleT=runType==="endless"?Infinity:11;relocations=[];relocateCount=0;shiftPlanned=false;camYaw=Math.atan2(-12,22);lookYaw=camYaw;moveBasis=camYaw;inputSig="";camMotion={v:0,dir:1};playerFace=lookYaw-Math.PI/2;steerYaw=playerFace;playerTurn={v:0,dir:1};boom=1;stride=0;walkBlend=0;travel=0;footprints=[];footT=0;tryingMove=false;cue="";cueT=0;milestones=[];milestoneT=0;collected=0;reinforceT=12;facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};orbiting=false;manualView=controlStyle==="buttons";buttonLookWasActive=false;virtualKeys.clear();clearTouchControls();lookPitch=.4;camPitch=.4;stage=runType==="staged"?campaignStart:1;score=0;total=0;defeated=0;dashHits.clear();attackFx=[];floaters=[];hp=100;combo=1;comboTime=0;charge=0;inv=3.5;slowT=0;jumpT=0;jumpDuration=.9;airBase=0;doubleUsed=false;dashT=0;slideT=0;slideCooldown=0;player={x:0,z:8};enemies=[];hazards=[];particles=[];keys={};cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0,gravity:0,rewind:0};mods={speed:0,armor:0,dash:0,pulse:0,field:0,score:0,power:0};mods[classes[meta.playerClass][2]]++;if(meta.playerClass===1)hp+=20;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;beginStage();if(runType==="mirror")setTaskSupportPowers({type:"eliminate"},stage);if(runType==="mirror")mirrorStart();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);milestoneT=Infinity;resetTaskCardPreview();hud();if(runType==="staged")showBriefing(expState.main)}
+function updateStartButton(){if(mode==="menu"||mode==="end")$("primary").textContent=runType==="staged"?"Start Staged Run →":"Start Endless Run →"}
 function panel(kind,title,desc,button){$("mobileBriefing").hidden=true;document.body.classList.remove("compactPlay");document.body.dataset.overlay=kind;resetHudPanel();$("expHud").hidden=true;$("pause").hidden=true;overlayKind=kind;$("overlay").hidden=false;$("hud").hidden=true;$("title").innerHTML=title;$("desc").textContent=desc;$("primary").textContent=button;$("primary").hidden=false;$("modes").hidden=kind!=="menu"&&kind!=="end";$("controlSelect").hidden=kind!=="menu"&&kind!=="end";$("upgrade").hidden=true;$("upgrade").replaceChildren();$("record").textContent="PERSONAL BEST · "+String(best).padStart(6,"0");if(kind==="menu"||kind==="end")updateStartButton()}
 function endRun(win){if(demoRun||relayMode){returnToMenu();$("desc").textContent="That run ended. Choose a mode and start again when you’re ready.";return}relayClear();if(practiceActive){exitPractice();return}
  if(mirrorRun){
@@ -330,7 +304,7 @@ function pause(){arcFiring=false;arcHeld=false;arcRepeat=0;if(mode!=="playing")r
   retry.textContent="Restart Mirror Run";retry.onclick=()=>{startRun();captureMouse()};$("upgrade").append(retry)
  }
 }
-function primaryAction(){initAudio();if((mode==="menu"||mode==="end")&&runType==="staged"){campaignOpenSelect();return}if((mode==="menu"||mode==="end")&&runType==="endless"){openSupportPowerPicker("endless",null,[]);return}if(mode==="paused"){mode="playing";$("overlay").hidden=true;$("hud").hidden=false;$("pause").hidden=false;hud();relayHud();captureMouse();return}if(mode==="checkpoint"){restoreCheckpoint();return}
+function primaryAction(){initAudio();if((mode==="menu"||mode==="end")&&runType==="staged"){campaignOpenSelect();return}if((mode==="menu"||mode==="end")&&runType==="endless"){startRun();captureMouse();return}if(mode==="paused"){mode="playing";$("overlay").hidden=true;$("hud").hidden=false;$("pause").hidden=false;hud();relayHud();captureMouse();return}if(mode==="checkpoint"){restoreCheckpoint();return}
  if(mode==="briefing"){$("mobileBriefing").hidden=true;mode="playing";resetTaskCardPreview();$("overlay").hidden=true;$("hud").hidden=false;$("pause").hidden=false;hud();captureMouse();return}
  if(mode==="mirrorRetry"||mode==="mirrorEnd"){returnToMenu();return}
  startRun();captureMouse()}
@@ -464,6 +438,7 @@ function attackDirection(){
  return controlStyle==="mouse"?{x:Math.sin(lookYaw),z:-Math.cos(lookYaw)}:{x:Math.cos(playerFace),z:Math.sin(playerFace)}
 }
 function arcStrike(sustained=false){
+ markPowerLessonUsed("arc");
  if(reality&&!practiceActive)reality.lastAction="KeyF";
  let aim=attackDirection();adv.usage.arc++;hitTaskWalls("arc",12,sustained?24:40,true,aim);
  let fx=aim.x,fz=aim.z,hits=0;
@@ -578,7 +553,7 @@ function jumpHeight(){
 }
 function playerSlide(){
  if(slideCooldown>0){setCue("Slide recharging · "+Math.ceil(slideCooldown)+"s");return}
- slideT=.48;slideCooldown=1.5;inv=Math.max(inv,.28);setCue("Slide");sfx("dash");burst(player.x,player.z,cyan,9)
+ slideT=.48;slideCooldown=1.5;inv=Math.max(inv,.28);markPowerLessonUsed("slide");setCue("Slide");sfx("dash");burst(player.x,player.z,cyan,9)
 }
 function action(code){if(mode!=="playing")return;
  if(/^Digit[1-4]$/.test(code)){let option=supportPowerChoices.find(v=>v.id===selectedSupportPowers[Number(code.slice(5))-1]);if(option)action(option.code);return}
@@ -601,20 +576,20 @@ function action(code){if(mode!=="playing")return;
   if(goal)practiceMark(goal)
  }
  let dx=facing.x,dz=facing.z;
-if((code==="ShiftLeft"||code==="ShiftRight")&&cool.dash<=0){cool.dash=Math.max(1,2*Math.pow(.8,mods.dash));dashT=.25;if(reality?.event==="gravity"&&jumpT<=0){reality.floatV=14}dashHits.clear();for(let w of expState?.arena?.walls||expState?.main?.walls||[])w.dashHit=false;dashDir={x:dx,z:dz};inv=Math.max(inv,.4);setCue("Dash");sfx("dash");burst(player.x,player.z,cyan,6)}
+ if((code==="ShiftLeft"||code==="ShiftRight")&&cool.dash<=0){cool.dash=Math.max(1,2*Math.pow(.8,mods.dash));dashT=.25;markPowerLessonUsed("dash");if(reality?.event==="gravity"&&jumpT<=0){reality.floatV=14}dashHits.clear();for(let w of expState?.arena?.walls||expState?.main?.walls||[])w.dashHit=false;dashDir={x:dx,z:dz};inv=Math.max(inv,.4);setCue("Dash");sfx("dash");burst(player.x,player.z,cyan,6)}
 if(code==="Space"){
  if(adv.wallT>0&&!adv.wallKick){
   airBase=jumpHeight()+adv.wallY;jumpDuration=.85;jumpT=.85;doubleUsed=false;adv.wallKick=true;adv.wallT=0;adv.wallY=0;
   comboPower("WALL KICK");setCue("Wall kick");sfx("jump");return
  }
- if(jumpT>0&&!doubleUsed){airBase=jumpHeight();jumpDuration=.75;jumpT=.75;doubleUsed=true;setCue("Double jump");sfx("jump");burst(player.x,player.z,cyan,8)}
- else if(jumpT<=0&&cool.jump<=0){airBase=0;jumpDuration=zoneAt(player.x,player.z)?.type==="low"?1.25:.9;jumpT=jumpDuration;doubleUsed=false;cool.jump=1;setCue("Jump");sfx("jump")}
+  if(jumpT>0&&!doubleUsed){airBase=jumpHeight();jumpDuration=.75;jumpT=.75;doubleUsed=true;markPowerLessonUsed("jump");setCue("Double jump");sfx("jump");burst(player.x,player.z,cyan,8)}
+  else if(jumpT<=0&&cool.jump<=0){airBase=0;jumpDuration=zoneAt(player.x,player.z)?.type==="low"?1.25:.9;jumpT=jumpDuration;doubleUsed=false;cool.jump=1;markPowerLessonUsed("jump");setCue("Jump");sfx("jump")}
 }
-if(code==="KeyE"&&cool.pulse<=0){if(reality&&jumpHeight()>.4)reality.landingPulse=true;cool.pulse=1.5;let r=6+mods.pulse*1.5;hitTaskWalls("pulse",r,30);let blockedPulse=false;for(let e of enemies)if(dist(e,player)<r){
+ if(code==="KeyE"&&cool.pulse<=0){markPowerLessonUsed("pulse");if(reality&&jumpHeight()>.4)reality.landingPulse=true;cool.pulse=1.5;let r=6+mods.pulse*1.5;hitTaskWalls("pulse",r,30);let blockedPulse=false;for(let e of enemies)if(dist(e,player)<r){
  if(coverBetween(player,e)){blockedPulse=true;continue}if(e.dead)continue;if(damageEcho(e,45,"pulse"))e.stun=e.boss?1.2:2.5;burst(e.x,e.z,violet)}particles.push({x:player.x,z:player.z,y:.2,vx:0,vz:0,vy:0,life:.4,c:cyan,ring:r});setCue(blockedPulse?"Pulse blocked by cover":"Stun pulse");sfx("pulse");clearDefeated()}
-if(code==="KeyF"){cool.arc=0;arcStrike()}
-if(code==="KeyR"&&cool.nova<=0){cool.nova=2;novaBurst()}
-if(code==="KeyQ"&&cool.slow<=0){cool.slow=2;slowT=4+mods.field;setCue("Time field");sfx("slow");banner("TIME FIELD ACTIVE")}
+ if(code==="KeyF"){cool.arc=0;arcStrike()}
+ if(code==="KeyR"&&cool.nova<=0){cool.nova=2;markPowerLessonUsed("nova");novaBurst()}
+ if(code==="KeyQ"&&cool.slow<=0){cool.slow=2;slowT=4+mods.field;markPowerLessonUsed("slow");setCue("Time field");sfx("slow");banner("TIME FIELD ACTIVE")}
 if(code==="KeyB"&&cool.gravity<=0){
  let targets=enemies.filter(e=>!e.dead&&dist(e,player)<12&&!coverBetween(player,e));
  if(!targets.length){setCue("No visible Echo within 12m · power not spent");return}
@@ -622,9 +597,9 @@ if(code==="KeyB"&&cool.gravity<=0){
   let d=dist(e,player);if(d>1.6){let pull=Math.min(2.5,d-1.6);move(e,(player.x-e.x)/d*pull,(player.z-e.z)/d*pull,.42)}
   e.stun=Math.max(e.stun||0,1.5);burst(e.x,e.z,violet,5)
  }
- cool.gravity=2;setCue("Gravity pull");sfx("slow");clearDefeated()
+  cool.gravity=2;markPowerLessonUsed("gravity");setCue("Gravity pull");sfx("slow");clearDefeated()
 }
-if(code==="KeyX"&&charge>=100){let evolved=evolution;evolution=false;charge=98;hitTaskWalls("ultimate",evolved?24:16,200);for(let e of enemies)if(!e.dead&&dist(e,player)<(evolved?24:16)&&!coverBetween(player,e)){e.stun=4;damageEcho(e,evolved?300:180,"ultimate")}
+ if(code==="KeyX"&&charge>=100){markPowerLessonUsed("ultimateSkill");let evolved=evolution;evolution=false;charge=98;hitTaskWalls("ultimate",evolved?24:16,200);for(let e of enemies)if(!e.dead&&dist(e,player)<(evolved?24:16)&&!coverBetween(player,e)){e.stun=4;damageEcho(e,evolved?300:180,"ultimate")}
  clearDefeated();attackFx.push({kind:"ring",x:player.x,z:player.z,r:16,life:.5,max:.5});hazards=[];inv=1.5;burst(player.x,player.z,cyan,28);setCue("Timeline break");sfx("nova");banner("TIMELINE BREAK")}}
 document.addEventListener("keydown",e=>{
  if(mode==="briefing"&&(e.code==="Enter"||e.code==="Space")){e.preventDefault();$("primary").click();return}
@@ -1433,6 +1408,7 @@ function rewindTime(){
   let target=echoBaitTarget(mission);if(target){target.echoWaiting=true;target.echoBaitHit=false}
   banner("ECHO COPY SENT · WATCH IT CROSS THE PINK TRAP")
  }
+  markPowerLessonUsed("rewind");
  player.x=h.x;player.z=h.z;moveVelocity={x:0,z:0};hp=h.hp;jumpT=0;airBase=0;adv.wallY=0;adv.wallT=0;
  cool.rewind=2;inv=Math.max(inv,.7);adv.rewindFx=1;
  burst(player.x,player.z,violet,24);setCue("Rewind + Echo copy");sfx("clone")
@@ -1755,7 +1731,8 @@ function quickObjectiveAction(o){
   evade:"Leave orange zones. Jump when they flash red.",hold:"Reach the ring and stay inside.",
   counterhunt:"Match each Echo shield with the shown power.",
   echoLink:o.replayTriggered?(touchDevice?"Echo trapped · tap Arc Strike now.":"Echo trapped · face it and press F / click Arc Strike."):o.linkArmed?(touchDevice?"Your Echo is replaying · wait for violet, then tap Arc Strike.":"Your Echo is replaying · wait for violet, then press F / click Arc Strike."):(adv.history.length<40?"This Echo copies your last 4 seconds. Move through PINK, then return to CYAN.":!reality?.record?.slice(-40).some(p=>Math.hypot(p.x-o.q.x,p.z-o.q.z)<1.9)?(touchDevice?"Cross PINK, return CYAN, then tap Rewind.":"Cross PINK, return CYAN, then press C to rewind."):dist(player,o.p)>2.8?(touchDevice?"Return to CYAN, then tap Rewind.":"Return to CYAN, then press C to rewind."):(touchDevice?"Tap Rewind. Your Echo will copy the route through PINK.":"Press C to rewind. Your Echo will copy the route through PINK."))
- })[o.type]||"Follow the cyan arrow and finish the goal.";
+  })[o.type]||"Follow the cyan arrow and finish the goal.";
+  let lesson=powerLessonInstruction(o);if(lesson)line+=" · "+lesson;
  return touchDevice?line.replace(/tap G/gi,"tap the prompt"):line.replace(/tap G/gi,"press G");
 }
 function objectiveProgressText(o){
@@ -2197,7 +2174,7 @@ function expTick(dt){
   }else{
    score+=500+(o.difficulty||1)*100;charge=Math.min(100,charge+30);e.breather=8;hp=Math.min(100+mods.armor*20,hp+12);
    endlessDirector.completed++;advanceEndlessTask();
-   e.main=nextEndlessObjective();
+    e.main=nextEndlessObjective();setTaskSupportPowers(e.main,stage);
    e.portal=fieldSite(player,[e.main.p]);
    
    e.hurt=false;e.completed=false;e.stars=0;
@@ -2627,10 +2604,14 @@ function restoreCheckpoint(){
  pressure,cycleT,relocations,shiftPlanned,relocateCount,spawnT,reinforceT,milestones,milestoneT,
  playerFace,playerTurn,lookYaw,camYaw,camMotion,moveBasis,steerYaw,steerRate,
  expCooldowns,phaseT,cloneT,evolution,peakCombo,checkpointMark}=s);
+  if(runType==="staged"&&expState?.main&&!Array.isArray(expState.main.powerLessons)){
+   expState.main.powerLessons=campaignPowerLessons(stage);expState.main.powerLessonUsed={};
+   if(stage===8)charge=100
+  }
  cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0,gravity:0,rewind:0,...(cool||{})};
  blocks.splice(0,blocks.length,...s.layout);navDirty=true;flow=[];flowT=0;particles=[];attackFx=[];floaters=[];
  keys={};virtualKeys.clear();moveVelocity={x:0,z:0};inputSig="";inv=3.5;jumpT=0;dashT=0;arcHeld=false;arcFiring=false;arcRepeat=0;
- resetFlowPlay();mode="playing";$("overlay").hidden=true;$("hud").hidden=false;resetTaskCardPreview();hud();captureMouse();banner("CHECKPOINT RESTORED")
+ resetFlowPlay();mode="playing";$("overlay").hidden=true;$("hud").hidden=false;setTaskSupportPowers(expState?.risk||expState?.main,stage);resetTaskCardPreview();hud();captureMouse();banner("CHECKPOINT RESTORED")
 }
 function showBriefing(o){
  mode="briefing";releaseMouse();keys={};arcHeld=false;arcFiring=false;
@@ -2654,12 +2635,8 @@ function showBriefing(o){
 }
 
 $("campaignClose").onclick=()=>$("campaignDialog").close();
-$("campaignLaunch").onclick=()=>openSupportPowerPicker("campaignLaunch",campaignSelected,requiredSupportPowers(campaignSelected),true);
-$("campaignContinue").onclick=()=>{let saved=campaignCheckpointInfo(),level=saved?.stage||meta.campaignResume;openSupportPowerPicker("campaignContinue",level,[],true)};
-$("powerPickCancel").onclick=cancelSupportPowerPicker;
-$("powerPickRecommended").onclick=chooseRecommendedSupportPowers;
-$("powerPickStart").onclick=confirmSupportPowerPicker;
-$("powerPickDialog").addEventListener("cancel",e=>{e.preventDefault();cancelSupportPowerPicker()});
+$("campaignLaunch").onclick=()=>campaignLaunchLevel(campaignSelected);
+$("campaignContinue").onclick=()=>campaignContinue();
 $("relayRewindBtn").onclick=()=>relayMode?relayRewind():rewindTime();
 // The opening menu leads into the two core game modes.
 $("modes").hidden=false;updateStartButton();
