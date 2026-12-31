@@ -261,7 +261,7 @@ function endRun(win){if(demoRun||relayMode){returnToMenu();$("desc").textContent
   let retry=document.createElement("button");retry.className="choice";retry.textContent="Retry Mirror Run";retry.onclick=()=>{startRun();captureMouse()};
   $("upgrade").hidden=false;$("upgrade").append(retry);
   $("modes").hidden=true;$("controlSelect").hidden=true;return
- }saveRun();mode="end";releaseMouse();best=Math.max(best,Math.floor(score));save();sfx(win?"stage":"hit");panel("end",win?"Run<br><em>complete</em>":"Run<br><em>ended</em>","Level "+stage+" · Score "+Math.floor(score)+". "+(win?"You cleared the entire campaign.":"Choose a mode to play again."),"");$("record").textContent="PERSONAL BEST · "+best;$("modes").hidden=false;$("controlSelect").hidden=false;updateStartButton()}
+ }saveRun();mode="end";seedMenuPreviewEnemies();releaseMouse();best=Math.max(best,Math.floor(score));save();sfx(win?"stage":"hit");panel("end",win?"Run<br><em>complete</em>":"Run<br><em>ended</em>","Level "+stage+" · Score "+Math.floor(score)+". "+(win?"You cleared the entire campaign.":"Choose a mode to play again."),"");$("record").textContent="PERSONAL BEST · "+best;$("modes").hidden=false;$("controlSelect").hidden=false;updateStartButton()}
 const upgrades=[
 ["speed","Thrusters","+12% movement speed"],["armor","Phase plating","+20 maximum integrity and heal"],["dash","Quick drive","20% shorter dash cooldown"],["pulse","Wide pulse","+1.5 stun radius"],["field","Long field","+1 second time field"],["score","High voltage","+20% score gain"],["power","Power amplifier","+15% power damage"]];
 function returnToMenu(){
@@ -272,9 +272,9 @@ function returnToMenu(){
  if(practiceActive){practiceActive=false;practiceSnapshot=null;practiceUI=null;$("practicePanel").hidden=true}
  realityClearEvent();reality=null;mirrorRun=null;expState=null;enemies=[];hazards=[];
  keys={};virtualKeys.clear();arcHeld=false;arcFiring=false;arcRepeat=0;
- mode="menu";releaseMouse();
+ mode="menu";releaseMouse();seedMenuPreviewEnemies();
  runType="endless";for(let q of document.querySelectorAll("[data-mode]"))q.classList.toggle("selected",q.dataset.mode===runType);
- panel("menu","Echo<br><em>Survival</em>","Rewind your route. Your Echo clone repeats it to stun enemies. Strike while they’re vulnerable.","Start Endless →");
+ panel("menu","Echo<br><em>Survival</em>","Hunters chase. Use Arc Strike to break Tank shields. Blink Echoes teleport. Ranged Echoes mark the floor. Rewind to distract, then strike.","Start Endless →");
  $("modes").hidden=false;$("controlSelect").hidden=false;$("primary").onclick=primaryAction;
 }
 function chooseUpgrade(){
@@ -602,7 +602,6 @@ if(code==="KeyB"&&cool.gravity<=0){
  if(code==="KeyX"&&charge>=100){markPowerLessonUsed("ultimateSkill");let evolved=evolution;evolution=false;charge=98;hitTaskWalls("ultimate",evolved?24:16,200);for(let e of enemies)if(!e.dead&&dist(e,player)<(evolved?24:16)&&!coverBetween(player,e)){e.stun=4;damageEcho(e,evolved?300:180,"ultimate")}
  clearDefeated();attackFx.push({kind:"ring",x:player.x,z:player.z,r:16,life:.5,max:.5});hazards=[];inv=1.5;burst(player.x,player.z,cyan,28);setCue("Timeline break");sfx("nova");banner("TIMELINE BREAK")}}
 document.addEventListener("keydown",e=>{
-  if(!$("launchIntro").hidden&&["Escape","Enter","Space"].includes(e.code)){e.preventDefault();finishLaunchSequence();return}
  if(mode==="briefing"&&(e.code==="Enter"||e.code==="Space")){e.preventDefault();$("primary").click();return}
  if(mode==="playing"&&!e.repeat){
   let panelKey=({KeyM:"map",KeyV:"details",KeyH:"help"})[e.code];
@@ -682,7 +681,8 @@ function steer(e,dt){
  for(let [dx,dz] of neighbors){let x=gx+dx,z=gz+dz;if(x<0||z<0||x>=N||z>=N)continue;
   let v=field[z*N+x];if(v<best){best=v;tx=x*cell-limit;tz=z*cell-limit}
  }
- let oldX=e.x,oldZ=e.z,a=Math.atan2(tz-e.z,tx-e.x),speed=(runType==="endless"?1.45+Math.min(4.7,(stage-1)*.19):runType==="staged"?2.05+Math.min(1.55,threatLevel()*.035):2.05+Math.min(4.1,threatLevel()*.17))*(boss?1.4:e.pursuer?1.4:1)*(slowT>0?.28:1);
+ let kindSpeed=e.kind==="tank"?.76:e.kind==="blink"?1.12:e.kind==="ranged"?.9:1;
+ let oldX=e.x,oldZ=e.z,a=Math.atan2(tz-e.z,tx-e.x),speed=(runType==="endless"?1.45+Math.min(4.7,(stage-1)*.19):runType==="staged"?2.05+Math.min(1.55,threatLevel()*.035):2.05+Math.min(4.1,threatLevel()*.17))*kindSpeed*(boss?1.4:e.pursuer?1.4:1)*(slowT>0?.28:1);
  for(let off of [0,.7,-.7,1.5,-1.5,2.5,-2.5]){
   let dx=Math.cos(a+off)*speed*dt,dz=Math.sin(a+off)*speed*dt;
   if(!blocked(e.x+dx,e.z+dz,.42)){e.x+=dx;e.z+=dz;break}
@@ -1247,7 +1247,7 @@ function combatOverlay(cam,aspect){
   let bw=e.boss?56:32,bh=e.boss?6:4;
   c.fillStyle="#101526";c.fillRect(p.x-bw/2-1,p.y-1,bw+2,bh+2);
   c.fillStyle=e.boss?"#ffc85a":"#ff527b";c.fillRect(p.x-bw/2,p.y,bw*clamp(e.hp/e.maxHp,0,1),bh);
-  if(e.boss||e.pursuer||e.dummy||e.shield||e.marked||e.kind&&e.kind!=="hunter"){c.font="bold 9px Consolas,monospace";c.textAlign="center";c.fillText(e.shield?"SHIELD · "+e.shield.toUpperCase():e.dummy?"TARGET":e.rival?"RIVAL":e.marked?"MARKED":e.boss?(e.bossName||"LEGACY"):e.pursuer?"PURSUER":e.kind.toUpperCase(),p.x,p.y-4)}
+  if(e.boss||e.pursuer||e.dummy||e.shield||e.marked||e.kind&&e.kind!=="hunter"){c.font="bold 9px Consolas,monospace";c.textAlign="center";let tag=e.dummy?"TARGET":e.rival?"RIVAL":e.marked?"MARKED":e.boss?(e.bossName||"LEGACY"):e.pursuer?"PURSUER":e.kind.toUpperCase();if(e.shield)tag+=(tag?" · ":"")+e.shield.toUpperCase()+" SHIELD";c.fillText(tag,p.x,p.y-4)}
  }
  c.textAlign="center";c.font="bold 15px Consolas,monospace";c.lineWidth=3;c.strokeStyle="#091322";
  for(let f of floaters){
@@ -1317,11 +1317,13 @@ function render(){
    else box(0,live?.45:.04,pos,2*limit,live?.9:.08,live?.32:.15,c,.8);
   }
  }
- for(let e of enemies){let c=e.boss||e.hitT>0?gold:e.stun>0?violet:pink;bot(e.x,e.z,terrainY(e.x,e.z)+.02,e.faction?violet:c,e.boss?1.45:e.rival?1.2:1,e.face,Math.min(1,(e.reactionT||0)*4),visualT*30);
+ for(let e of enemies){let tint=e.kind==="tank"?gold:e.kind==="blink"?violet:e.kind==="ranged"?orange:pink,c=e.boss||e.hitT>0?gold:e.stun>0?violet:tint,scale=e.boss?1.45:e.rival?1.2:e.kind==="tank"?1.16:e.kind==="blink"?.9:1;bot(e.x,e.z,terrainY(e.x,e.z)+.02,e.faction?violet:c,scale,e.face,Math.min(1,(e.reactionT||0)*4+(e.menuPreview?.2:0)),visualT*(e.menuPreview?5:30)+e.phase);
   if(e.boss)circle(e.x,e.z,1.8,gold,terrainY(e.x,e.z)+.12,32);
   if(e.pursuer)circle(e.x,e.z,1.3,orange,terrainY(e.x,e.z)+.12,24);
   if(e.stun>0)circle(e.x,e.z,.85,violet,terrainY(e.x,e.z)+.1,12);
-  if(e.shield)circle(e.x,e.z,1.1,violet,terrainY(e.x,e.z)+.13,16);
+  if(e.shield)circle(e.x,e.z,1.1,e.kind==="tank"?gold:violet,terrainY(e.x,e.z)+.13,16);
+  if(e.menuPreview&&e.kind==="blink")circle(e.x,e.z,1.45,violet,terrainY(e.x,e.z)+.11,18);
+  if(e.menuPreview&&e.kind==="ranged")circle(e.x,e.z,1.35,orange,terrainY(e.x,e.z)+.11,20);
   if(e.rival)circle(e.x,e.z,1.5,gold,terrainY(e.x,e.z)+.14,24);
   if(e.wind>0){for(let j=1;j<=12;j++)box(e.x+e.chargeX*j*.65,.09,e.z+e.chargeZ*j*.65,.33,.08,.33,orange,1);circle(e.x,e.z,1.1,orange,.1,16)}
  }
@@ -1363,14 +1365,54 @@ function loop(t){
   let target=frameAverage>1/38?.72:frameAverage>1/52?.85:1;
   renderScale+=(target-renderScale)*.04;fxBudget=frameAverage>1/38?.45:frameAverage>1/52?.7:1
  }
- let dt=Math.min(.04,raw);last=t;visualT+=dt;if(eventT>0){eventT-=dt;if(eventT<=0)$("banner").textContent=""}tick(dt);if(mode==="menu"||mode==="end")updateMenuPreview();render();requestAnimationFrame(loop)}
+ let dt=Math.min(.04,raw);last=t;visualT+=dt;if(eventT>0){eventT-=dt;if(eventT<=0)$("banner").textContent=""}tick(dt);if(mode==="menu"||mode==="end")updateMenuPreview(dt);render();requestAnimationFrame(loop)}
 
-function updateMenuPreview(){
- // A quiet walking loop keeps the actual player character alive behind the menu.
- let t=visualT*.58,x=Math.sin(t)*2.25,z=8+Math.sin(t*1.8)*.7;
+function updateMenuPreview(dt){
+ // A small traversal loop shows the player walking, jumping, and dashing in the live arena.
+ let t=visualT,x=3.15*Math.sin(t*.48),z=8+1.45*Math.sin(t*.96);
+ let jumpPhase=t%8.6;
+ jumpDuration=.85;airBase=0;
+ jumpT=jumpPhase>2.65&&jumpPhase<3.5?3.5-jumpPhase:0;
+ let dashPhase=(t+3.3)%6.6;
+ dashT=dashPhase<.34?.34-dashPhase:0;
+ if(dashPhase<.34)x+=.9*(1-dashPhase/.34);
  let dx=x-player.x,dz=z-player.z;
  if(Math.hypot(dx,dz)>.0001)playerFace=Math.atan2(dz,dx);
- player.x=x;player.z=z;stride=visualT*7.5;walkBlend=.82
+ player.x=x;player.z=z;stride=visualT*7.5;walkBlend=.92;
+ for(let e of enemies){
+  if(!e.menuPreview)continue;
+  let p=e.menuPath,phase=t*e.menuSpeed+e.phase;
+  if(e.kind==="tank"){
+   e.x=p.x+Math.sin(phase)*1.35;e.z=p.z+Math.sin(phase*.62)*.72
+  }else if(e.kind==="blink"){
+   let beat=Math.floor(t/2.8),pulse=(t%2.8)/2.8,angle=beat*1.7+e.phase;
+   e.x=p.x+Math.cos(angle)*(.55+Math.sin(pulse*Math.PI)*.6);
+   e.z=p.z+Math.sin(angle)*(.5+Math.sin(pulse*Math.PI)*.6)
+  }else if(e.kind==="ranged"){
+   e.x=p.x+Math.sin(phase)*1.65;e.z=p.z+Math.cos(phase*.7)*.48
+  }else{
+   let dx=player.x-e.x,dz=player.z-e.z,d=Math.max(.001,Math.hypot(dx,dz)),approach=clamp((d-4.7)*.42,-1.2,1.6);
+   e.x+=(dx/d*approach-Math.sin(phase)*.24)*dt;
+   e.z+=(dz/d*approach+Math.cos(phase)*.24)*dt
+  }
+  e.faceTarget=Math.atan2(player.z-e.z,player.x-e.x);
+  e.face=e.faceTarget
+ }
+}
+function seedMenuPreviewEnemies(){
+ let paths=[
+  {kind:"hunter",x:-6,z:3,speed:.72},
+  {kind:"tank",x:6,z:3,speed:.34},
+  {kind:"blink",x:-6,z:-3,speed:.88},
+  {kind:"ranged",x:6,z:-3,speed:.52}
+ ];
+ enemies=[];
+ for(let i=0;i<paths.length;i++){
+  let p=paths[i];addEnemy(i);let e=enemies[i];
+  e.kind=p.kind;e.menuPreview=true;e.menuPath={x:p.x,z:p.z};e.menuSpeed=p.speed;e.phase=i*1.31;
+  e.x=p.x;e.z=p.z;e.dead=false;e.stun=0;e.boss=false;e.rival=false;e.pursuer=false;e.marked=false;
+  e.hp=e.maxHp=p.kind==="tank"?135:90;e.shield=p.kind==="tank"?"arc":null;e.face=0;e.faceTarget=0
+ }
 }
 
 // Traversal, arenas and advanced combat
@@ -2471,14 +2513,15 @@ $("expInteract").onclick=expInteract;
 
 
 function decorateEnemy(e,i){
- let level=threatLevel();
- e.kind=level<3?"hunter":["hunter","tank","blink","ranged"][(i+worldIndex())%4];
+ let level=threatLevel(),types;
+ if(runType==="staged")types=stage<5?["hunter"]:stage<11?["hunter","tank"]:stage<21?["hunter","tank","blink"]:["hunter","tank","blink","ranged"];
+ else types=level<3?["hunter"]:level<5?["hunter","tank"]:level<8?["hunter","tank","blink"]:["hunter","tank","blink","ranged"];
+ e.kind=types[(i+worldIndex())%types.length];
  e.specialCD=rand(4,8);
- if(e.kind==="tank"){e.hp=135;e.maxHp=135;e.shield="pulse"}
+ if(e.kind==="tank"){e.hp=135;e.maxHp=135;e.shield="arc"}
 }
 function expeditionEnemy(e,dt){
  if(practiceActive)return false;
- if(runType==="staged"&&!e.boss)return false;
  e.specialCD=(e.specialCD??5)-dt;
  if(e.boss&&e.specialCD<=0){
   if(e.bossName&&realityBossAttack(e)){e.specialCD=runType==="staged"?14:5;return false}
@@ -2497,9 +2540,10 @@ function expeditionEnemy(e,dt){
   if(dist(p,player)>3){e.x=p.x;e.z=p.z;burst(e.x,e.z,violet,12)}
   e.specialCD=9
  }
- if(runType!=="staged"&&e.kind==="ranged"&&e.specialCD<=0&&dist(e,player)<15&&!coverBetween(e,player)){
-  if(hazards.length<16)hazards.push({type:"burst",x:player.x,z:player.z,r:1.65,age:0,warn:1.5,life:2,hit:false,near:false});
-  e.specialCD=7
+ if(e.kind==="ranged"&&e.specialCD<=0&&dist(e,player)<15&&!coverBetween(e,player)){
+  let warn=runType==="staged"?2.2:1.5;
+  if(hazards.length<16)hazards.push({type:"burst",x:player.x,z:player.z,r:1.65,age:0,warn,life:warn+1,hit:false,near:false});
+  e.specialCD=runType==="staged"?9:7
  }
  if(e.kind==="ranged"&&dist(e,player)<8){
   let d=dist(e,player)||1;move(e,(e.x-player.x)/d*dt*1.6,(e.z-player.z)/d*dt*1.6,.42);
@@ -2662,7 +2706,6 @@ function startLaunchSequence(){
  let intro=$("launchIntro");if(!intro)return;
  intro.hidden=false;$("overlay").hidden=true;document.body.classList.add("launching");
  let started=0,reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,duration=reduced?1000:4200;
- $("skipLaunch").onclick=finishLaunchSequence;
  function step(now){
   if(intro.hidden)return;
   if(touchDevice&&innerHeight>innerWidth){started=0;launchAnimFrame=requestAnimationFrame(step);return}
@@ -2677,6 +2720,6 @@ function startLaunchSequence(){
 }
 // The opening menu leads into the two core game modes.
 $("modes").hidden=false;updateStartButton();
-// Ambient preview uses the same arena and actors as the run.
-addEnemy(0);mirrorMenuRecord();requestAnimationFrame(loop);startLaunchSequence();
+// Ambient preview uses the same arena and all four enemy archetypes.
+seedMenuPreviewEnemies();mirrorMenuRecord();requestAnimationFrame(loop);startLaunchSequence();
 
