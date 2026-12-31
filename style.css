@@ -2303,6 +2303,35 @@ body[data-overlay="end"] #modes .choice[aria-pressed="false"] {
 }
 #expContent input[type="checkbox"] {accent-color:#67e8fb;width:18px;height:18px;vertical-align:middle}
 
+/* Preserve the native hidden state when higher-priority HUD rules style help. */
+#coach[hidden] {display:none!important}
+#fieldHelp[hidden] {display:none!important}
+#fieldHelp {display:block!important;padding:10px!important;color:#c5dce8!important}
+#fieldHelp > small {color:#79dff0;font:10px/1.2 Consolas,monospace;letter-spacing:1px}
+#fieldHelp h3 {margin:5px 0 8px;color:#e2f4ff;font:700 17px/1.2 Segoe UI,Arial,sans-serif}
+#fieldHelp p {margin:7px 0;color:#b6cddb;font:13px/1.45 Segoe UI,Arial,sans-serif}
+#fieldHelp p b {color:#c7f7ff}
+#practicePanel {
+ display:flex;flex-direction:column;max-height:calc(100dvh - 112px);overflow:hidden;overscroll-behavior:contain;
+ scrollbar-width:thin;scrollbar-color:#4b8298 #122236;
+}
+body.compactPlay #practicePanel[hidden],#practicePanel[hidden] {display:none!important}
+body.compactPlay.practiceMode #practicePanel:not([hidden]) {display:flex!important;position:fixed!important;left:16px!important;right:auto!important;top:100px!important;bottom:auto!important;z-index:9!important}
+#practiceGoals {flex:1;min-height:0;max-height:min(40vh,280px);overflow:auto;overscroll-behavior:contain}
+#practiceInteract,#exitPractice,#practicePanel>span {flex:none}
+#practicePanel p {margin:5px 0;color:#b6d0dc;font:11px/1.35 Segoe UI,Arial,sans-serif}
+#practiceInteract {
+ width:100%;margin:2px 0 6px;padding:8px 10px;border:1px solid #59b8ca;border-radius:6px;
+ color:#e5fbff;background:rgba(22,102,122,.82);font:700 12px/1.15 Segoe UI,Arial,sans-serif;
+}
+#practiceInteract[hidden] {display:none!important}
+@media(max-width:700px) {
+ #practicePanel {max-height:calc(100dvh - 70px)}
+ #practiceGoals {max-height:32vh}
+ body.compactPlay.practiceMode #practicePanel:not([hidden]) {left:8px!important;right:auto!important;top:90px!important;width:150px!important}
+ #practicePanel p {font-size:10px}
+}
+
 body.compactPlay #hud #powerPanel .secondaryPower[hidden],
 body.compactPlay #hud #powerPanel #relayRewindBtn[hidden] {display:none!important}
 
@@ -2379,3 +2408,12 @@ body[data-overlay="menu"] #overlay .startActions button {
  }
 }
 body:not(.uiCursor) canvas {cursor:none}
+/* Desktop mouse capture can be released for the HUD with Tab. */
+#captureLook:not([hidden]) {
+ position:fixed;left:16px;bottom:16px;z-index:12;
+ display:flex;align-items:center;gap:9px;padding:9px 12px;
+ border:1px solid #5e9db4;border-radius:9px;background:#0b2130e8;
+ color:#e3f7ff;font:600 13px/1.2 Segoe UI,Arial,sans-serif;cursor:pointer;
+}
+#captureLook small {font:11px/1.2 Consolas,monospace;color:#a3c6d8}
+body.touchDevice #captureLook {display:none!important}

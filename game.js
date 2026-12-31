@@ -115,8 +115,10 @@ const blocks=[[-10,-9,3,2.4,3],[9,-10,3,2.7,3],[-12,4,3,2,4],[12,4,3,2,4],[-6,11
  [-34,3,3,2,4],[34,3,3,2,4],[5,-33,4,2,3],[5,34,4,2,3]];
 const limit=51, orange=[1,.36,.08];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z), rand=(a,b)=>a+Math.random()*(b-a);
+function isTouchBack(x,z){return z>.08&&Math.abs(x)<Math.max(.18,z*.65)}
 const initialBlocks=blocks.map(b=>b.slice());
 let practiceActive=false,practiceSnapshot=null,practiceUI=null,practiceReturn="menu",practiceGoals=new Set(),practiceSpawnT=0;
+let practiceWalls=[],practiceBeacon=null,practiceHazardIndex=0,practiceHazardT=0,practiceGates=[],practiceGateIndex=0,practicePlatform=null;
 let runRecord=0,recordCelebrated=false;
 let adv=null;
 function resetAdvanced(){adv={kills:0,chainT:0,over:0,combos:0,comboT:0,wallT:0,wallY:0,wallLock:0,wallKick:false,portalT:0,portalInside:false,zone:"",drops:[],history:[],histT:0,usage:{arc:0,pulse:0,nova:0},rare:0,shieldT:0,rewindFx:0}}
@@ -124,7 +126,7 @@ resetAdvanced();
 let defeated=0,dashHits=new Set(),attackFx=[],floaters=[];
 let endlessGate=25,hudPanel="",mouseUiReleased=false;
 // Keep the optional field views in one responsive, dismissible panel.
-const fieldViews={map:document.querySelector(".mapbox"),details:document.querySelector(".right"),help:$("coach")};
+const fieldViews={map:document.querySelector(".mapbox"),details:document.querySelector(".right"),help:$("fieldHelp")};
 for(let view of Object.values(fieldViews)){
  $("fieldPanelBody").append(view);
  view.hidden=true
@@ -142,6 +144,12 @@ function setHudPanel(name){
   fieldViews[key].hidden=hudPanel!==key
  }
  $("fieldPanel").hidden=!hudPanel;
+ document.body.classList.toggle("fieldViewOpen",!!hudPanel);
+ $("coach").hidden=!!hudPanel;
+ if(hudPanel==="help"){
+  $("fieldHelpMove").textContent=touchDevice?"Drag anywhere on the left half to move. Pull down to backpedal; use the right half with a second finger to look.":"WASD / arrow keys move. S / Down backpedals without turning.";
+  $("fieldHelpLook").textContent=touchDevice?"Tap power buttons while moving. The four main powers stay at the right edge.":"Click the arena to capture mouse look. Press Tab to release it for HUD buttons; click the arena to capture again."
+ }
  if(hudPanel){
   $("fieldPanelTitle").textContent=({map:"Map",details:"Stats",help:"Help"})[hudPanel];
   keys={};virtualKeys.clear();clearTouchControls();arcHeld=false;arcFiring=false;
@@ -565,7 +573,6 @@ function flowHud(){
 }
 
 function damageEcho(e,amount,kind){
- if(practiceActive&&e.dummy)practiceMark("hit");
  if(e.dead)return false;
  if(e.taskEchoId&&e.echoWaiting&&!e.echoBaitHit){
   if(total-(e.baitHintT??-10)>1.4){e.baitHintT=total;flowNotice("TRAP THE ECHO FIRST · FOLLOW PINK, THEN REWIND",1.6);setCue("Echo must be trapped first")}
@@ -604,6 +611,7 @@ function damageEcho(e,amount,kind){
  floaters.push({x:e.x,z:e.z,y:e.boss?2.6:1.8,text:(resisted?"RESIST · ":"")+"−"+amount,life:.8,color:resisted?"#ffc879":"#b4f6ff"});
  flowHit(e,e.hp<=0);
  if(e.hp<=0){
+  if(practiceActive&&e.practiceTarget)practiceMark("hit");
   e.dead=true;defeated++;recordTaskKill(kind,e);adv.kills++;adv.chainT=4;
   if(adv.kills>=3){adv.over=6;adv.kills=0;banner("OVERDRIVE · SPEED + POWER");sfx("nova")}
   if(e.rival)adv.drops.push({x:e.x,z:e.z,type:"fury",life:25});
@@ -653,7 +661,7 @@ function novaBurst(){
 }
 const tutorialPages=[
  {title:"Your mission",body:"<p>Choose <b>Endless</b> for an evolving run with rising pressure, or <b>Campaign</b> for 100 missions across ten worlds. Read the objective card before each task and follow its marker.</p><p>Defeat Echoes, break marked barriers, survive hazards, and clear the chapter boss every tenth level.</p>"},
- {title:"Movement",body:"<ul><li><b>Desktop:</b> WASD or arrow keys move; S or Down moves backward. Right-click the arena for continuous camera rotation. Press Tab to release the cursor for menus, or Esc to pause. You can click powers or use their key labels.</li><li><b>Mobile:</b> drag on the left side to move, use a second finger on the field to look, and tap powers while moving.</li></ul>"},
+ {title:"Movement",body:"<ul><li><b>Desktop:</b> WASD or arrow keys move; S or Down moves backward. Click the arena or Capture mouse look for continuous camera rotation. Press Tab to release the cursor for menus, or Esc to pause. You can click powers or use their key labels.</li><li><b>Mobile:</b> drag on the left side to move, use a second finger on the field to look, and tap powers while moving.</li></ul>"},
  {title:"Powers",body:"<ul><li>Hold <b>F</b> for Arc. <b>E</b> fires a stun pulse, <b>R</b> uses Nova, <b>Q</b> slows threats, and <b>B</b> pulls visible Echoes.</li><li><b>C</b> is always ready after recording: rewind your route and send an Echo clone to interrupt enemies. <b>X</b> spends full charge. Use E in the air for a landing pulse.</li></ul>"},
  {title:"Read each task",body:"<ul><li>The objective panel shows <b>DO THIS</b> and <b>PROGRESS</b>. Follow its arrow and distance. Press <b>G</b> only when the interaction prompt appears.</li><li>For Counterhunt, read the shield marker and match it: Arc with F, Pulse with E, or Nova with R. Echo Relay asks you to record the route with C.</li><li>Every Staged chapter has a signature challenge at levels 1, 4 and 7, then a boss level that tests that chapter’s rule. Threats arrive one at a time with warnings.</li></ul>"}
 ];
@@ -682,8 +690,11 @@ $("tutorialNext").onclick=()=>{if(tutorialIndex===tutorialPages.length-1)closeTu
 $("tutorialDialog").addEventListener("cancel",e=>{e.preventDefault();closeTutorial()});
 $("tutorialDialog").addEventListener("close",()=>{if(tutorialOpen)closeTutorial()});
 const practiceTasks=[
- ["move","Move around"],["jump","Jump · Space"],["dash","Dash · Shift"],["arc","Arc strike · F"],
- ["pulse","Pulse or nova · E / R"],["slow","Time field · Q"],["ultimate","Ultimate · X"],["hit","Hit a target"]
+ ["move","Move forward and turn"],["back","Backpedal without turning"],["jump","Jump and double jump"],["dash","Dash through a target"],
+ ["slide","Slide under pressure"],["gates","Pass through the gate sequence"],["platform","Reach the raised platform"],
+ ["arc","Arc strike"],["rewind","Rewind and send your Echo"],["pulse","Stun pulse"],
+ ["slow","Time field"],["nova","Nova burst"],["gravity","Gravity pull"],["ultimate","Timeline break"],
+ ["hit","Defeat a training Echo"],["dodge","Dodge a marked hazard"],["breach","Break the practice barrier"],["interact","Reach the cyan marker · press G / tap Interact"]
 ];
 function renderPracticeGoals(){
  $("practiceGoals").innerHTML=practiceTasks.map(([id,label])=>'<li class="'+(practiceGoals.has(id)?"done":"")+'">'+label+'</li>').join("")
@@ -693,47 +704,89 @@ function practiceMark(id){
  practiceGoals.add(id);renderPracticeGoals();
  if(practiceGoals.size===practiceTasks.length){banner("PRACTICE GOALS COMPLETE");sfx("stage")}
 }
-function addPracticeTarget(x,z){
- enemies.push({x,z,shield:!practiceActive&&threatLevel()>=6&&Math.random()<.22?["arc","pulse","nova"][Math.floor(rand(0,3))]:null,hp:90,maxHp:90,boss:false,dummy:true,dead:false,hitT:0,stun:0,face:0,faceTarget:0,turnState:{v:0,dir:1},wind:0,lunge:0,attackCD:0,role:0})
+function addPracticeTarget(x,z,kind="hunter",i=enemies.length){
+ addEnemy(i);
+ let e=enemies[enemies.length-1];
+ e.x=x;e.z=z;e.kind=kind;e.role=i%3;e.practiceTarget=true;e.marked=true;e.stun=0;e.attackCD=5;e.specialCD=20;
+ e.hp=e.maxHp=kind==="tank"?150:100;e.dead=false;e.shield=kind==="tank"?"arc":null;
+ e.faceTarget=Math.atan2(player.z-z,player.x-x);e.face=e.faceTarget
+}
+function practiceSpot(forward,lateral){
+ let fx=Math.cos(playerFace),fz=Math.sin(playerFace),rx=-fz,rz=fx;
+ let offsets=[lateral,lateral-1.25,lateral+1.25,lateral-2.5,lateral+2.5];
+ for(let d of [forward,forward+1.5,forward-1.5,forward+3])for(let side of offsets){
+  let q={x:player.x+fx*d+rx*side,z:player.z+fz*d+rz*side};
+  if(Math.abs(q.x)>limit-2||Math.abs(q.z)>limit-2||blocked(q.x,q.z,.58))continue;
+  if(enemies.some(e=>!e.dead&&dist(e,q)<2.1))continue;
+  return q
+ }
+ return safePoint(player.x+fx*forward+rx*lateral,player.z+fz*forward+rz*lateral)
 }
 function updatePractice(dt){
  charge=100;for(let k in cool)cool[k]=Math.min(cool[k],.8);
+ if(reality){reality.sampleT=(reality.sampleT||0)-dt;if(reality.sampleT<=0){reality.record.push({x:player.x,z:player.z,hp,jump:jumpHeight(),face:playerFace});if(reality.record.length>80)reality.record.shift();reality.sampleT=.1}}
+ $("practiceInteract").hidden=dist(player,practiceBeacon)>=2.5;
  practiceSpawnT-=dt;
- if(practiceSpawnT>0)return;
- practiceSpawnT=1.5;
- for(let i=0;i<25&&enemies.length<3;i++){
-  let a=rand(0,Math.PI*2),r=rand(5,9),x=clamp(player.x+Math.cos(a)*r,-limit+2,limit-2),z=clamp(player.z+Math.sin(a)*r,-limit+2,limit-2);
-  if(!blocked(x,z,1)&&enemies.every(e=>dist(e,{x,z})>3))addPracticeTarget(x,z)
+ if(practiceSpawnT<=0&&enemies.filter(e=>!e.dead&&e.practiceTarget).length<4){
+  practiceSpawnT=2;
+  let kinds=["hunter","tank","blink","ranged"],kind=kinds[Math.floor(rand(0,kinds.length))],a=rand(0,Math.PI*2),r=rand(7,10);
+  let p=safePoint(player.x+Math.cos(a)*r,player.z+Math.sin(a)*r);
+  if(dist(p,player)>5&&enemies.every(e=>e.dead||dist(e,p)>3))addPracticeTarget(p.x,p.z,kind)
+ }
+ practiceHazardT-=dt;
+ let gate=practiceGates[practiceGateIndex];
+ if(gate&&dist(player,gate)<1.65){
+  practiceGateIndex++;banner("GATE "+practiceGateIndex+" / "+practiceGates.length);
+  if(practiceGateIndex>=practiceGates.length)practiceMark("gates")
+ }
+ if(practicePlatform&&Math.abs(player.x-practicePlatform.x)<=practicePlatform.w/2&&Math.abs(player.z-practicePlatform.z)<=practicePlatform.d/2&&Math.abs(terrainY(player.x,player.z)-practicePlatform.y)<.25)practiceMark("platform");
+ if(practiceHazardT<=0){
+  practiceHazardT=7;
+  let type=["burst","ring","sweep"][practiceHazardIndex++%3],a=rand(0,Math.PI*2),p=safePoint(player.x+Math.cos(a)*6,player.z+Math.sin(a)*6);
+  let h={type,age:0,warn:3,hit:false,near:false,life:8,practiceHazard:true};
+  if(type==="burst"){h.x=p.x;h.z=p.z;h.r=2.2;h.life=3.8}
+  else if(type==="ring"){h.x=p.x;h.z=p.z;h.speed=7;h.life=9.5}
+  else{h.axis=Math.random()<.5?"x":"z";h.dir=Math.random()<.5?1:-1;h.speed=9;h.life=15}
+  hazards.push(h);banner("TRAINING HAZARD · "+type.toUpperCase())
  }
 }
 function startPractice(){
  if(!tutorialOpen||practiceActive)return;
  practiceReturn=tutorialReturn;
  // Clone the live simulation together so shared references in Sets stay intact.
- practiceSnapshot=structuredClone({relayMode,mirrorRun,reality,deckLayout:decks,flowPlay,endlessDirector,peakCombo,nextRoute,expState,expCooldowns,phaseT,cloneT,evolution,expRunSaved,campaignStart,endlessGate,steerYaw,steerRate,moveVelocity,keyLookVelocity,keyPitchVelocity,lookInputT,player,enemies,hazards,particles,keys,cool,jumpT,jumpDuration,airBase,doubleUsed,dashT,slideT,slideCooldown,dashDir,facing,inv,slowT,charge,mods,spawnT,eventT,flowT,flow,visualT,stage,score,best,stageTime,total,hp,combo,comboTime,camYaw,lookYaw,moveBasis,inputSig,camMotion,playerFace,playerTurn,boom,cameraDt,stride,walkBlend,travel,footprints,footT,tryingMove,cue,cueT,milestones,milestoneT,collected,reinforceT,lookPitch,camPitch,pressure,cycleT,relocations,relocateCount,shiftPlanned,defeated,dashHits,attackFx,floaters,layout:blocks,adv,overlayKind,runRecord,recordCelebrated,manualView,buttonLookWasActive});
+ practiceSnapshot=structuredClone({relayMode,mirrorRun,reality,deckLayout:decks,flowPlay,endlessDirector,peakCombo,nextRoute,expState,expCooldowns,phaseT,cloneT,evolution,expRunSaved,campaignStart,endlessGate,steerYaw,steerRate,moveVelocity,keyLookVelocity,keyPitchVelocity,lookInputT,player,enemies,hazards,particles,keys,cool,jumpT,jumpDuration,airBase,doubleUsed,dashT,slideT,slideCooldown,dashDir,facing,inv,slowT,charge,mods,spawnT,eventT,flowT,flow,visualT,stage,score,best,stageTime,total,hp,combo,comboTime,camYaw,lookYaw,moveBasis,inputSig,camMotion,playerFace,playerTurn,boom,cameraDt,stride,walkBlend,travel,footprints,footT,tryingMove,cue,cueT,milestones,milestoneT,collected,reinforceT,lookPitch,camPitch,pressure,cycleT,relocations,relocateCount,shiftPlanned,defeated,dashHits,attackFx,floaters,layout:blocks,adv,overlayKind,runRecord,recordCelebrated,manualView,buttonLookWasActive,practiceWalls,practiceBeacon,practiceHazardIndex,practiceHazardT,practiceSpawnT,practiceGates,practiceGateIndex,practicePlatform,selectedSupportPowers});
  practiceUI={banner:$("banner").textContent,overlayHidden:$("overlay").hidden,title:$("title").innerHTML,desc:$("desc").textContent,primary:$("primary").textContent,primaryHidden:$("primary").hidden,modesHidden:$("modes").hidden,controlsHidden:$("controlSelect").hidden,upgradeHidden:$("upgrade").hidden,upgradeNodes:Array.from($("upgrade").childNodes||[]),record:$("record").textContent};
  tutorialOpen=false;$("tutorialDialog").close();
- startRun();practiceActive=true;practiceGoals=new Set();practiceSpawnT=1.5;
- enemies=[];addPracticeTarget(0,0);addPracticeTarget(5,2);addPracticeTarget(-5,2);
+ startRun();practiceActive=true;realityStart();practiceGoals=new Set();practiceSpawnT=2;practiceHazardT=4;practiceHazardIndex=0;
+ enemies=[];
+ for(let [i,[kind,forward,lateral]] of [["hunter",5,-4.2],["tank",5.4,-1.4],["blink",5.4,1.4],["ranged",7.2,4.2]].entries()){
+  let p=practiceSpot(forward,lateral);addPracticeTarget(p.x,p.z,kind,i)
+ }
+ practiceWalls=[];let wallPos=practiceSpot(4,7),wall=[wallPos.x,1.2,wallPos.z,2.6,1.25];blocks.push(wall);practiceWalls.push({x:wallPos.x,z:wallPos.z,block:wall,hp:120,maxHp:120,broken:false});navDirty=true;
+ practiceGates=[practiceSpot(7,-4.2),practiceSpot(10,0),practiceSpot(13,4.2)];practiceGateIndex=0;
+ let platformPos=practiceSpot(8,8);practicePlatform={...platformPos,w:4.5,d:4,y:1.4,practicePlatform:true};decks.push(practicePlatform);
+ let fx=Math.cos(playerFace),fz=Math.sin(playerFace);practiceBeacon=safePoint(player.x+fx*13,player.z+fz*13);
+ selectedSupportPowers=supportPowerChoices.map(v=>v.id);applySelectedSupportPowers();
  hazards=[];milestones=[];spawnT=Infinity;reinforceT=Infinity;stageTime=Infinity;cycleT=Infinity;charge=100;eventT=0;$("banner").textContent="";
  document.body.classList.toggle("practiceMode",true);$("practicePanel").hidden=false;renderPracticeGoals();
- banner("PRACTICE · TRY YOUR MOVES");hud();captureMouse()
+ $("practiceInteract").hidden=true;banner("PRACTICE · FOLLOW THE CYAN MARKER");hud();captureMouse()
 }
 function exitPractice(){
  if(!practiceActive||!practiceSnapshot)return;
  mode="practiceExit";hadLock=false;mouseLocked=false;releaseMouse();
  let s=practiceSnapshot,ui=practiceUI;
- ({relayMode,mirrorRun,reality,flowPlay,endlessDirector,peakCombo,nextRoute,expState,expCooldowns,phaseT,cloneT,evolution,expRunSaved,campaignStart,endlessGate,steerYaw,steerRate,moveVelocity,keyLookVelocity,keyPitchVelocity,lookInputT,player,enemies,hazards,particles,keys,cool,jumpT,jumpDuration,airBase,doubleUsed,dashT,slideT,slideCooldown,dashDir,facing,inv,slowT,charge,mods,spawnT,eventT,flowT,flow,visualT,stage,score,best,stageTime,total,hp,combo,comboTime,camYaw,lookYaw,moveBasis,inputSig,camMotion,playerFace,playerTurn,boom,cameraDt,stride,walkBlend,travel,footprints,footT,tryingMove,cue,cueT,milestones,milestoneT,collected,reinforceT,lookPitch,camPitch,pressure,cycleT,relocations,relocateCount,shiftPlanned,defeated,dashHits,attackFx,floaters,adv,overlayKind,runRecord,recordCelebrated,manualView,buttonLookWasActive}=s);
+ ({relayMode,mirrorRun,reality,flowPlay,endlessDirector,peakCombo,nextRoute,expState,expCooldowns,phaseT,cloneT,evolution,expRunSaved,campaignStart,endlessGate,steerYaw,steerRate,moveVelocity,keyLookVelocity,keyPitchVelocity,lookInputT,player,enemies,hazards,particles,keys,cool,jumpT,jumpDuration,airBase,doubleUsed,dashT,slideT,slideCooldown,dashDir,facing,inv,slowT,charge,mods,spawnT,eventT,flowT,flow,visualT,stage,score,best,stageTime,total,hp,combo,comboTime,camYaw,lookYaw,moveBasis,inputSig,camMotion,playerFace,playerTurn,boom,cameraDt,stride,walkBlend,travel,footprints,footT,tryingMove,cue,cueT,milestones,milestoneT,collected,reinforceT,lookPitch,camPitch,pressure,cycleT,relocations,relocateCount,shiftPlanned,defeated,dashHits,attackFx,floaters,adv,overlayKind,runRecord,recordCelebrated,manualView,buttonLookWasActive,practiceWalls,practiceBeacon,practiceHazardIndex,practiceHazardT,practiceSpawnT,practiceGates,practiceGateIndex,practicePlatform,selectedSupportPowers}=s);
  decks.splice(0,decks.length,...s.deckLayout);blocks.splice(0,blocks.length,...s.layout);navDirty=true;last=0;keys={};virtualKeys.clear();
  practiceActive=false;practiceSnapshot=null;practiceUI=null;practiceGoals.clear();
- document.body.classList.toggle("practiceMode",false);document.body.classList.toggle("relayActive",!!relayMode);$("practicePanel").hidden=true;
+ document.body.classList.toggle("practiceMode",false);document.body.classList.toggle("relayActive",!!relayMode);$("practicePanel").hidden=true;applySelectedSupportPowers();
  $("title").innerHTML=ui.title;$("desc").textContent=ui.desc;$("primary").textContent=ui.primary;$("primary").hidden=ui.primaryHidden;
  $("modes").hidden=ui.modesHidden;$("controlSelect").hidden=ui.controlsHidden;$("upgrade").hidden=ui.upgradeHidden;$("upgrade").replaceChildren(...ui.upgradeNodes);$("record").textContent=ui.record;
- $("banner").textContent=ui.banner;$("overlay").hidden=ui.overlayHidden;mode=practiceReturn;$("hud").hidden=mode!=="playing";
- if(mode==="playing"){hud();relayHud();captureMouse()}
+ $("banner").textContent=ui.banner;$("overlay").hidden=ui.overlayHidden;mode=practiceReturn;$("hud").hidden=mode!=="playing";$("pause").hidden=mode!=="playing";
+ if(mode==="playing"){hud();relayHud();captureMouse()}else document.body.classList.remove("compactPlay")
 }
 $("startPractice").onclick=startPractice;
 $("exitPractice").onclick=exitPractice;
+$("practiceInteract").onclick=expInteract;
 function jumpHeight(){
  if(!practiceActive&&reality&&(reality.event==="gravity"||reality.floatY>0))return reality.floatY;
  let t=clamp(jumpT/jumpDuration,0,1);
@@ -741,7 +794,7 @@ function jumpHeight(){
 }
 function playerSlide(){
  if(slideCooldown>0){setCue("Slide recharging · "+Math.ceil(slideCooldown)+"s");return}
- slideT=.48;slideCooldown=1.5;inv=Math.max(inv,.28);markPowerLessonUsed("slide");setCue("Slide");sfx("dash");burst(player.x,player.z,cyan,9)
+ slideT=.48;slideCooldown=1.5;inv=Math.max(inv,.28);markPowerLessonUsed("slide");practiceMark("slide");setCue("Slide");sfx("dash");burst(player.x,player.z,cyan,9)
 }
 function action(code){if(mode!=="playing")return;
  if(/^Digit[1-4]$/.test(code)){let option=supportPowerChoices.find(v=>v.id===selectedSupportPowers[Number(code.slice(5))-1]);if(option)action(option.code);return}
@@ -760,7 +813,7 @@ function action(code){if(mode!=="playing")return;
  if(code==="Space"&&reality?.event==="gravity"&&!practiceActive)return;
  if(code==="KeyX"&&charge<100){setCue("Timeline charge · "+Math.floor(charge)+"%");return}
  if(practiceActive){
-  let goal=({ShiftLeft:"dash",ShiftRight:"dash",Space:"jump",KeyF:"arc",KeyE:"pulse",KeyR:"pulse",KeyQ:"slow",KeyX:"ultimate"})[code];
+  let goal=({ShiftLeft:"dash",ShiftRight:"dash",Space:"jump",KeyF:"arc",KeyE:"pulse",KeyR:"nova",KeyQ:"slow",KeyB:"gravity",KeyX:"ultimate"})[code];
   if(goal)practiceMark(goal)
  }
  let dx=facing.x,dz=facing.z;
@@ -792,7 +845,7 @@ if(code==="KeyB"&&cool.gravity<=0){
 document.addEventListener("keydown",e=>{
  if(mode==="briefing"&&(e.code==="Enter"||e.code==="Space")){e.preventDefault();$("primary").click();return}
  if(mode==="playing"&&e.code==="Tab"&&!touchDevice&&controlStyle==="mouse"&&document.pointerLockElement===canvas){
-  e.preventDefault();mouseUiReleased=true;document.body.classList.add("uiCursor");releaseMouse();return
+  e.preventDefault();mouseUiReleased=true;document.body.classList.add("uiCursor");releaseMouse(true);return
  }
  if(mode==="playing"&&!e.repeat){
   let panelKey=({KeyM:"map",KeyV:"details",KeyH:"help"})[e.code];
@@ -841,6 +894,9 @@ function updateFlow(){
 }
 function steer(e,dt){
  mirrorBossMove(e,dt);
+ // Practice targets stay visible and still so players can learn each power
+ // without chasing a target that wandered behind the arena geometry.
+ if(practiceActive&&e.practiceTarget){e.faceTarget=Math.atan2(player.z-e.z,player.x-e.x);e.wind=0;e.lunge=0;return}
  // Marked Echoes wait beside the trap until the copied route springs it.
  if(e.taskEchoId&&e.echoWaiting&&!e.echoBaitHit){e.faceTarget=Math.atan2(player.z-e.z,player.x-e.x);return}
  if(e.boss&&adv.usage.arc>adv.usage.pulse&&dist(e,player)<7&&e.stun<=0){
@@ -1010,7 +1066,7 @@ function refreshControls(){
  document.body.classList.toggle("touchDevice",touchDevice);
  $("virtualControls").hidden=!touchDevice;
  $("fullscreenBtn").hidden=!touchDevice;$("expMenuBtn").setAttribute("aria-label","Settings");$("controlTitle").textContent=touchDevice?"TOUCH CONTROLS":"DESKTOP CONTROLS";
-  $("controlSummary").textContent=touchDevice?"Left side moves · right side looks · tap a power":"WASD / arrows move | right-click for continuous look | Tab for menus";
+  $("controlSummary").textContent=touchDevice?"Left side moves · right side looks · tap a power":"WASD / arrows move | click arena to capture mouse | Tab for menus";
  $("mouseHint").textContent=touchDevice?"Left moves · right looks · tap powers":"Right-click the arena for continuous mouse look; Tab or Esc releases the cursor · click menu controls";
 }
 let mobileLayoutState="",lastMobilePlaying=false,lastPortraitOrientation=false,touchLookHintUntil=0,touchLookHintDismissed=false;
@@ -1052,7 +1108,12 @@ function clearTouchControls(){
 }
 function updateTouchStick(e){
  let base=$("floatingStick").querySelector(".stickBase").getBoundingClientRect(),thumb=$("moveThumb").getBoundingClientRect(),radius=Math.max(1,(Math.min(base.width,base.height)-thumb.width)/2);
- let dx=e.clientX-touchOrigin.x,dy=e.clientY-touchOrigin.y,length=Math.hypot(dx,dy);
+ let dx=e.clientX-touchOrigin.x,dy=e.clientY-touchOrigin.y;
+ // Near the screen edge there is less room to drag. Scale the available
+ // travel so a downward gesture still reaches full reverse speed.
+ let verticalRoom=dy>0?innerHeight-touchOrigin.y-3:touchOrigin.y-3;
+ if(verticalRoom<radius)dy*=radius/Math.max(16,verticalRoom);
+ let length=Math.hypot(dx,dy);
  if(length>radius){dx=dx/length*radius;dy=dy/length*radius;length=radius}
  let magnitude=length/radius,dead=.12;
  if(magnitude<dead){touchMove.x=0;touchMove.z=0}else{let scaled=(magnitude-dead)/(1-dead);touchMove.x=dx/radius/magnitude*scaled;touchMove.z=dy/radius/magnitude*scaled}
@@ -1078,7 +1139,7 @@ function moveTouchPointer(e){
  if(e.pointerId===touchMovePointer&&controlStyle==="buttons")updateTouchStick(e);
  else if(e.pointerId===touchLookPointer&&controlStyle==="buttons"){
   let dx=e.clientX-touchLookPoint.x,dy=e.clientY-touchLookPoint.y;touchLookPoint={x:e.clientX,y:e.clientY};
-  let sensitivity=meta.lookSensitivity??1;touchLookPending.x+=clamp(dx,-100,100)*.0035*sensitivity;touchLookPending.y+=clamp(dy,-100,100)*.0035*sensitivity;lookInputT=.18;touchLookHold=1.2;manualView=true;touchLookHintDismissed=true;$("touchLookHint").hidden=true
+  let sensitivity=meta.lookSensitivity??1;touchLookPending.x+=clamp(dx,-100,100)*.005*sensitivity;touchLookPending.y+=clamp(dy,-100,100)*.005*sensitivity;lookInputT=.18;touchLookHold=1.2;manualView=true;touchLookHintDismissed=true;$("touchLookHint").hidden=true
  }
 }
 function releaseTouchPointer(e){
@@ -1108,18 +1169,29 @@ refreshControls();
 function captureMouse(){
  if(controlStyle!=="mouse")return;
  mouseUiReleased=true;document.body.classList.add("uiCursor");
- $("mouseHint").textContent="Right-click arena for continuous look / Tab releases cursor"
+ $("mouseHint").textContent="Click the arena to capture the mouse / Tab releases cursor";
+ $("captureLook").hidden=mode!=="playing"||touchDevice||!!document.pointerLockElement
 }
+function requestMouseCapture(){
+ if(mode!=="playing"||controlStyle!=="mouse"||touchDevice||hudPanel||document.pointerLockElement===canvas)return;
+ if(!canvas.requestPointerLock){setCue("Mouse capture unavailable in this browser");return}
+ try{
+  let result=canvas.requestPointerLock();
+  if(result&&result.catch)result.catch(()=>{setCue("Mouse capture unavailable / click the arena to retry");$("captureLook").hidden=false})
+ }catch(err){setCue("Mouse capture unavailable / click the arena to retry")}
+}
+$("captureLook").onclick=requestMouseCapture;
 function queueMouseLook(dx,dy,gain){
  dx=clamp(dx,-120,120);dy=clamp(dy,-120,120);
  let sensitivity=meta.lookSensitivity??1;
  mouseLookPendingX+=dx*gain*sensitivity;mouseLookPendingY+=dy*gain*sensitivity;
  lookInputT=.4;manualView=true
 }
-function releaseMouse(){
+function releaseMouse(showPrompt=false){
  orbiting=false;mouseHasPoint=false;mouseLocked=false;hadLock=false;
  mouseLookPendingX=0;mouseLookPendingY=0;
  document.body.classList.add("uiCursor");
+ $("captureLook").hidden=!(showPrompt&&mode==="playing"&&controlStyle==="mouse"&&!touchDevice&&!hudPanel);
  if(document.pointerLockElement===canvas&&document.exitPointerLock)document.exitPointerLock()
 }
 document.addEventListener("pointerlockchange",()=>{
@@ -1127,21 +1199,16 @@ document.addEventListener("pointerlockchange",()=>{
  mouseLocked=locked;hadLock=locked;mouseHasPoint=false;
  if(locked&&(mode!=="playing"||controlStyle!=="mouse"||hudPanel)){releaseMouse();return}
  document.body.classList.toggle("uiCursor",!locked);
- $("mouseHint").textContent=locked?"Mouse captured / Tab or Esc releases":"Right-click arena for continuous look / Tab releases cursor";
- if(wasLocked&&!locked&&mode==="playing"&&!hudPanel)pause()
+ $("captureLook").hidden=locked||mode!=="playing"||controlStyle!=="mouse"||touchDevice;
+ $("mouseHint").textContent=locked?"Mouse captured / Tab or Esc releases":"Click arena to capture mouse / Tab releases cursor";
+ if(wasLocked&&!locked&&mode==="playing"&&!hudPanel){setCue("Mouse released · click the arena to recapture");$("captureLook").hidden=false}
 });
 canvas.addEventListener("pointerdown",e=>{
  if(mode!=="playing"||controlStyle!=="mouse"||hudPanel)return;
+ if(e.pointerType==="mouse"&&(e.button===0||e.button===2)&&document.pointerLockElement!==canvas)requestMouseCapture();
  if(e.button===0)beginArcHold();
  if(e.button===2){
   e.preventDefault();
-  if(document.pointerLockElement===canvas){releaseMouse();return}
-  if(canvas.requestPointerLock){
-   try{
-    let result=canvas.requestPointerLock();
-    if(result&&result.catch)result.catch(()=>setCue("Mouse capture unavailable / move over arena to look"))
-   }catch(err){setCue("Mouse capture unavailable / move over arena to look")}
-  }
  }
 });
 function releaseArcPointer(e){if(arcPointerId===null||arcPointerId===e.pointerId){arcHeld=false;arcPointerId=null}}
@@ -1155,7 +1222,7 @@ document.addEventListener("mousemove",e=>{
  }
  // Free cursor mode leaves the HUD available for clicks.
  if(e.target!==canvas||e.clientY<90||e.clientX>innerWidth-125){mouseHasPoint=false;return}
- if(!mouseHasPoint){mouseLastX=e.clientX;mouseLastY=e.clientY;mouseHasPoint=true;return}
+  if(!mouseHasPoint){mouseLastX=e.clientX;mouseLastY=e.clientY;mouseHasPoint=true;return}
  let dx=e.clientX-mouseLastX,dy=e.clientY-mouseLastY;
  mouseLastX=e.clientX;mouseLastY=e.clientY;
  if(dx||dy)queueMouseLook(dx,dy,.0038)
@@ -1240,25 +1307,28 @@ function tick(dt){
  // Resolve a direction against the view when the input changes. Holding a
  // direction keeps that world heading stable as the camera follows the turn.
  let moveStrength=Math.min(1,Math.hypot(x,z)),sig=Math.round(x*100)+","+Math.round(z*100),active=moveStrength>.06,zone=zoneAt(player.x,player.z);
+  let touchBack=touchDevice&&controlStyle==="buttons"&&isTouchBack(x,z);
  let movementYaw=playerFace;
  if(active){
   if(touchDevice&&controlStyle==="buttons"){
-   // Keep a held stick on its original world heading while the camera follows.
-   let direction=Math.atan2(x,-z),delta=touchDirectionAngle===null?0:Math.atan2(Math.sin(direction-touchDirectionAngle),Math.cos(direction-touchDirectionAngle));
-   if(touchDirectionAngle===null||Math.abs(delta)>.6){
-    if(touchDirectionAngle!==null)moveBasis=lookYaw;
-    touchDirectionAngle=direction
-   }
+   // The gesture keeps its initial view basis. Camera follow must not
+   // reinterpret a held or changing stick direction as a new heading.
+   touchDirectionAngle=Math.atan2(x,-z)
   }
   else if(sig!==inputSig||lookActive||mouseLocked)moveBasis=lookYaw;
   let f=-z,r=x;
   let tx=Math.sin(moveBasis)*f+Math.cos(moveBasis)*r;
   let tz=-Math.cos(moveBasis)*f+Math.sin(moveBasis)*r;
+  if(touchBack){
+   // Backpedal along the character's actual facing, even while the
+   // follow camera is still catching up after a turn.
+   tx=-Math.cos(playerFace)*z-Math.sin(playerFace)*x;tz=-Math.sin(playerFace)*z+Math.cos(playerFace)*x
+  }
   if(zone?.type==="reverse"){tx=-tx;tz=-tz}
   movementYaw=Math.atan2(tz,tx);
   // Straight reverse movement keeps the character facing forward.
   if(controlStyle==="mouse"&&lookActive)steerYaw=lookYaw-Math.PI/2;
-  else if(z>.06&&Math.abs(x)<.08)steerYaw=playerFace;
+  else if(touchBack||z>.06&&Math.abs(x)<.08)steerYaw=playerFace;
   else steerYaw=movementYaw
  }else if(lookInputT>0||Math.abs(keyLookVelocity)>.01){
   steerYaw=lookYaw-Math.PI/2
@@ -1267,7 +1337,7 @@ function tick(dt){
  let turnOmega=touchDevice?3.2:controlStyle==="buttons"?3.6:6,turnMaxSpeed=touchDevice?1.65:controlStyle==="buttons"?1.35:3.4;
  playerFace=turnAngle(playerFace,steerYaw,playerTurn,dt,turnOmega,turnMaxSpeed);
  facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};
- if(touchDevice&&controlStyle==="buttons"&&active&&touchLookPointer===null&&touchLookHold<=0&&!(z>.06&&Math.abs(x)<.08)){
+  if(touchDevice&&controlStyle==="buttons"&&active&&touchLookPointer===null&&touchLookHold<=0&&!isTouchBack(x,z)){
   let target=playerFace+Math.PI/2,delta=Math.atan2(Math.sin(target-lookYaw),Math.cos(target-lookYaw));
   lookYaw+=clamp(delta*(1-Math.exp(-3*dt)),-1.8*dt,1.8*dt)
  }
@@ -1275,7 +1345,7 @@ function tick(dt){
  if(!touchDevice&&!mouseLocked&&(!manualView||controlStyle==="buttons")&&!lookActive&&Math.abs(keyLookVelocity)<=.01){
   lookYaw=playerFace+Math.PI/2
  }
- camYaw=turnAngle(camYaw,lookYaw,camMotion,dt,7,4.2);
+  camYaw=turnAngle(camYaw,lookYaw,camMotion,dt,touchDevice?9:7,touchDevice?5.8:4.2);
  camPitch+=(lookPitch-camPitch)*(1-Math.exp(-9*dt));
  let sliding=slideT>0||!!(mirrorRun?.slideT>0&&!practiceActive);
  let speed=5*(1+Math.min(1.2,mods.speed*.12))*(adv.over>0?1.35:1);
@@ -1290,7 +1360,7 @@ function tick(dt){
    // Steer velocity toward the requested heading while the character turns.
    // Clamping cos(turn error) to zero made backward and sharp turns appear stuck.
    let targetSpeed=sliding?speed:active?speed*moveStrength:0;
-   let reverseOnly=z>.06&&Math.abs(x)<.08;
+   let reverseOnly=touchBack||z>.06&&Math.abs(x)<.08;
    let targetHeading=active?(controlStyle==="buttons"&&!reverseOnly?playerFace:movementYaw):playerFace;
    let targetX=Math.cos(targetHeading)*targetSpeed,targetZ=Math.sin(targetHeading)*targetSpeed;
    let currentSpeed=Math.hypot(moveVelocity.x,moveVelocity.z);
@@ -1318,7 +1388,7 @@ function tick(dt){
  if(relayMode&&!practiceActive){hudFrame(dt);relayHud();return}
  walkBlend+=(Math.min(1,travel/4)-walkBlend)*(1-Math.exp(-dt*12));
  if(practiceActive){
-  if(moved>.001)practiceMark("move");updatePractice(dt);
+ if(moved>.001){practiceMark("move");if(touchBack||pressed("KeyS")||pressed("ArrowDown"))practiceMark("back")}updatePractice(dt);
  }else{
   if(!expState?.arena)shiftArena(dt);updateMilestones(dt);progressEndless(dt);
   if(runType!=="staged"){
@@ -1352,7 +1422,7 @@ function tick(dt){
   }
  }
  if(mode!=="playing")return;
- hazards=hazards.filter(h=>{if(h.age<h.life)return true;if(h.near&&!h.hit)reward(h.perfect);
+ hazards=hazards.filter(h=>{if(h.age<h.life)return true;if(practiceActive&&h.practiceHazard&&h.perfect&&!h.hit)practiceMark("dodge");if(h.near&&!h.hit)reward(h.perfect);
  if(h.taskEvade&&h.perfect&&expState?.main?.type==="evade"&&!expState.risk){
   expState.main.progress++;banner("DODGE CREDIT · "+expState.main.progress+"/"+expState.main.goal)
  }
@@ -1612,7 +1682,7 @@ function render(){
   box(f.x,.035,f.z,.26*a,.025,.37*a,[.08*a,.55*a,.68*a],.65,0,Math.PI/2-f.face)
  }
  let floor=terrainY(player.x,player.z);
- let backStep=pressed("KeyS")||pressed("ArrowDown");
+ let backStep=pressed("KeyS")||pressed("ArrowDown")||(touchDevice&&isTouchBack(touchSteer.x,touchSteer.z));
  bot(player.x,player.z,terrainY(player.x,player.z)+height+adv.wallY+.05,skins[meta.skin][1],1,playerFace,Math.min(1,walkBlend+Math.abs(playerTurn.v)*.045),backStep?-stride:stride,!practiceActive&&reality?.floatY>3.3,slideT>0||mirrorRun?.slideT>0?"slide":dashT>0?"dash":jumpT>0?"air":"");
  if(dashT>0&&fxBudget>.5){
   for(let i=1;i<=3;i++){
@@ -1751,6 +1821,7 @@ function rewindTime(){
  let h=adv.history[Math.max(0,adv.history.length-distance)];
  if(blocked(h.x,h.z)){setCue("Rewind path blocked");return}
  reality.friend={frames,index:0,t:0,life:frames.length*.1+.6,hitT:0};
+ practiceMark("rewind");
  if(echoLink){
   mission.linkArmed=true;mission.replayTriggered=false;mission.linkHold=0;
   let target=echoBaitTarget(mission);if(target){target.echoWaiting=true;target.echoBaitHit=false}
@@ -1887,6 +1958,8 @@ try{
  if(saved&&typeof saved==="object")meta={...meta,...saved}
 }catch{}
 if(!meta.flowSettingsV1){meta.briefings=false;meta.flowSettingsV1=true;try{localStorage.setItem("echo-expedition-v1",JSON.stringify(meta))}catch{}}
+// Restore task guidance for the current release. The setting can still be changed.
+if(!meta.taskRouteV2){meta.showNavigation=true;meta.taskRouteV2=true;try{localStorage.setItem("echo-expedition-v1",JSON.stringify(meta))}catch{}}
 function saveMeta(){try{localStorage.setItem("echo-expedition-v1",JSON.stringify(meta))}catch{}}
 let peakCombo=1,campaignStart=1,nextRoute=null,expState=null,expCooldowns=Array(8).fill(0),phaseT=0,cloneT=0,evolution=false,expRunSaved=false;
 function worldIndex(){return Math.min(9,Math.floor((Math.max(1,stage)-1)/10)%10)}
@@ -2138,7 +2211,7 @@ function hudObjectiveProgress(o){
 }
 
 const combatTasks=["eliminate","powerhunt","streak","ambush","breach","counterhunt"];
-function taskWall(block){return (expState?.arena?.walls||expState?.main?.walls)?.find(w=>w.block===block&&!w.broken)}
+function taskWall(block){return (practiceActive?practiceWalls:expState?.arena?.walls||expState?.main?.walls)?.find(w=>w.block===block&&!w.broken)}
 function createBreachWalls(o){
  o.walls=[];let count=o.campaignWithin==null?Math.min(5,2+Math.floor(o.difficulty/3)):2+Math.floor(o.campaignWithin/2),sites=[o.p,o.q,o.r];
  while(sites.length<count)sites.push(fieldSite(sites[sites.length-1],sites));
@@ -2164,8 +2237,8 @@ function createBreachWalls(o){
  o.goal=o.walls.length;navDirty=true
 }
 function hitTaskWalls(kind,range,amount,cone=false,aim=null){
- if(practiceActive||expState?.risk||expState?.secretRoom)return;
- let o=expState?.main;let walls=expState?.arena?.walls||(["endless","staged"].includes(runType)&&o?.type==="breach"?o.walls:null);if(!walls)return;
+ if(expState?.risk||expState?.secretRoom)return;
+ let o=expState?.main;let walls=practiceActive?practiceWalls:expState?.arena?.walls||(["endless","staged"].includes(runType)&&o?.type==="breach"?o.walls:null);if(!walls)return;
  for(let w of walls){
   if(w.broken||kind==="dash"&&w.dashHit)continue;
   let direction=aim||{x:Math.cos(playerFace),z:Math.sin(playerFace)},d=dist(player,w),dot=((w.x-player.x)*direction.x+(w.z-player.z)*direction.z)/(d||1);
@@ -2174,7 +2247,7 @@ function hitTaskWalls(kind,range,amount,cone=false,aim=null){
   w.hp-=amount;
   floaters.push({x:w.x,z:w.z,y:2.7,text:w.hp<=0?"BREACHED":Math.ceil(w.hp)+" HP",life:.8,color:"#ffda65"});
   if(w.hp<=0){
-   w.broken=true;if(!expState?.arena)o.progress++;
+   w.broken=true;if(practiceActive)practiceMark("breach");else if(!expState?.arena)o.progress++;
    let i=blocks.indexOf(w.block);if(i>=0)blocks.splice(i,1);
    navDirty=true;relocations=[];shiftPlanned=false;
    if(expState?.arena){
@@ -2183,8 +2256,8 @@ function hitTaskWalls(kind,range,amount,cone=false,aim=null){
     charge=Math.min(100,charge+8)
    }
    burst(w.x,w.z,orange,24);sfx("burst");
-   if(!expState?.arena&&o?.type==="breach")flowNotice("BARRIER BROKEN · "+Math.floor(o.progress)+" / "+Math.floor(o.goal),1.7);
-   banner(o?.type==="breach"?"BARRIER BROKEN":"COVER BROKEN")
+   if(!practiceActive&&!expState?.arena&&o?.type==="breach")flowNotice("BARRIER BROKEN · "+Math.floor(o.progress)+" / "+Math.floor(o.goal),1.7);
+   banner(practiceActive?"TRAINING BARRIER BROKEN":o?.type==="breach"?"BARRIER BROKEN":"COVER BROKEN")
   }
  }
 }
@@ -2430,7 +2503,15 @@ function objectiveText(o){
  return ({capture:"Capture the relay",escort:"Deliver the core",defense:"Defend the relay",escape:"Reach the exit",survive:"Survive the phase",challenge:"Defeat challenge Echoes",sequence:"Activate the relays",salvage:"Recover and deliver the core",scan:"Scan the anomaly",hunt:"Hunt marked Echoes",sync:"Link the two switches",surge:"Stabilize the surge",eliminate:"Defeat Echoes",powerhunt:"Get kills with different attacks",streak:"Build an Echo defeat streak",ambush:"Defeat the ambush group",breach:"Destroy the orange barriers",survey:"Scan each location",supply:"Collect the supply caches",patrol:"Secure each relay",intercept:"Catch the moving beacon",branch:"Choose a mission route",gates:"Pass through the gates",evade:"Dodge the warning bursts",hold:"Hold the zone",counterhunt:"Break the Echo shields",echoLink:"Trap and strike the Echo"})[o.type]
 }
 function expInteract(){
- if(mode!=="playing"||practiceActive||!expState)return;
+ if(mode!=="playing")return;
+ if(practiceActive){
+  if(dist(player,practiceBeacon)>2.5){setCue("Follow the cyan marker");return}
+  practiceMark("interact");
+  let fx=Math.cos(playerFace),fz=Math.sin(playerFace),rx=-fz,rz=fx;
+  practiceBeacon=safePoint(player.x+fx*11+rx*rand(-4,4),player.z+fz*11+rz*rand(-4,4));
+  $("practiceInteract").hidden=true;banner("BEACON REACHED · NEXT PRACTICE TASK");return
+ }
+ if(!expState)return;
  let e=expState;
  if(mirrorRun&&mirrorInteract())return;
  if(mirrorRun)return;
@@ -2739,23 +2820,37 @@ let guideGeometryCache={};
 function drawRoute(key,goal,c){
  let approach=walkableGuideGoal(goal);if(!approach)return;
  let cached=guideGeometryCache[key],path;
- if(cached&&dist(cached.player,player)<.8&&dist(cached.goal,approach)<1&&visualT-cached.time<.8&&!navDirty){
-  path=cached.path
+ if(cached&&dist(cached.player,player)<.8&&dist(cached.goal,goal)<1&&visualT-cached.time<.8&&!navDirty){
+  path=cached.path;approach=cached.approach
  }else{
   path=findGuidePath({x:player.x,z:player.z},{x:approach.x,z:approach.z});
-  guideGeometryCache[key]={player:{...player},goal:{...approach},time:visualT,path}
+  // A marker may sit against cover on an isolated edge. Try another
+  // nearby walkable approach before giving up on the route.
+  if(!path.length){
+   for(let i=0;i<12&&!path.length;i++){
+    let a=i*Math.PI/6,q={x:goal.x+Math.cos(a)*2.2,z:goal.z+Math.sin(a)*2.2};
+    if(blocked(q.x,q.z,.65))continue;
+    let trial=findGuidePath({x:player.x,z:player.z},q);
+    if(trial.length){path=trial;approach=q}
+   }
+  }
+  guideGeometryCache[key]={player:{...player},goal:{x:goal.x,z:goal.z},approach:{...approach},time:visualT,path}
  }
  // Moving dashes follow the same obstacle-aware route as the task marker.
- let spacing=.85,offset=(visualT*.8)%spacing,travelled=0,next=offset;
- for(let i=1;i<path.length&&travelled<120;i++){
+ let spacing=.82,offset=(visualT*.8)%spacing,travelled=0,next=offset;
+ for(let i=1;i<path.length&&travelled<180;i++){
   let a=path[i-1],b=path[i],d=dist(a,b);if(d<.001)continue;
-  let span=Math.min(d,120-travelled),angle=-Math.atan2(b.z-a.z,b.x-a.x);
+  let span=Math.min(d,180-travelled),angle=-Math.atan2(b.z-a.z,b.x-a.x);
   while(next<travelled+span){
    let t=(next-travelled)/d,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;
-   box(x,terrainY(x,z)+.15,z,.42,.04,.15,c,1.2,0,angle);
+   box(x,terrainY(x,z)+.19,z,.54,.07,.23,c,1.5,0,angle);
    next+=spacing
   }
   travelled+=span
+ }
+ if(path.length&&dist(player,approach)>2.5){
+  let last=path[path.length-1];
+  circle(last.x,last.z,.72,c,terrainY(last.x,last.z)+.17,12)
  }
 }
 // Shared by the HUD and the world route so both always point to the same target.
@@ -2796,9 +2891,19 @@ function syncTaskNavigation(){
  }
 }
 function renderGuidance(){
- if(meta.showNavigation===false||mode!=="playing"||practiceActive||!expState||expState.secretRoom||mirrorRun||relayMode||demoRun)return;
+ if(meta.showNavigation===false||mode!=="playing")return;
+ if(practiceActive){let target=practiceNavigationTarget();if(target)drawRoute("practice",target,cyan);return}
+ if(!expState||expState.secretRoom||mirrorRun||relayMode||demoRun)return;
  let o=expState.risk||expState.main,p=taskNavigationTarget(o);
  if(p)drawRoute("task",p,expState.arena&&reality?.open&&p.color?p.color:markerStyle(o).color)
+}
+function practiceNavigationTarget(){
+ if(!practiceGoals.has("gates")){let gate=practiceGates[practiceGateIndex];if(gate)return gate}
+ if(!practiceGoals.has("platform")&&practicePlatform)return practicePlatform;
+ if(!practiceGoals.has("breach")){let wall=practiceWalls.find(v=>!v.broken);if(wall)return wall}
+ if(!practiceGoals.has("hit")){let target=enemies.filter(e=>e.practiceTarget&&!e.dead).sort((a,b)=>dist(a,player)-dist(b,player))[0];if(target)return target}
+ if(!practiceGoals.has("dodge")){let h=hazards.filter(v=>v.practiceHazard&&!v.hit&&v.type==="burst").sort((a,b)=>dist(a,player)-dist(b,player))[0];if(h)return h}
+ return practiceBeacon||null
 }
 function drawMilestoneToken(m,c){
  let y=terrainY(m.x,m.z),bob=Math.sin(visualT*3+m.x)*.1;
@@ -2813,7 +2918,19 @@ function drawMilestoneToken(m,c){
 }
 
 function renderExpedition(){
- if(!expState||practiceActive)return;
+ if(practiceActive){
+  let p=practiceBeacon;if(p){let y=terrainY(p.x,p.z),bob=Math.sin(visualT*3)*.12;circle(p.x,p.z,1.25,cyan,y+.12,28);box(p.x,y+1.05+bob,p.z,.42,1.3,.42,cyan,1);box(p.x,y+1.78+bob,p.z,.75,.12,.75,cyan,.9,0,visualT*.7);box(p.x,y+2.12+bob,p.z,.2,.3,.2,cyan,1)}
+  for(let i=practiceGateIndex;i<practiceGates.length;i++){
+   let gate=practiceGates[i],color=i===practiceGateIndex?cyan:violet,angle=Math.atan2(gate.z-player.z,gate.x-player.x),rx=-Math.sin(angle),rz=Math.cos(angle),y=terrainY(gate.x,gate.z);
+   circle(gate.x,gate.z,1.5,color,y+.11,28);
+   box(gate.x+rx*1.15,y+1,gate.z+rz*1.15,.18,2,.18,color,.85);
+   box(gate.x-rx*1.15,y+1,gate.z-rz*1.15,.18,2,.18,color,.85);
+   box(gate.x,y+2,gate.z,2.45,.18,.18,color,.85,0,angle+Math.PI/2)
+  }
+  if(practicePlatform&&!practiceGoals.has("platform")){let y=terrainY(practicePlatform.x,practicePlatform.z);circle(practicePlatform.x,practicePlatform.z,2.2,gold,y+.13,28);box(practicePlatform.x,y+.2,practicePlatform.z,1.3,.12,1.3,gold,.8)}
+  return
+ }
+ if(!expState)return;
  let e=expState,o=e.main,c=worlds[worldIndex()][2];
  if(e.arena){
   if(!e.secretFound&&e.secret){let p=e.secret;box(p.x,.4,p.z,.7,.8,.7,violet,.7);circle(p.x,p.z,1.4,violet,.1,24)}
