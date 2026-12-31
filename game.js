@@ -1215,7 +1215,7 @@ function syncTaskCard(){
  card.classList.toggle("taskExpanded",active&&taskCardExpanded);
  card.classList.remove("taskActionsOnly");
  card.classList.toggle("hasInteract",active&&!$("expInteract").hidden);
- card.classList.toggle("hasRewind",active&&!$("relayRewindBtn").hidden);
+ card.classList.remove("hasRewind");
  button.hidden=!active;button.textContent=taskCardExpanded?"Task −":"Task +";
  button.setAttribute("aria-expanded",String(active&&taskCardExpanded));
  button.setAttribute("aria-label",taskCardExpanded?"Close goal details":"Show goal details");
@@ -2397,6 +2397,7 @@ function syncCoreRewindButton(){
   next=!crossed?"Cross pink first":dist(player,mission.p)>2.8?"Return to cyan":"Rewind + Echo"
  }
  button.textContent=remaining>0?prefix+"Rewind "+remaining+"s":prefix+next;
+ button.classList.toggle("cool",remaining>0);
  button.title="Rewind "+(required?"4":"3")+" seconds. Your Echo clone replays that route and interrupts Echoes.";
  button.setAttribute("aria-label","Rewind and send your Echo clone"+(remaining>0?"; ready in "+remaining+" seconds":next==="Rewind + Echo"?"":"; "+next));
 }
