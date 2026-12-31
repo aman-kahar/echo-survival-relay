@@ -2438,16 +2438,29 @@ body:not(.uiCursor) canvas {cursor:none}
  body:not(.touchDevice):is([data-overlay="menu"],[data-overlay="end"]) #overlay #modes .choice span {font-size:15px!important}
 }
 
-/* Desktop Rewind matches its mobile purple pill, while other powers keep their circles. */
+/* Match mobile power geometry: circular primary actions and capsule special powers. */
 @media (pointer:fine) {
- body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) :is(.quickPower,.secondaryPower) {
-  border-radius:50%!important;border:1px solid rgba(110,214,232,.65)!important;
-  background:rgba(10,25,40,.55)!important;box-shadow:0 0 10px rgba(78,218,239,.08),inset 0 0 10px rgba(57,172,195,.08)!important;
+ body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) .quickPower {
+  border-radius:50%!important;border:1px solid rgba(100,194,211,.52)!important;
+  background:rgba(10,24,40,.38)!important;box-shadow:0 0 10px rgba(78,218,239,.08),inset 0 0 10px rgba(57,172,195,.08)!important;
   color:#e2faff!important;transition:background-color .14s ease,border-color .14s ease,transform .14s ease,box-shadow .14s ease!important;
  }
- body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) :is(.quickPower,.secondaryPower):hover {
+ body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) .quickPower:hover {
   border-color:rgba(128,239,255,.95)!important;background:rgba(22,57,76,.78)!important;
   box-shadow:0 0 14px rgba(75,219,241,.2),inset 0 0 12px rgba(57,172,195,.12)!important;transform:scale(1.04)!important;
+ }
+ body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) .secondaryPower {
+  box-sizing:border-box!important;width:max-content!important;height:var(--power-size)!important;
+  min-width:var(--power-size)!important;max-width:calc(var(--power-size) + 18px)!important;
+  min-height:var(--power-size)!important;max-height:var(--power-size)!important;
+  padding:5px 8px!important;border-radius:999px!important;overflow:visible!important;
+  border:1px solid rgba(100,194,211,.52)!important;background:rgba(10,24,40,.38)!important;
+  box-shadow:0 0 10px rgba(78,218,239,.08),inset 0 0 10px rgba(57,172,195,.08)!important;
+  color:#e2faff!important;transition:background-color .14s ease,border-color .14s ease,transform .14s ease,box-shadow .14s ease!important;
+ }
+ body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) .secondaryPower:hover {
+  border-color:rgba(128,239,255,.95)!important;background:rgba(22,57,76,.78)!important;
+  box-shadow:0 0 14px rgba(75,219,241,.2),inset 0 0 12px rgba(57,172,195,.12)!important;transform:scale(1.035)!important;
  }
  body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) :is(.quickPower,.secondaryPower) .touchIcon {
   display:block!important;order:0!important;font-size:12px!important;line-height:1!important;color:#9cf4ff!important
@@ -2455,13 +2468,14 @@ body:not(.uiCursor) canvas {cursor:none}
  body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) :is(.quickPower,.secondaryPower) kbd {order:1!important;font-size:8px!important;padding:1px 3px!important}
  body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) :is(.quickPower,.secondaryPower) b {order:2!important;font-size:9px!important;line-height:1.05!important}
  body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) :is(.quickPower,.secondaryPower) small {order:3!important;font-size:7px!important;line-height:1!important}
- body:not(.touchDevice).compactPlay #hud #powerPanel #relayRewindBtn.signaturePower:not([hidden]) {
+ body:not(.touchDevice).compactPlay #hud #powerPanel:not([hidden]):not(.powerBoxClosed) #relayRewindBtn.signaturePower:not([hidden]) {
   display:flex!important;flex:0 0 auto!important;align-self:center!important;justify-self:center!important;
-  box-sizing:border-box!important;width:max-content!important;height:42px!important;
-  min-width:126px!important;max-width:min(166px,18vw)!important;min-height:42px!important;max-height:42px!important;
-  padding:6px 12px!important;border-radius:999px!important;
-  border:1px solid rgba(181,141,255,.7)!important;background:rgba(20,15,38,.58)!important;
-  color:#e9dcff!important;font:700 11px/1.15 Consolas,monospace!important;
+  box-sizing:border-box!important;width:var(--power-size)!important;height:var(--power-size)!important;
+  min-width:var(--power-size)!important;max-width:calc(var(--power-size) + 18px)!important;
+  min-height:var(--power-size)!important;max-height:var(--power-size)!important;
+  padding:5px 8px!important;border-radius:999px!important;
+  border:1px solid rgba(181,141,255,.7)!important;background:rgba(20,15,38,.48)!important;
+  color:#e9dcff!important;font:700 9px/1.15 Consolas,monospace!important;
   white-space:normal!important;overflow-wrap:normal!important;text-align:center!important;
  }
 }

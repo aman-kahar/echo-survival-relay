@@ -1731,15 +1731,35 @@ function render(){
  }
  for(let p of particles){if(p.ring){circle(p.x,p.z,p.ring*(1-p.life/.4),p.c,.09,24)}else box(p.x,Math.max(.1,p.y),p.z,.13,.13,.13,p.c,1)}
 }
+let loopFaultLatched=false,renderFaulted=false;
+function recoverLoopFault(error,phase){
+ console.error("Echo Survival frame error ("+phase+")",error);
+ if(phase==="render")renderFaulted=true;
+ if(loopFaultLatched)return;
+ loopFaultLatched=true;arcFiring=false;arcHeld=false;arcRepeat=0;keys={};virtualKeys.clear();clearTouchControls();releaseMouse();mode="paused";
+ try{
+  panel("paused","Run<br><em>interrupted</em>","A gameplay error was caught and the run was paused safely. Return home and restart.","Return home →");
+  $("primary").onclick=()=>{loopFaultLatched=false;renderFaulted=false;returnToMenu()};
+  $("modes").hidden=true;$("controlSelect").hidden=true;$("upgrade").hidden=true
+ }catch(uiError){console.error("Echo Survival recovery UI error",uiError)}
+}
 function loop(t){
- syncMobileLayout();
- let raw=last?(t-last)/1000:0;
- if(raw>0&&raw<.25){
-  frameAverage=frameAverage*.95+raw*.05;
-  let target=frameAverage>1/38?.72:frameAverage>1/52?.85:1;
-  renderScale+=(target-renderScale)*.04;fxBudget=frameAverage>1/38?.45:frameAverage>1/52?.7:1
- }
- let dt=Math.min(.04,raw);last=t;visualT+=dt;if(eventT>0){eventT-=dt;if(eventT<=0)$("banner").textContent=""}tick(dt);if(mode==="menu"||mode==="end")updateMenuPreview(dt);render();requestAnimationFrame(loop)}
+ // Schedule the next frame first so one malformed mission state cannot kill the game loop.
+ requestAnimationFrame(loop);
+ let phase="layout";
+ try{
+  syncMobileLayout();
+  let raw=last?(t-last)/1000:0;
+  if(raw>0&&raw<.25){
+   frameAverage=frameAverage*.95+raw*.05;
+   let target=frameAverage>1/38?.72:frameAverage>1/52?.85:1;
+   renderScale+=(target-renderScale)*.04;fxBudget=frameAverage>1/38?.45:frameAverage>1/52?.7:1
+  }
+  let dt=Math.min(.04,raw);last=t;visualT+=dt;if(eventT>0){eventT-=dt;if(eventT<=0)$("banner").textContent=""}
+  phase="simulation";tick(dt);if(mode==="menu"||mode==="end")updateMenuPreview(dt);
+  phase="render";if(!renderFaulted)render()
+ }catch(error){recoverLoopFault(error,phase)}
+}
 
 function updateMenuPreview(dt){
  // A small traversal loop shows the player walking, jumping, and dashing in the live arena.
