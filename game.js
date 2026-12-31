@@ -282,7 +282,7 @@ function updateStartButton(){if(mode==="menu"||mode==="end"){
  let button=$("primary");button.hidden=false;button.disabled=false;button.onclick=primaryAction;
  button.textContent=runType==="staged"?"Choose Campaign →":"Start Endless →"
 }}
-function panel(kind,title,desc,button){$("mobileBriefing").hidden=true;document.body.classList.remove("compactPlay");document.body.dataset.overlay=kind;resetHudPanel();$("expHud").hidden=true;$("pause").hidden=true;overlayKind=kind;$("overlay").hidden=false;$("hud").hidden=true;$("title").innerHTML=title;$("desc").textContent=desc;$("primary").textContent=button;$("primary").hidden=false;$("modes").hidden=kind!=="menu"&&kind!=="end";$("controlSelect").hidden=kind!=="menu"&&kind!=="end";$("upgrade").hidden=true;$("upgrade").replaceChildren();$("record").textContent="PERSONAL BEST · "+String(best).padStart(6,"0");if(kind==="menu"||kind==="end")updateStartButton()}
+function panel(kind,title,desc,button){$("mobileBriefing").hidden=true;document.body.classList.remove("compactPlay");document.body.dataset.overlay=kind;resetHudPanel();$("expHud").hidden=true;$("pause").hidden=true;overlayKind=kind;$("overlay").hidden=false;$("hud").hidden=true;$("title").innerHTML=kind==="menu"&&title==="Echo<br><em>Survival</em>"?'<span class="titleEcho">Echo</span><br><em class="titleSurvival">Survival</em>':title;$("desc").textContent=desc;$("primary").textContent=button;$("primary").hidden=false;$("modes").hidden=kind!=="menu"&&kind!=="end";$("controlSelect").hidden=kind!=="menu"&&kind!=="end";$("upgrade").hidden=true;$("upgrade").replaceChildren();$("record").textContent="PERSONAL BEST · "+String(best).padStart(6,"0");if(kind==="menu"||kind==="end")updateStartButton()}
 function endRun(win){if(demoRun||relayMode){returnToMenu();$("desc").textContent="That run ended. Choose a mode and start again when you’re ready.";return}relayClear();if(practiceActive){exitPractice();return}
  if(mirrorRun){
   mode="mirrorRetry";releaseMouse();keys={};arcHeld=false;arcFiring=false;
@@ -2456,25 +2456,14 @@ function drawTaskToken(p,o){
   let a=j*Math.PI*2/3;box(p.x+Math.cos(a)*2.55,y+.07,p.z+Math.sin(a)*2.55,.22,.1,.22,c,.8)
  }
 }
-let routeCache={};
-function routeTo(key,goal,dt=0){
- if(!goal){delete routeCache[key];return []}
- let entry=routeCache[key],changed=!entry||dist(entry.goal,goal)>2||entry.age>.8||navDirty;
- if(changed){
-  entry={goal:{x:goal.x,z:goal.z},field:makeFlow(goal.x,goal.z),age:0};routeCache[key]=entry
- }else entry.age+=dt||1/60;
- let [gx,gz]=gridPos(player.x,player.z),field=entry.field,points=[{x:player.x,z:player.z}];
- for(let i=0;i<160;i++){
-  let best=field[gz*N+gx],nx=gx,nz=gz;
-  for(let [dx,dz] of neighbors){
-   let x=gx+dx,z=gz+dz;if(x<0||z<0||x>=N||z>=N)continue;
-   let v=field[z*N+x];if(v<best){best=v;nx=x;nz=z}
-  }
-  if(nx===gx&&nz===gz)break;
-  gx=nx;gz=nz;points.push({x:gx*cell-limit,z:gz*cell-limit})
+// Find an any-angle route through the walkable space around obstacles.
+function guideSegmentClear(a,b){
+ let steps=Math.max(1,Math.ceil(dist(a,b)/.35));
+ for(let i=0;i<=steps;i++){
+  let t=i/steps;
+  if(blocked(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t,.46))return false
  }
- if(points.length>1||dist(player,goal)<2)points.push({x:goal.x,z:goal.z});
- return points
+ return true
 }
 function walkableGuideGoal(goal){
  if(!blocked(goal.x,goal.z,1.1))return goal;
@@ -2486,61 +2475,113 @@ function walkableGuideGoal(goal){
  }
  return best
 }
-// Sample a walkable route at even distances, then weave the guide within the corridor.
-function guideSegmentClear(a,b){
- let steps=Math.max(1,Math.ceil(dist(a,b)/.4));
- for(let i=0;i<=steps;i++){
-  let t=i/steps;
-  if(blocked(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t,.65))return false
- }
- return true
-}
-function zigzagGuide(points){
- if(points.length<2)return [];
- // Remove grid stair-steps where a straight walk is clear.
- let corners=[points[0]],i=0;
- while(i<points.length-1){
-  let next=i+1;
-  for(let j=points.length-1;j>i+1;j--)if(guideSegmentClear(points[i],points[j])){next=j;break}
-  corners.push(points[next]);i=next
- }
- let result=[corners[0]],side=1;
- for(let j=1;j<corners.length;j++){
-  let a=corners[j-1],b=corners[j],d=dist(a,b);
-  if(d<.1)continue;
-  let dx=(b.x-a.x)/d,dz=(b.z-a.z)/d,n=Math.ceil(d/1.6);
-  for(let k=1;k<n;k++){
-   let t=k/n,base={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};
-   let p={x:base.x-dz*.55*side,z:base.z+dx*.55*side};
-   if(!guideSegmentClear(result[result.length-1],p)||!guideSegmentClear(p,b))p=base;
-   result.push(p);side*=-1
+function smoothGuideCorners(points){
+ if(points.length<3)return points;
+ let out=[points[0]];
+ for(let i=1;i<points.length-1;i++){
+  let a=points[i-1],b=points[i],c=points[i+1],ab=dist(a,b),bc=dist(b,c);
+  if(ab<.1||bc<.1){out.push(b);continue}
+  let r=Math.min(1.1,ab*.25,bc*.25);
+  let u={x:b.x+(a.x-b.x)*r/ab,z:b.z+(a.z-b.z)*r/ab};
+  let v={x:b.x+(c.x-b.x)*r/bc,z:b.z+(c.z-b.z)*r/bc},curve=[u];
+  for(let k=1;k<=4;k++){
+   let t=k/4,h=1-t;
+   curve.push({x:h*h*u.x+2*h*t*b.x+t*t*v.x,z:h*h*u.z+2*h*t*b.z+t*t*v.z})
   }
-  result.push(b);side*=-1
+  let trial=[out[out.length-1],...curve];
+  if(trial.slice(1).every((p,k)=>guideSegmentClear(trial[k],p))&&guideSegmentClear(v,c))out.push(...curve);
+  else out.push(b)
  }
- return result
+ out.push(points[points.length-1]);return out
+}
+function findGuidePath(start,goal){
+ if(guideSegmentClear(start,goal))return [start,goal];
+ rebuildNav();
+ const point=i=>({x:(i%N)*cell-limit,z:Math.floor(i/N)*cell-limit});
+ let [sx,sz]=gridPos(start.x,start.z),first=sz*N+sx;
+ // The closest cell can be across a corner from the player.
+ if(navMask[first]||!guideSegmentClear(start,point(first))){
+  let best=-1,bd=Infinity;
+  for(let z=Math.max(0,sz-2);z<=Math.min(N-1,sz+2);z++)
+   for(let x=Math.max(0,sx-2);x<=Math.min(N-1,sx+2);x++){
+    let i=z*N+x,p=point(i),d=dist(start,p);
+    if(!navMask[i]&&d<bd&&guideSegmentClear(start,p)){best=i;bd=d}
+   }
+  if(best<0)return [];
+  first=best
+ }
+ let count=N*N,g=new Float64Array(count),parent=new Int32Array(count),closed=new Uint8Array(count);
+ g.fill(Infinity);parent.fill(-1);g[first]=dist(start,point(first));
+ let heap=[];
+ function push(id,f){
+  let item={id,f},i=heap.length;heap.push(item);
+  while(i){let p=(i-1)>>1;if(heap[p].f<=f)break;heap[i]=heap[p];i=p}heap[i]=item
+ }
+ function pop(){
+  let root=heap[0],last=heap.pop();
+  if(heap.length){
+   let i=0;
+   while(i*2+1<heap.length){
+    let j=i*2+1;if(j+1<heap.length&&heap[j+1].f<heap[j].f)j++;
+    if(heap[j].f>=last.f)break;heap[i]=heap[j];i=j
+   }heap[i]=last
+  }
+  return root.id
+ }
+ push(first,g[first]+dist(point(first),goal));
+ while(heap.length){
+  let i=pop();if(closed[i])continue;closed[i]=1;
+  let p=point(i);
+  if(dist(p,goal)<cell*2.5&&guideSegmentClear(p,goal)){
+   let path=[goal],j=i;
+   while(j!==-1){path.push(point(j));j=parent[j]}
+   path.push(start);path.reverse();return smoothGuideCorners(path)
+  }
+  let x=i%N,z=Math.floor(i/N);
+  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
+   if(!dx&&!dz)continue;
+   let nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=N||nz>=N)continue;
+   let n=nz*N+nx;if(closed[n]||navMask[n])continue;
+   let q=point(n);if(!guideSegmentClear(p,q))continue;
+   let prev=i,cost=g[i]+dist(p,q),par=parent[i];
+   if(par!==-1){
+    let pp=point(par),shortcut=g[par]+dist(pp,q);
+    if(shortcut<cost&&guideSegmentClear(pp,q)){prev=par;cost=shortcut}
+   }
+   if(cost<g[n]){g[n]=cost;parent[n]=prev;push(n,cost+dist(q,goal))}
+  }
+ }
+ return []
 }
 let guideGeometryCache={};
 function drawRoute(key,goal,c){
- let approach=walkableGuideGoal(goal);
- if(!approach)return;
- let cached=guideGeometryCache[key],zig;
- if(cached&&dist(cached.player,player)<.55&&dist(cached.goal,approach)<.7&&visualT-cached.time<.35&&!navDirty){
-  zig=cached.zig
+ let approach=walkableGuideGoal(goal);if(!approach)return;
+ let cached=guideGeometryCache[key],path;
+ if(cached&&dist(cached.player,player)<.8&&dist(cached.goal,approach)<1&&visualT-cached.time<.8&&!navDirty){
+  path=cached.path
  }else{
-  let pts=routeTo(key,approach);
-  if(pts.length<2&&guideSegmentClear(player,approach))pts=[{x:player.x,z:player.z},approach];
-  zig=zigzagGuide(pts);
-  guideGeometryCache[key]={player:{...player},goal:{...approach},time:visualT,zig}
+  path=findGuidePath({x:player.x,z:player.z},{x:approach.x,z:approach.z});
+  guideGeometryCache[key]={player:{...player},goal:{...approach},time:visualT,path}
  }
- let length=0;
- for(let i=1;i<zig.length;i++){
-  let a=zig[i-1],b=zig[i],d=dist(a,b);if(d<.08)continue;
-  if(length>30)break;
-  let x=(a.x+b.x)/2,z=(a.z+b.z)/2,y=terrainY(x,z)+.15;
-  let angle=-Math.atan2(b.z-a.z,b.x-a.x);
-  // A bright raised strip remains legible above the floor grid.
-  box(x,y,z,d+.035,.065,.22,c,1.25,0,angle);
-  length+=d
+ let length=0,nextArrow=2;
+ for(let i=1;i<path.length;i++){
+  let a=path[i-1],b=path[i],d=dist(a,b);if(d<.04)continue;
+  let pieces=Math.ceil(d/1.3),angle=-Math.atan2(b.z-a.z,b.x-a.x);
+  for(let j=0;j<pieces&&length<36;j++){
+   let t=(j+.5)/pieces,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,y=terrainY(x,z)+.16;
+   box(x,y,z,d/pieces+.025,.07,.19,c,1.15,0,angle);
+   length+=d/pieces;
+   if(length>=nextArrow){
+    // Small arrowheads indicate travel direction along the route.
+    let dx=(b.x-a.x)/d,dz=(b.z-a.z)/d;
+    for(let side of [-1,1]){
+     let ax=x-dx*.28-dz*.24*side,az=z-dz*.28+dx*.24*side;
+     box(ax,y+.015,az,.48,.065,.12,c,1.15,0,-Math.atan2(dz*.7+dx*.6*side,dx*.7-dz*.6*side))
+    }
+    nextArrow+=4
+   }
+  }
+  if(length>=36)break
  }
 }
 function renderGuidance(){
@@ -2621,9 +2662,9 @@ function syncCoreRewindButton(){
   let frames=reality.record.slice(-distance),crossed=frames.some(p=>Math.hypot(p.x-mission.q.x,p.z-mission.q.z)<1.9);
   next=!crossed?"Cross pink first":dist(player,mission.p)>2.8?"Return to cyan":"Rewind + Echo"
  }
- let mobileLabel=remaining>0?"↶ Rewind · "+remaining+"s":!ready?"↶ Rewind · "+Math.ceil((distance-Math.min(adv.history.length,reality?.record?.length||0))/10)+"s":
-  next==="Rewind + Echo"?"↶ Rewind + Echo":"↶ Rewind · "+(next==="Move farther"?"move farther":next.toLowerCase());
- button.textContent=touchDevice?mobileLabel:remaining>0?prefix+"Rewind "+remaining+"s":prefix+next;
+ let wait=Math.max(0,Math.ceil((distance-Math.min(adv.history.length,reality?.record?.length||0))/10));
+ let status=remaining>0?remaining+"s":!ready?wait+"s":next==="Move farther"?"Move":next==="Cross pink first"?"Cross pink":next==="Return to cyan"?"Return cyan":"";
+ button.textContent=prefix+(status?"Rewind · "+status:"Rewind + Echo");
  button.classList.toggle("cool",remaining>0);
  button.title="Rewind "+(required?"4":"3")+" seconds. Your Echo clone replays that route and interrupts Echoes.";
  button.setAttribute("aria-label","Rewind and send your Echo clone"+(remaining>0?"; ready in "+remaining+" seconds":next==="Rewind + Echo"?"":"; "+next));
