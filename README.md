@@ -1,6 +1,6 @@
 # Echo Survival
 
-Echo Survival is a 3D action game with two modes: Endless and Staged. The game selects desktop mouse and keyboard controls or mobile touch controls based on the device. Tutorial includes a practice arena; Settings contains sound, controls, and gameplay options.
+Echo Survival is a 3D action game with two modes: Endless and Campaign. The game selects desktop mouse and keyboard controls or mobile touch controls based on the device. Tutorial includes a practice arena; Settings contains sound, controls, and gameplay options.
 
 ## Run
 
@@ -13,11 +13,11 @@ Then visit `http://localhost:8080`. Upload all files in this folder together for
 ## Modes
 
 - **Endless** — survive a changing sequence of combat, traversal and physics tasks. The director avoids repeating the last three task types, alternates combat and traversal where possible, and raises challenge every three cleared tasks. Echo Trap appears early as a signature task: guide the marked Echo across pink, return to cyan, rewind the last four seconds, then strike it while it is stunned. After an Endless score record, a Best Echo replays the recorded route for the next attempt; its marker shows points still needed or how far ahead you are.
-- **Staged** — play 100 levels across ten themed chapters. Level 1 teaches the Echo Trap loop with one marked Echo and a safe opening. Later Echo Trap missions ask for more successful traps, while chapter bosses combine their chapter challenge with a boss fight. Other levels rotate through relay sequences, supply runs, scanning and patrol routes, moving beacons, combat, barrier breaking, gate routes, hunts, hazard dodges, ambushes, power challenges and shield counters. Task counts and scan durations rise within each chapter.
+- **Campaign** — play 100 missions across ten themed worlds. Level 1 teaches the Echo Trap loop with one marked Echo and a safe opening. Later Echo Trap missions ask for more successful traps, while chapter bosses combine their chapter challenge with a boss fight. Other levels rotate through relay sequences, supply runs, scanning and patrol routes, moving beacons, combat, barrier breaking, gate routes, hunts, hazard dodges, ambushes, power challenges and shield counters. Task counts and scan durations rise within each chapter.
 
-During development, all 100 Staged levels are open for testing. Level completion, stars, and checkpoints are still saved. Set `campaignTestingUnlockAll` to `false` in `campaign.js` when the campaign is ready for sequential unlocks.
+During development, all 100 Campaign missions are open for testing. Level completion, stars, and checkpoints are still saved. Set `campaignTestingUnlockAll` to `false` in `campaign.js` when the campaign is ready for sequential unlocks.
 
-Before a staged level begins, its briefing shows the goal and the task card keeps the next action visible. Desktop prompts say **Press G** and touch prompts say **Tap the prompt**. Powers arrive automatically when a task can use them; there is no pre-run loadout screen. Levels 1–10 teach Rewind + Echo and Arc Strike, then Dash, Jump and Slide, Stun Pulse, Time Field, Nova Burst, Gravity Pull, and Timeline Break one step at a time. Later missions and Endless assign a small set of support powers suited to each objective. Rewind + Echo stays available in every Endless and Staged task: press **C** on desktop or tap **Rewind** in the power controls. It restores your recent position and sends an Echo clone along the route; the clone interrupts Echoes. Echo Trap asks you to cross pink, return to cyan, rewind, then strike the trapped target with Arc Strike. Staged objectives require their listed progress and any chapter boss defeat before they clear. **Tutorial → Play guided demo** offers four short missions that teach through play.
+Before a campaign mission begins, its briefing shows the goal and the task card keeps the next action visible. Desktop prompts say **Press G** and touch prompts say **Tap the prompt**. Powers arrive automatically when a task can use them; there is no pre-run loadout screen. Levels 1–10 teach Rewind + Echo and Arc Strike, then Dash, Jump and Slide, Stun Pulse, Time Field, Nova Burst, Gravity Pull, and Timeline Break one step at a time. Later missions and Endless assign a small set of support powers suited to each objective. Rewind + Echo stays available in every Endless and Staged task: press **C** on desktop or tap **Rewind** in the power controls. It restores your recent position and sends an Echo clone along the route; the clone interrupts Echoes. Echo Trap asks you to cross pink, return to cyan, rewind, then strike the trapped target with Arc Strike. Campaign objectives require their listed progress and any chapter boss defeat before they clear. **Tutorial → Play guided demo** offers four short missions that teach through play.
 
 ## Controls
 
@@ -31,6 +31,6 @@ Score is earned through play: defeating Echoes, collecting milestones, landing s
 
 ## Play flow
 
-Choose a mode, then press **Start**. Staged opens the level selector before a mission. Each mission shows **GOAL** and **DO THIS** before play; its on-screen card keeps the current action visible. Pause during play to resume or return to the home screen.
+Choose a mode, then press **Start**. Campaign opens the mission selector before a mission. Each mission shows **GOAL** and **DO THIS** before play; its on-screen card keeps the current action visible. Pause during play to resume or return to the home screen.
 
 Human playtesting is still needed for balance, objective clarity and replay value.

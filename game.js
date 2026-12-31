@@ -251,7 +251,7 @@ function powerLessonInstruction(o){
  return "LESSON · Use "+remaining.map(id=>names[id]+(touchDevice?"":" ("+keys[id]+")")).join(" + ")
 }
 function startRun(){selectedSupportPowers=[];applySelectedSupportPowers();relayClear();mirrorRun=null;realityClearEvent();reality=null;resetFlowPlay();arcFiring=false;runCheckpoint=null;checkpointMark=0;arcHeld=false;arcRepeat=0;arcPointerId=null;endlessDirector=newDirector();resetHudPanel();peakCombo=1;nextRoute=null;expRunSaved=false;expState=null;phaseT=0;cloneT=0;evolution=false;steerYaw=Math.atan2(-12,22);steerRate=0;moveVelocity={x:0,z:0};keyLookVelocity=0;keyPitchVelocity=0;lookInputT=0;resetAdvanced();initAudio();runRecord=best;recordCelebrated=false;blocks.splice(0,blocks.length,...initialBlocks.map(b=>b.slice()));navDirty=true;pressure=1;endlessGate=25;cycleT=runType==="endless"?Infinity:11;relocations=[];relocateCount=0;shiftPlanned=false;camYaw=Math.atan2(-12,22);lookYaw=camYaw;moveBasis=camYaw;inputSig="";camMotion={v:0,dir:1};playerFace=lookYaw-Math.PI/2;steerYaw=playerFace;playerTurn={v:0,dir:1};boom=1;stride=0;walkBlend=0;travel=0;footprints=[];footT=0;tryingMove=false;cue="";cueT=0;milestones=[];milestoneT=0;collected=0;reinforceT=12;facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};orbiting=false;manualView=controlStyle==="buttons";buttonLookWasActive=false;virtualKeys.clear();clearTouchControls();lookPitch=.4;camPitch=.4;stage=runType==="staged"?campaignStart:1;score=0;total=0;defeated=0;dashHits.clear();attackFx=[];floaters=[];hp=100;combo=1;comboTime=0;charge=0;inv=3.5;slowT=0;jumpT=0;jumpDuration=.9;airBase=0;doubleUsed=false;dashT=0;slideT=0;slideCooldown=0;player={x:0,z:8};enemies=[];hazards=[];particles=[];keys={};cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0,gravity:0,rewind:0};mods={speed:0,armor:0,dash:0,pulse:0,field:0,score:0,power:0};mods[classes[meta.playerClass][2]]++;if(meta.playerClass===1)hp+=20;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;beginStage();if(runType==="mirror")setTaskSupportPowers({type:"eliminate"},stage);if(runType==="mirror")mirrorStart();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);milestoneT=Infinity;resetTaskCardPreview();hud();if(runType==="staged")showBriefing(expState.main)}
-function updateStartButton(){if(mode==="menu"||mode==="end")$("primary").textContent=runType==="staged"?"Start Staged Run →":"Start Endless Run →"}
+function updateStartButton(){if(mode==="menu"||mode==="end")$("primary").textContent=runType==="staged"?"Choose Campaign →":"Start Endless →"}
 function panel(kind,title,desc,button){$("mobileBriefing").hidden=true;document.body.classList.remove("compactPlay");document.body.dataset.overlay=kind;resetHudPanel();$("expHud").hidden=true;$("pause").hidden=true;overlayKind=kind;$("overlay").hidden=false;$("hud").hidden=true;$("title").innerHTML=title;$("desc").textContent=desc;$("primary").textContent=button;$("primary").hidden=false;$("modes").hidden=kind!=="menu"&&kind!=="end";$("controlSelect").hidden=kind!=="menu"&&kind!=="end";$("upgrade").hidden=true;$("upgrade").replaceChildren();$("record").textContent="PERSONAL BEST · "+String(best).padStart(6,"0");if(kind==="menu"||kind==="end")updateStartButton()}
 function endRun(win){if(demoRun||relayMode){returnToMenu();$("desc").textContent="That run ended. Choose a mode and start again when you’re ready.";return}relayClear();if(practiceActive){exitPractice();return}
  if(mirrorRun){
@@ -261,7 +261,7 @@ function endRun(win){if(demoRun||relayMode){returnToMenu();$("desc").textContent
   let retry=document.createElement("button");retry.className="choice";retry.textContent="Retry Mirror Run";retry.onclick=()=>{startRun();captureMouse()};
   $("upgrade").hidden=false;$("upgrade").append(retry);
   $("modes").hidden=true;$("controlSelect").hidden=true;return
- }saveRun();mode="end";releaseMouse();best=Math.max(best,Math.floor(score));save();sfx(win?"stage":"hit");panel("end",win?"Run<br><em>complete</em>":"Run<br><em>ended</em>","Stage "+stage+" · Score "+Math.floor(score)+". "+(win?"You cleared the entire campaign.":"Choose a mode to play again."),"");$("record").textContent="PERSONAL BEST · "+best;$("modes").hidden=false;$("controlSelect").hidden=false;updateStartButton()}
+ }saveRun();mode="end";releaseMouse();best=Math.max(best,Math.floor(score));save();sfx(win?"stage":"hit");panel("end",win?"Run<br><em>complete</em>":"Run<br><em>ended</em>","Level "+stage+" · Score "+Math.floor(score)+". "+(win?"You cleared the entire campaign.":"Choose a mode to play again."),"");$("record").textContent="PERSONAL BEST · "+best;$("modes").hidden=false;$("controlSelect").hidden=false;updateStartButton()}
 const upgrades=[
 ["speed","Thrusters","+12% movement speed"],["armor","Phase plating","+20 maximum integrity and heal"],["dash","Quick drive","20% shorter dash cooldown"],["pulse","Wide pulse","+1.5 stun radius"],["field","Long field","+1 second time field"],["score","High voltage","+20% score gain"],["power","Power amplifier","+15% power damage"]];
 function returnToMenu(){
@@ -274,7 +274,7 @@ function returnToMenu(){
  keys={};virtualKeys.clear();arcHeld=false;arcFiring=false;arcRepeat=0;
  mode="menu";releaseMouse();
  runType="endless";for(let q of document.querySelectorAll("[data-mode]"))q.classList.toggle("selected",q.dataset.mode===runType);
- panel("menu","Echo<br><em>Survival</em>","Fight the Echoes. Rewind your route to send an Echo copy. Finish each goal to advance.","Start Endless Run →");
+ panel("menu","Echo<br><em>Survival</em>","Rewind your route. Your Echo clone repeats it to stun enemies. Strike while they’re vulnerable.","Start Endless →");
  $("modes").hidden=false;$("controlSelect").hidden=false;$("primary").onclick=primaryAction;
 }
 function chooseUpgrade(){
@@ -464,7 +464,7 @@ function novaBurst(){
  sfx("burst");clearDefeated()
 }
 const tutorialPages=[
- {title:"Your mission",body:"<p>Choose <b>Endless</b> for an evolving run with rising pressure, or <b>Staged</b> for 100 missions across ten worlds. Read the objective card before each task and follow its marker.</p><p>Defeat Echoes, break marked barriers, survive hazards, and clear the chapter boss every tenth level.</p>"},
+ {title:"Your mission",body:"<p>Choose <b>Endless</b> for an evolving run with rising pressure, or <b>Campaign</b> for 100 missions across ten worlds. Read the objective card before each task and follow its marker.</p><p>Defeat Echoes, break marked barriers, survive hazards, and clear the chapter boss every tenth level.</p>"},
  {title:"Movement",body:"<ul><li><b>Desktop:</b> WASD or arrow keys move; S or Down moves backward. Move the mouse over the arena to turn the camera and character. You can click powers or use their key labels.</li><li><b>Mobile:</b> drag on the left side to move, use a second finger on the field to look, and tap powers while moving.</li></ul>"},
  {title:"Powers",body:"<ul><li>Hold <b>F</b> for Arc. <b>E</b> fires a stun pulse, <b>R</b> uses Nova, <b>Q</b> slows threats, and <b>B</b> pulls visible Echoes.</li><li><b>C</b> is always ready after recording: rewind your route and send an Echo clone to interrupt enemies. <b>X</b> spends full charge. Use E in the air for a landing pulse.</li></ul>"},
  {title:"Read each task",body:"<ul><li>The objective panel shows <b>DO THIS</b> and <b>PROGRESS</b>. Follow its arrow and distance. Press <b>G</b> only when the interaction prompt appears.</li><li>For Counterhunt, read the shield marker and match it: Arc with F, Pulse with E, or Nova with R. Echo Relay asks you to record the route with C.</li><li>Every Staged chapter has a signature challenge at levels 1, 4 and 7, then a boss level that tests that chapter’s rule. Threats arrive one at a time with warnings.</li></ul>"}
@@ -602,6 +602,7 @@ if(code==="KeyB"&&cool.gravity<=0){
  if(code==="KeyX"&&charge>=100){markPowerLessonUsed("ultimateSkill");let evolved=evolution;evolution=false;charge=98;hitTaskWalls("ultimate",evolved?24:16,200);for(let e of enemies)if(!e.dead&&dist(e,player)<(evolved?24:16)&&!coverBetween(player,e)){e.stun=4;damageEcho(e,evolved?300:180,"ultimate")}
  clearDefeated();attackFx.push({kind:"ring",x:player.x,z:player.z,r:16,life:.5,max:.5});hazards=[];inv=1.5;burst(player.x,player.z,cyan,28);setCue("Timeline break");sfx("nova");banner("TIMELINE BREAK")}}
 document.addEventListener("keydown",e=>{
+  if(!$("launchIntro").hidden&&["Escape","Enter","Space"].includes(e.code)){e.preventDefault();finishLaunchSequence();return}
  if(mode==="briefing"&&(e.code==="Enter"||e.code==="Space")){e.preventDefault();$("primary").click();return}
  if(mode==="playing"&&!e.repeat){
   let panelKey=({KeyM:"map",KeyV:"details",KeyH:"help"})[e.code];
@@ -1159,7 +1160,7 @@ function coaching(){
 function hud(){
  $("pause").hidden=mode!=="playing";document.body.classList.add("compactPlay");flowHud();peakCombo=Math.max(peakCombo,combo);expHud();syncTaskCard();campaignRender();checkPersonalBest();
  $("stage").textContent=practiceActive?"PRACTICE":mirrorRun?String(mirrorRun.phase+1).padStart(2,"0"):String(stage).padStart(2,"0");$("score").textContent=String(Math.floor(score)).padStart(6,"0");$("clock").textContent=practiceActive?"∞":mirrorRun?Math.floor(mirrorRun.time)+"s":expState?.arena?Math.floor(runType==="endless"?total:expState.main.time)+"s":runType==="endless"?Math.floor(total)+"s":String(Math.max(0,Math.ceil(stageTime))).padStart(2,"0");
- $("clockLabel").textContent=mirrorRun?"RUN TIME":runType==="endless"?"RUN TIME":"SECTOR TIME";$("stageLabel").textContent=mirrorRun?"SECTION":runType==="endless"?"LEVEL":"STAGE";
+  $("clockLabel").textContent=mirrorRun?"RUN TIME":runType==="endless"?"RUN TIME":"MISSION TIME";$("stageLabel").textContent=mirrorRun?"SECTION":"LEVEL";
  let state=playerState();$("coverStatus").hidden=!playerInCover();$("activity").textContent=state;$("tagAction").textContent=state;$("coachHint").textContent=coaching();
  let max=100+mods.armor*20;$("hp").textContent=Math.ceil(hp)+" / "+max;$("hpbar").style.width=(hp/max*100)+"%";
  $("echoCount").textContent=enemies.length;$("milestoneCount").textContent=collected;
@@ -2049,7 +2050,7 @@ function arenaTick(dt){
   let cover={p:fieldSite(player),q:fieldSite(player),r:fieldSite(player),difficulty:Math.min(8,stage)};
   createBreachWalls(cover);a.walls=cover.walls;
   spawnT=Infinity;reinforceT=Infinity;cycleT=Infinity;
-  banner(reality.boss?reality.boss+" - REALITY BREAK":"REALITY BREAK - EXPLORE");
+  banner(reality.boss?"RIFT BOSS · "+reality.boss.toUpperCase():"RIFT OPENING · SURVIVE");
   sfx("stage");return
  }
  e.main.time+=dt;if(!demoTraining())realityTick(dt);mirrorTick(dt);
@@ -2412,7 +2413,7 @@ function expHud(){
  }
  $("expHud").hidden=!show;if(!show)return;
  let e=expState,o=e.risk||e.main;
- $("expObjective").textContent=(runType==="staged"?"LEVEL "+String(stage).padStart(2,"0")+" · ":"")+objectiveText(o).toUpperCase();
+ $("expObjective").textContent=(runType==="staged"?"LEVEL "+String(stage).padStart(2,"0")+" · "+campaignMissionTitle(stage).toUpperCase()+" · ":"")+objectiveText(o).toUpperCase();
  let nav=$("expNav"),point=o.type==="survive"?null:isFieldTask(o)?taskPoint(o):o.p;
  nav.hidden=!point;
  if(point){let angle=Math.atan2(point.x-player.x,-(point.z-player.z))-camYaw;
@@ -2449,7 +2450,7 @@ function showExpMenu(){
  let gameplay=group("Gameplay");
  row(gameplay,"Class",select(classes.map((c,i)=>[i,c[0]+" · "+c[1]]),meta.playerClass,v=>{meta.playerClass=v;saveMeta()}));
  row(gameplay,"Difficulty",select([[0,"Relaxed"],[1,"Standard"],[2,"Intense"]],meta.modifier,v=>{meta.modifier=v;saveMeta()}));
- row(gameplay,"Completed Staged replay rule",select([[0,"Standard"],[1,"Faster hazards"]],meta.challenge,v=>{meta.challenge=v;saveMeta()}));
+ row(gameplay,"Campaign replay rule",select([[0,"Standard"],[1,"Faster hazards"]],meta.challenge,v=>{meta.challenge=v;saveMeta()}));
  row(gameplay,"Character color",select(skins.map((s,i)=>[i,s[0]+(meta.xp<s[2]?" · Locked":""),meta.xp<s[2]]),meta.skin,v=>{meta.skin=v;saveMeta()}));
 }
 $("expMenuBtn").onclick=()=>{showExpMenu();$("expDialog").showModal()};
@@ -2626,8 +2627,8 @@ function showBriefing(o){
  if(runType==="staged"){
   let goal="GOAL: "+objectiveText(o)+"\nDO THIS: "+quickObjectiveAction(o)+"\nCHAPTER RULE: "+campaignChapterRule(campaignChapter(stage)).name+".";
   if(o.bossGate)goal+="\nBOSS: Defeat "+reality.boss+".";
-  if(touchDevice){mobileBrief("LEVEL "+stage,goal);return}
-  panel("briefing","Level<br><em>"+stage+"</em>",goal,"Start level →");return
+  if(touchDevice){mobileBrief("LEVEL "+stage+" · "+campaignMissionTitle(stage),goal);return}
+  panel("briefing","Mission<br><em>"+campaignMissionTitle(stage)+"</em>",goal,"Begin mission →");return
  }
  let goal="GOAL: "+objectiveText(o)+"\nDO THIS: "+quickObjectiveAction(o);
  if(touchDevice){mobileBrief("NEXT GOAL",goal);return}
@@ -2638,8 +2639,32 @@ $("campaignClose").onclick=()=>$("campaignDialog").close();
 $("campaignLaunch").onclick=()=>campaignLaunchLevel(campaignSelected);
 $("campaignContinue").onclick=()=>campaignContinue();
 $("relayRewindBtn").onclick=()=>relayMode?relayRewind():rewindTime();
+let launchAnimFrame=0;
+function finishLaunchSequence(){
+ if(launchAnimFrame)cancelAnimationFrame(launchAnimFrame);launchAnimFrame=0;
+ $("launchIntro").hidden=true;document.body.classList.remove("launching");
+ if(mode==="menu"){$("overlay").hidden=false;document.body.classList.add("homeArriving");setTimeout(()=>document.body.classList.remove("homeArriving"),700)}
+ syncMobileLayout()
+}
+function startLaunchSequence(){
+ let intro=$("launchIntro");if(!intro)return;
+ intro.hidden=false;$("overlay").hidden=true;document.body.classList.add("launching");
+ let started=0,reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,duration=reduced?850:2350;
+ $("skipLaunch").onclick=finishLaunchSequence;
+ function step(now){
+  if(intro.hidden)return;
+  if(touchDevice&&innerHeight>innerWidth){started=0;launchAnimFrame=requestAnimationFrame(step);return}
+  if(!started)started=now;
+  let progress=clamp((now-started)/duration,0,1);
+  $("launchProgress").style.transform="scaleX("+progress+")";
+  $("launchStatus").textContent=progress<.38?"Entering Neon Harbor…":progress<.78?"Echo link established…":"World ready";
+  if(progress>=1){finishLaunchSequence();return}
+  launchAnimFrame=requestAnimationFrame(step)
+ }
+ launchAnimFrame=requestAnimationFrame(step)
+}
 // The opening menu leads into the two core game modes.
 $("modes").hidden=false;updateStartButton();
 // Ambient preview uses the same arena and actors as the run.
-addEnemy(0);mirrorMenuRecord();requestAnimationFrame(loop);
+addEnemy(0);mirrorMenuRecord();requestAnimationFrame(loop);startLaunchSequence();
 

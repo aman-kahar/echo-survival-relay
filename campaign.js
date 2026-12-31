@@ -28,6 +28,19 @@ const campaignTaskPatterns=[
  ["ambush","powerhunt","breach","ambush","intercept","evade","ambush","counterhunt","streak","ambush"],
  ["eliminate","evade","hunt","eliminate","supply","powerhunt","eliminate","counterhunt","sync","eliminate"]
 ];
+const campaignMissionTitles=[
+ ["The Echo Loop","Last Second","Break the Pier","Pulse the Pack","Marked Predator","Three Ways to Strike","Dockside Ambush","Shield Signal","Change the Rhythm","Rift Warden"],
+ ["Thin Ice","Relay Sequence","Whiteout Hunter","Icefall Dodge","Frozen Bulkhead","Cold Front","Blue Ice Dash","Survey the Drift","Echo in the Blizzard","The Last Safe Shelf"],
+ ["Heatline Breach","Ashfall","Crossfire Gates","Furnace Wall","Core Recovery","Cinder Hunt","Break the Kiln","Ashfall Ambush","Magma Warning","Ember Titan"],
+ ["Marked in the Canopy","Rootline Dodge","Thorn Barrier","Green Stalker","Secure the Grove","Power Cycle","Hunter Among Vines","Chain Reaction","Shield Bloom","Verdant Warden"],
+ ["Violet Echo","Fracture the Wall","Rift Hunter","Twin Signal","Nullpoint","Riftstep","Your Past Returns","Counter the Rift","Violet Sequence","Echo Sovereign"],
+ ["Solar Strike","Furnace Ambush","Break the Crucible","Power Circuit","Stabilize the Flare","Mirror Shield","Reactor Rhythm","Burning Chain","Solar Eclipse","Foundry Warden"],
+ ["Deep Shield","Pressure Drop","Silent Depths","Breach Protocol","Choose a Path","Abyssal Hunter","Counterpressure","Power Rotation","Hull Ambush","The Deep Warden"],
+ ["Crystal Chain","Shard Shield","The Prism Hunter","Keep the Chain","Survey the Vault","Prismatic Powers","Shard Rush","Break the Geode","Crystal Ambush","Vault Keeper"],
+ ["Storm Front","Five Volt Finish","Break the Grid","Lightning Ambush","Catch the Signal","Safe Passage","Eye of the Storm","Match the Charge","Stormchain","Tempest Warden"],
+ ["Last Stand","Horizon Dodge","Last Hunter","Hold the Line","Supply Route","Master the Arsenal","Final Defense","Shieldfall","Two Worlds, One Signal","The Last Echo"]
+];
+function campaignMissionTitle(level){return campaignMissionTitles[campaignChapter(level)][(level-1)%10]}
 function campaignPowerLessons(level){
  let lessons={
   1:["rewind","arc"],2:["dash"],3:["jump","slide"],4:["pulse"],5:["slow"],
@@ -150,7 +163,7 @@ function campaignBuildMap(chapter,origin=player){
 }
 function campaignLevelName(level){
  let chapter=campaignChapter(level),within=(level-1)%10+1;
- return worlds[chapter][0]+" · "+String(within).padStart(2,"0");
+ return worlds[chapter][0]+" · "+String(within).padStart(2,"0")+" · "+campaignMissionTitle(level);
 }
 function campaignObjectiveType(level){
  let chapter=campaignChapter(level),within=(level-1)%10;
@@ -207,13 +220,13 @@ function campaignRenderSelect(){
  let chapters=$("campaignChapters"),grid=$("campaignGrid"),selectedChapter=campaignChapter(campaignSelected);
  let checkpoint=campaignCheckpointInfo();
  chapters.replaceChildren();grid.replaceChildren();
- let access=campaignTestingUnlockAll?"TEST MODE · All 100 levels open · Progress saved through level "+meta.unlocked:"Unlocked through level "+meta.unlocked;
+ let access=campaignTestingUnlockAll?"TEST MODE · All 100 missions open · Progress saved through level "+meta.unlocked:"Unlocked through level "+meta.unlocked;
  $("campaignProgress").textContent=access+(checkpoint?" · Saved progress at level "+meta.campaignResume:" · No mid-level checkpoint");
  for(let chapter=0;chapter<10;chapter++){
   let first=chapter*10+1,last=campaignTestingUnlockAll?chapter*10+10:Math.min(chapter*10+10,meta.unlocked),open=campaignTestingUnlockAll||first<=meta.unlocked;
   let b=document.createElement("button");b.type="button";b.className="campaignChapterButton";
   b.disabled=!open;b.classList.toggle("selected",chapter===selectedChapter);
-  let code=document.createElement("b");code.textContent="CH "+String(chapter+1).padStart(2,"0");
+  let code=document.createElement("b");code.textContent="WORLD "+String(chapter+1).padStart(2,"0");
   let name=document.createElement("span");name.textContent=worlds[chapter][0];
   let count=document.createElement("small");count.textContent=open?(last-first+1)+"/10 open":"LOCKED";
   b.title="Chapter rule · "+campaignChapterRule(chapter).name+": "+campaignChapterRule(chapter).detail;
@@ -228,23 +241,24 @@ function campaignRenderSelect(){
  for(let level=selectedChapter*10+1;level<=selectedChapter*10+10;level++){
   let b=document.createElement("button");b.type="button";b.className="campaignLevel";
   b.textContent=String(level).padStart(2,"0");
+  let preview=campaignObjectivePreview(level);b.title=campaignLevelName(level)+" · "+objectiveText(preview);
   let locked=!campaignLevelUnlocked(level);b.disabled=locked;
-  if(locked)b.title="Complete level "+(level-1)+" to unlock";
-  if(meta.stars[level]){b.dataset.stars=meta.stars[level];b.title="Completed · "+"★".repeat(meta.stars[level])}
+  if(locked)b.title=campaignLevelName(level)+" · Complete level "+(level-1)+" to unlock";
+  if(meta.stars[level]){b.dataset.stars=meta.stars[level];b.title+=" · Completed "+"★".repeat(meta.stars[level])}
   if(campaignIsSignatureLevel(level)){b.classList.add("signature");b.title=(b.title?b.title+" · ":"")+"Chapter signature · "+campaignChapterRule(selectedChapter).name}
-  b.setAttribute?.("aria-label",locked?"Level "+level+", locked":"Level "+level+(campaignIsSignatureLevel(level)?", chapter signature challenge":"")+(meta.stars[level]?", completed with "+meta.stars[level]+" stars":""));
+  b.setAttribute?.("aria-label",locked?"Level "+level+", locked":campaignLevelName(level)+" · "+objectiveText(preview)+(meta.stars[level]?", completed with "+meta.stars[level]+" stars":""));
   if(level===campaignSelected)b.classList.add("selected");
   if(level===meta.campaignResume)b.classList.add("resume");
   b.onclick=()=>{campaignSelected=level;campaignRenderSelect()};
   grid.append(b)
  }
- $("campaignSelectedLabel").textContent="Selected · "+campaignLevelName(campaignSelected);
+ $("campaignSelectedLabel").textContent="SELECTED MISSION · "+campaignLevelName(campaignSelected);
  let preview=campaignObjectivePreview(campaignSelected),rule=campaignChapterRule(selectedChapter);
  $("campaignGoal").textContent="GOAL: "+objectiveText(preview)+" ("+preview.goal+").\nDO THIS: "+quickObjectiveAction(preview)+
-  "\nWORLD: "+rule.name+
+  "\nWORLD: "+worlds[selectedChapter][0]+"\nCHAPTER CHALLENGE: "+rule.name+
   (campaignSelected%10===0?"\nBOSS: Defeat "+realityBosses[campaignChapter(campaignSelected)%realityBosses.length]+".":"");
- $("campaignLaunch").textContent=checkpoint&&campaignSelected===meta.campaignResume?"Restart level "+campaignSelected+" ↻":"Start level "+campaignSelected+" →";
- $("campaignContinue").textContent="Resume checkpoint · level "+meta.campaignResume;
+ $("campaignLaunch").textContent=checkpoint&&campaignSelected===meta.campaignResume?"Restart mission "+campaignSelected+" ↻":"Launch mission "+campaignSelected+" →";
+ $("campaignContinue").textContent="Resume checkpoint · mission "+meta.campaignResume;
  $("campaignContinue").hidden=!checkpoint;
 }
 function campaignLaunchLevel(level){
@@ -340,7 +354,7 @@ function campaignBeginLevel(level){
  else if(!["evade","hunt","ambush"].includes(o.type))campaignSpawnEcho(true);
  if(o.type==="evade")o.hazardT=12;
  campaignDecorateLayout();campaignCheckpointT=9;
- banner(o.bossGate?"CHAPTER "+(chapter+1)+" BOSS · "+reality.boss.toUpperCase():"CHAPTER "+(chapter+1)+" · LEVEL "+level+" · "+objectiveText(o).toUpperCase());sfx("stage");
+  banner(o.bossGate?"BOSS · "+campaignLevelName(level).toUpperCase()+" · "+reality.boss.toUpperCase():campaignLevelName(level).toUpperCase()+" · "+objectiveText(o).toUpperCase());sfx("stage");
  meta.campaignResume=Math.max(meta.campaignResume,level);
  saveMeta();
 }
