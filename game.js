@@ -317,9 +317,27 @@ function endRun(win){if(demoRun||relayMode){returnToMenu();$("desc").textContent
   let retry=document.createElement("button");retry.className="choice";retry.textContent="Retry Mirror Run";retry.onclick=()=>{startRun();captureMouse()};
   $("upgrade").hidden=false;$("upgrade").append(retry);
   $("modes").hidden=true;$("controlSelect").hidden=true;return
- }saveRun();mode="end";seedMenuPreviewEnemies();releaseMouse();best=Math.max(best,Math.floor(score));save();sfx(win?"stage":"hit");panel("end",win?"Run<br><em>complete</em>":"Run<br><em>ended</em>","Level "+stage+" · Score "+Math.floor(score)+". "+(win?"You cleared the entire campaign.":"Choose a mode to play again."),"");$("record").textContent="PERSONAL BEST · "+best;$("modes").hidden=false;$("controlSelect").hidden=false;updateStartButton()}
+ }saveRun();mode="end";seedMenuPreviewEnemies();releaseMouse();best=Math.max(best,Math.floor(score));save();sfx(win?"stage":"hit");panel("end",win?"Run<br><em>complete</em>":"Run<br><em>ended</em>","Level "+stage+" · Score "+Math.floor(score)+". "+(win?"You cleared the entire campaign.":"Choose a mode to play again."),"");$("record").textContent="PERSONAL BEST · "+best;$("modes").hidden=false;$("controlSelect").hidden=false;updateStartButton();
+ if(runType==="staged"){
+  $("modes").hidden=true;$("controlSelect").hidden=true;
+  $("primary").textContent="Choose level →";$("primary").onclick=endCampaignToChooser;
+  let menu=document.createElement("button");menu.className="choice";menu.textContent="Return to main menu";menu.onclick=returnToMenu;
+  $("upgrade").hidden=false;$("upgrade").append(menu)
+ }
+}
 const upgrades=[
 ["speed","Thrusters","+12% movement speed"],["armor","Phase plating","+20 maximum integrity and heal"],["dash","Quick drive","20% shorter dash cooldown"],["pulse","Wide pulse","+1.5 stun radius"],["field","Long field","+1 second time field"],["score","High voltage","+20% score gain"],["power","Power amplifier","+15% power damage"]];
+// End the current mission and reopen the campaign selector without losing the selected level.
+function endCampaignToChooser(){
+ let level=stage;
+ if(mode==="playing"||mode==="paused")endRun(false);
+ returnToMenu();runType="staged";
+ for(let q of document.querySelectorAll("[data-mode]")){
+  let selected=q.dataset.mode==="staged";q.classList.toggle("selected",selected);q.setAttribute("aria-pressed",String(selected))
+ }
+ updateStartButton();campaignOpenSelect();
+ if(campaignLevelUnlocked(level)){campaignSelected=level;campaignRenderSelect()}
+}
 function returnToMenu(){
  cancelRunEntry();
  if($("demoIntro").open)$("demoIntro").close();
@@ -355,7 +373,7 @@ function chooseUpgrade(){
   };$("upgrade").append(b)
  }
 }
-function pause(){arcFiring=false;arcHeld=false;arcRepeat=0;if(mode!=="playing")return;virtualKeys.clear();clearTouchControls();mode="paused";releaseMouse();keys={};panel("paused",practiceActive?"Practice<br><em>paused</em>":"Run<br><em>paused</em>","Resume when you’re ready.","Resume →");let b=document.createElement("button");b.className="choice";b.textContent=practiceActive?"Exit practice":"End run";b.onclick=()=>practiceActive?exitPractice():endRun(false);$("upgrade").hidden=false;$("upgrade").append(b);
+function pause(){arcFiring=false;arcHeld=false;arcRepeat=0;if(mode!=="playing")return;virtualKeys.clear();clearTouchControls();mode="paused";releaseMouse();keys={};panel("paused",practiceActive?"Practice<br><em>paused</em>":"Run<br><em>paused</em>","Resume when you’re ready.","Resume →");let b=document.createElement("button");b.className="choice";b.textContent=practiceActive?"Exit practice":runType==="staged"?"End run · Choose level":"End run";b.onclick=()=>practiceActive?exitPractice():runType==="staged"?endCampaignToChooser():endRun(false);$("upgrade").hidden=false;$("upgrade").append(b);
  if(!practiceActive){
   let menu=document.createElement("button");menu.className="choice";menu.textContent="Return to main menu";menu.onclick=returnToMenu;$("upgrade").append(menu);
  }
@@ -2578,25 +2596,16 @@ function drawRoute(key,goal,c){
   path=findGuidePath({x:player.x,z:player.z},{x:approach.x,z:approach.z});
   guideGeometryCache[key]={player:{...player},goal:{...approach},time:visualT,path}
  }
- let length=0,nextArrow=2;
- for(let i=1;i<path.length;i++){
+ // A continuous, thin route follows the walkable path over the terrain.
+ let remaining=36;
+ for(let i=1;i<path.length&&remaining>0;i++){
   let a=path[i-1],b=path[i],d=dist(a,b);if(d<.04)continue;
-  let pieces=Math.ceil(d/1.15),angle=-Math.atan2(b.z-a.z,b.x-a.x);
-  for(let j=0;j<pieces&&length<32;j++){
-   let t=(j+.5)/pieces,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,y=terrainY(x,z)+.16;
-   if(length>=1.5)box(x,y,z,Math.min(.62,d/pieces*.7),.045,.17,c,1.25,0,angle);
-   length+=d/pieces;
-   if(length>=nextArrow){
-    // Small arrowheads indicate travel direction along the route.
-    let dx=(b.x-a.x)/d,dz=(b.z-a.z)/d;
-    for(let side of [-1,1]){
-     let ax=x-dx*.28-dz*.24*side,az=z-dz*.28+dx*.24*side;
-     box(ax,y+.025,az,.47,.055,.15,c,1.3,0,-Math.atan2(dz*.7+dx*.6*side,dx*.7-dz*.6*side))
-    }
-    nextArrow+=4
-   }
+  let span=Math.min(d,remaining),parts=Math.ceil(span/.75),angle=-Math.atan2(b.z-a.z,b.x-a.x);
+  for(let j=0;j<parts;j++){
+   let t=(j+.5)/parts*span/d,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;
+   box(x,terrainY(x,z)+.14,z,span/parts+.035,.035,.12,c,1.15,0,angle)
   }
-  if(length>=32)break
+  remaining-=span
  }
 }
 function renderGuidance(){
@@ -2611,7 +2620,7 @@ function renderGuidance(){
  if(!p&&["eliminate","powerhunt","streak","counterhunt"].includes(o.type)){
   p=enemies.filter(e=>!e.dead&&!e.echoWaiting).sort((a,b)=>dist(a,player)-dist(b,player))[0]||null
  }
- if(p)drawRoute("task",p,cyan);
+ if(p)drawRoute("task",p,markerStyle(o).color);
  let m=milestones.slice().sort((a,b)=>dist(a,player)-dist(b,player))[0];
  if(m&&!p)drawRoute("milestone",m,gold)
 }
