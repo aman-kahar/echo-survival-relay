@@ -205,8 +205,9 @@ function campaignNormalize(){
 function campaignOpenSelect(){
  campaignNormalize();
  campaignSelected=clamp(meta.campaignResume,1,meta.unlocked);
+ let dialog=$("campaignDialog");
+ if(!dialog.open)dialog.showModal();
  campaignRenderSelect();
- let dialog=$("campaignDialog");if(!dialog.open)dialog.showModal();
 }
 function campaignCheckpointInfo(){
  try{

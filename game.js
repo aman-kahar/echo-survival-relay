@@ -136,7 +136,19 @@ let selectedSupportPowers=[];
 let player={x:0,z:8},enemies=[],hazards=[],particles=[],keys={},cool={},jumpT=0,jumpDuration=.9,airBase=0,doubleUsed=false,dashT=0,slideT=0,slideCooldown=0,dashDir={x:0,z:-1},facing={x:0,z:-1},inv=0,slowT=0,charge=0,mods={},spawnT=0,eventT=0,flowT=0,flow=[],last=0,visualT=0,muted=false,audio=null,overlayKind="menu";
 try{best=Number(localStorage.getItem("echo-survival-best")||0);muted=localStorage.getItem("echo-survival-muted")==="1"}catch{}
 function save(){try{localStorage.setItem("echo-survival-best",String(best));localStorage.setItem("echo-survival-muted",muted?"1":"0")}catch{}}
-function initAudio(){if(!audio){try{audio=new (window.AudioContext||window.webkitAudioContext)()}catch{}}if(audio&&audio.state==="suspended")audio.resume().catch(()=>{})}
+function initAudio(){
+ if(!audio){try{let Audio=window.AudioContext||window.webkitAudioContext;if(Audio)audio=new Audio()}catch{}}
+ if(!audio)return Promise.resolve(false);
+ if(audio.state==="suspended"||audio.state==="interrupted"){
+  try{return audio.resume().then(()=>audio.state==="running").catch(()=>false)}catch{return Promise.resolve(false)}
+ }
+ return Promise.resolve(audio.state==="running")
+}
+// Browsers require a user gesture before audio can start.
+function unlockGameAudio(){if(!muted)initAudio()}
+document.addEventListener("pointerdown",unlockGameAudio,true);
+document.addEventListener("keydown",unlockGameAudio,true);
+
 function tone(freq,dur=.12,type="sine",vol=.045,end=freq,ui=false){vol*=ui?(meta.uiVolume??.7):(meta.sfxVolume??.8);if(vol<=0||muted||!audio||audio.state!=="running")return;let t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,end),t+dur);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+dur+.02)}
 function sfx(name){switch(name){
 case "click":tone(440,.1,"sine",.035,600,true);break;
@@ -158,7 +170,7 @@ case "nova":tone(220,.5,"triangle",.07,880);break;
 default:tone(440,.1,"sine",.035,600);
 }}
 function soundLabel(){$("sound").textContent=muted?"♪ Sound off":"♪ Sound on"}
-$("sound").onclick=()=>{muted=!muted;if(!muted){initAudio();sfx("click")}soundLabel();save()};soundLabel();
+$("sound").onclick=()=>{muted=!muted;if(!muted){initAudio().then(ok=>{if(ok&&!muted)sfx("click")})}soundLabel();save()};soundLabel();
 function blocked(x,z,r=.38){return Math.abs(x)>limit-r||Math.abs(z)>limit-r||blocks.some(([a,b,w,h,d])=>Math.abs(x-a)<w/2+r&&Math.abs(z-b)<d/2+r)}
 // Solid cover blocks effects along a 3D segment between two points.
 function coverBetween(a,b,ay=1,by=1,ignore=null){
@@ -380,6 +392,7 @@ function beginRunEntry(){
  runEntryFrame=requestAnimationFrame(step)
 }
 function primaryAction(){
+ initAudio();
  if((mode==="menu"||mode==="end")&&runType==="staged"){campaignOpenSelect();return}
  initAudio();
  if((mode==="menu"||mode==="end")&&runType==="endless"){startRun();beginRunEntry();return}
@@ -2568,22 +2581,22 @@ function drawRoute(key,goal,c){
  let length=0,nextArrow=2;
  for(let i=1;i<path.length;i++){
   let a=path[i-1],b=path[i],d=dist(a,b);if(d<.04)continue;
-  let pieces=Math.ceil(d/1.3),angle=-Math.atan2(b.z-a.z,b.x-a.x);
-  for(let j=0;j<pieces&&length<24;j++){
+  let pieces=Math.ceil(d/1.15),angle=-Math.atan2(b.z-a.z,b.x-a.x);
+  for(let j=0;j<pieces&&length<32;j++){
    let t=(j+.5)/pieces,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,y=terrainY(x,z)+.16;
-   if(length>=1.5)box(x,y,z,Math.min(.38,d/pieces*.55),.035,.09,c,.8,0,angle);
+   if(length>=1.5)box(x,y,z,Math.min(.62,d/pieces*.7),.045,.17,c,1.25,0,angle);
    length+=d/pieces;
    if(length>=nextArrow){
     // Small arrowheads indicate travel direction along the route.
     let dx=(b.x-a.x)/d,dz=(b.z-a.z)/d;
     for(let side of [-1,1]){
      let ax=x-dx*.28-dz*.24*side,az=z-dz*.28+dx*.24*side;
-     box(ax,y+.015,az,.32,.04,.09,c,.9,0,-Math.atan2(dz*.7+dx*.6*side,dx*.7-dz*.6*side))
+     box(ax,y+.025,az,.47,.055,.15,c,1.3,0,-Math.atan2(dz*.7+dx*.6*side,dx*.7-dz*.6*side))
     }
     nextArrow+=4
    }
   }
-  if(length>=24)break
+  if(length>=32)break
  }
 }
 function renderGuidance(){
