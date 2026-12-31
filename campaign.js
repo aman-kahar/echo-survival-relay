@@ -431,8 +431,12 @@ function campaignDifficultyTick(dt){
 function campaignSpawnEcho(opening=false){
  if(!expState||enemies.length>=24)return null;
  addEnemy(enemies.length);let e=enemies[enemies.length-1];
- e.role=0;e.kind="hunter";e.shield=null;
- e.maxHp=100+Math.min(75,(stage-1)*.85);e.hp=e.maxHp;
+ e.role=0;
+ // Campaign often has one enemy at a time, so the array index alone repeats Hunters.
+ let types=stage<5?["hunter"]:stage<11?["hunter","tank"]:stage<21?["hunter","tank","blink"]:["hunter","tank","blink","ranged"];
+ e.kind=types[(expState.campaignThreatSerial||0)%types.length];
+ e.shield=e.kind==="tank"?"arc":null;
+ e.maxHp=(e.kind==="tank"?135:100)+Math.min(75,(stage-1)*.85);e.hp=e.maxHp;
  if(expState.main?.type==="counterhunt"){
   e.shield=["arc","pulse","nova"][expState.main.progress%3];e.taskExpectedPower=e.shield;
   e.taskPowerBroken=false;e.marked=true

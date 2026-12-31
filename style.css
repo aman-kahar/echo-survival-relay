@@ -1495,3 +1495,7 @@ dialog{position:fixed!important;inset:50% auto auto 50%!important;margin:0!impor
  .tutorialNav,.tutorialProgress{margin:7px 0}
 }
 @media(max-width:550px){#campaignGrid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+body.touchDevice.compactPlay #mobileBriefing{
+ top:50%!important;left:50%!important;width:min(430px,calc(100vw - 24px))!important;
+ max-height:none!important;overflow:visible!important;transform:translate(-50%,-50%) scale(var(--screen-fit,1));transform-origin:center
+}

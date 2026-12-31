@@ -785,6 +785,7 @@ function followCamera(){
  return aim(x,y+ground,z,player.x+fx*1.1,ground+clamp(1.05+(.4-camPitch)*1.8,.15,1.9),player.z+fz*1.1)
 }
 function drawMap(){
+ if(hudPanel!=="map")return;
  let c=$("minimap").getContext("2d"),mid=75,k=68/(limit*Math.SQRT2);
  c.clearRect(0,0,150,150);c.fillStyle="#091525";c.fillRect(0,0,150,150);
  c.save();c.beginPath();c.rect(2,2,146,146);c.clip();
@@ -890,6 +891,7 @@ function releaseTouchPointer(e){
 }
 document.addEventListener("pointerdown",startTouchPointer,true);document.addEventListener("pointermove",moveTouchPointer,true);
 document.addEventListener("pointerup",releaseTouchPointer,true);document.addEventListener("pointercancel",releaseTouchPointer,true);
+document.addEventListener("lostpointercapture",releaseTouchPointer,true);
 for(let b of document.querySelectorAll("[data-action]")){
  let handledTouchAt=0;
  b.addEventListener("pointerdown",e=>{
@@ -986,7 +988,7 @@ function damage(amount,source=null){if(inv>0||adv.shieldT>0)return;
 if(expState)expState.hurt=true;amount*=([.8,1,1.2][meta.modifier]||1);adv.kills=0;document.body.classList.remove("hurt");void document.body.offsetWidth;document.body.classList.add("hurt");setCue("Hit · recover");hp=Math.max(0,hp-amount*(Math.pow(.88,mods.armor)));inv=1.25;combo=1;comboTime=0;sfx("hit");burst(player.x,player.z,pink,18);if(hp<=0)offerCheckpoint()}
 function reward(perfect=false){if(perfect&&reality){reality.perfect++;if(reality.perfect>=3){reality.perfect=0;slowT=Math.max(slowT,3);flowNotice("PERFECT FOCUS - TIME SLOW",3)}}if(perfect){score+=150;charge=Math.min(100,charge+15);banner("PERFECT DODGE · +150");sfx("near")}combo=Math.min(8,combo+1);comboTime=4;score+=100*combo*(1+mods.score*.2);charge=Math.min(100,charge+9);sfx("near");if(!perfect)banner("NEAR MISS · ×"+combo)}
 function tick(dt){
- if(mode!=="playing"||(touchDevice&&innerHeight>innerWidth))return;
+ if(mode!=="playing"||(touchDevice&&innerHeight>innerWidth)||document.querySelector("dialog[open]"))return;
  if(pressed("KeyF")||arcHeld){
   arcRepeat-=dt;if(arcRepeat<=0){arcStrike(arcFiring);arcFiring=true;arcRepeat=.18}
  }else{arcRepeat=0;arcFiring=false}
@@ -1095,10 +1097,10 @@ function tick(dt){
  travel=dt>0?moved/dt:0;stride+=moved*4;
  if(relayMode&&!practiceActive){
   walkBlend+=(Math.min(1,travel/4)-walkBlend)*(1-Math.exp(-dt*12));
-  relayTick(dt);hud();relayHud();demoHud();return
+  relayTick(dt);hudFrame(dt);relayHud();return
  }
  updateAdvanced(dt,moved);expTick(dt);if(mode!=="playing")return;campaignCheckpointTick(dt);
- if(relayMode&&!practiceActive){hud();relayHud();demoHud();return}
+ if(relayMode&&!practiceActive){hudFrame(dt);relayHud();return}
  walkBlend+=(Math.min(1,travel/4)-walkBlend)*(1-Math.exp(-dt*12));
  if(practiceActive){
   if(moved>.001)practiceMark("move");updatePractice(dt);
@@ -1148,7 +1150,7 @@ function tick(dt){
   }else if(runType==="staged")expStageTimeout();
   else stageTime=Infinity;
  }
- hud();
+ hudFrame(dt);
 }
 function playerState(){
  if(dashT>0)return "Dashing";
@@ -1179,8 +1181,13 @@ function coaching(){
  if(milestones.length)return "Survive until the wave timer reaches zero. Follow the arrow for bonus milestones.";
  return "Stay alive until the wave timer ends. Move with WASD or arrow keys."
 }
+let hudRefreshLeft=0;
+function hudFrame(dt){
+ hudRefreshLeft-=dt;
+ if(hudRefreshLeft<=0){hudRefreshLeft=.1;hud()}
+}
 function hud(){
- $("pause").hidden=mode!=="playing";document.body.classList.add("compactPlay");flowHud();peakCombo=Math.max(peakCombo,combo);expHud();syncTaskCard();campaignRender();checkPersonalBest();
+ $("pause").hidden=mode!=="playing";document.body.classList.add("compactPlay");flowHud();peakCombo=Math.max(peakCombo,combo);expHud();campaignRender();syncTaskCard();checkPersonalBest();
  $("stage").textContent=practiceActive?"PRACTICE":mirrorRun?String(mirrorRun.phase+1).padStart(2,"0"):String(stage).padStart(2,"0");$("score").textContent=String(Math.floor(score)).padStart(6,"0");$("clock").textContent=practiceActive?"∞":mirrorRun?Math.floor(mirrorRun.time)+"s":expState?.arena?Math.floor(runType==="endless"?total:expState.main.time)+"s":runType==="endless"?Math.floor(total)+"s":String(Math.max(0,Math.ceil(stageTime))).padStart(2,"0");
   $("clockLabel").textContent=mirrorRun?"RUN TIME":runType==="endless"?"RUN TIME":"MISSION TIME";$("stageLabel").textContent=mirrorRun?"SECTION":"LEVEL";
  let state=playerState();$("coverStatus").hidden=!playerInCover();$("activity").textContent=state;$("tagAction").textContent=state;$("coachHint").textContent=coaching();
@@ -1218,7 +1225,10 @@ function syncTaskCard(){
  button.setAttribute("aria-expanded",String(active&&taskCardExpanded));
  button.setAttribute("aria-label",taskCardExpanded?"Close goal details":"Show goal details");
 }
-$("taskToggle").onclick=()=>{taskCardExpanded=false;taskCardPinned=false;taskCardUntil=0;syncTaskCard()};
+$("taskToggle").onclick=()=>{
+ taskCardExpanded=!taskCardExpanded;taskCardPinned=taskCardExpanded;
+ taskCardUntil=0;syncTaskCard()
+};
 function aim(x,y,z,tx,ty,tz){return {x,y,z,yaw:Math.atan2(tx-x,-(tz-z)),pitch:Math.atan2(ty-y,Math.hypot(tx-x,tz-z))}}
 function circle(x,z,r,c,y=.055,n=32){
  if(r>5){
@@ -2755,7 +2765,8 @@ function fitMenuScreens(){
   let css=getComputedStyle(overlay),availableW=vw-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight),availableH=vh-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom);
   panel.style.setProperty("--screen-fit",Math.max(.2,Math.min(1,availableW/panel.offsetWidth,availableH/panel.offsetHeight)).toFixed(4))
  }
- for(let dialog of document.querySelectorAll("dialog[open]")){
+ let briefing=$("mobileBriefing");
+ for(let dialog of [...document.querySelectorAll("dialog[open]"),...(!briefing.hidden?[briefing]:[])]){
   if(!dialog.offsetHeight)continue;
   dialog.style.setProperty("--screen-fit",Math.max(.2,Math.min(1,(vw-16)/dialog.offsetWidth,(vh-16)/dialog.offsetHeight)).toFixed(4))
  }
@@ -2763,8 +2774,8 @@ function fitMenuScreens(){
 function scheduleMenuFit(){if(!menuFitFrame)menuFitFrame=requestAnimationFrame(fitMenuScreens)}
 let menuFitObserver=new ResizeObserver(scheduleMenuFit);
 menuFitObserver.observe($("overlay").querySelector(".panel"));
-for(let dialog of document.querySelectorAll("dialog"))menuFitObserver.observe(dialog);
+for(let dialog of [...document.querySelectorAll("dialog"),$("mobileBriefing")])menuFitObserver.observe(dialog);
 let menuContentObserver=new MutationObserver(scheduleMenuFit);
-for(let element of [$("overlay"),...document.querySelectorAll("dialog")])menuContentObserver.observe(element,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["open","hidden","data-overlay"]});
+for(let element of [$("overlay"),$("mobileBriefing"),...document.querySelectorAll("dialog")])menuContentObserver.observe(element,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["open","hidden","data-overlay"]});
 window.addEventListener("resize",scheduleMenuFit);window.visualViewport?.addEventListener("resize",scheduleMenuFit);scheduleMenuFit();
 
