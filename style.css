@@ -1299,3 +1299,17 @@ body.compactPlay #powerPanel:not(.powerBoxClosed){scrollbar-width:thin;scrollbar
  body.touchDevice.compactPlay #powerPanel:not(.powerBoxClosed){right:calc(10px + env(safe-area-inset-right))!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;width:min(250px,calc(100vw - 20px))!important;max-height:min(54dvh,320px)!important}
 }
 @media(pointer:coarse) and (orientation:portrait){body.touchDevice.compactPlay #bestEchoTag{display:none!important}}
+
+/* Keep the permanent Rewind action and any task interaction as separate touch targets. */
+@media(pointer:coarse) and (orientation:landscape){
+ body.touchDevice.compactPlay #expHud.hasInteract.hasRewind{
+  grid-template-areas:"objective toggle" "detail detail" "progress progress" "status status" "nav nav" "rewind rewind" "taskAction taskAction";
+  grid-template-rows:repeat(7,auto)
+ }
+ body.touchDevice.compactPlay #expHud.hasInteract.hasRewind #relayRewindBtn:not([hidden]){
+  grid-area:rewind!important;grid-row:auto!important
+ }
+ body.touchDevice.compactPlay #expHud.hasInteract.hasRewind #expInteract:not([hidden]){
+  grid-area:taskAction!important;grid-row:auto!important
+ }
+}

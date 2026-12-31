@@ -316,7 +316,8 @@ function realityRender(){
  }
  if(r.friend){
   let p=r.friend.frames[r.friend.index];
-  bot(p.x,p.z,terrainY(p.x,p.z)+p.y+.03,cyan,.9,p.face)
+  circle(p.x,p.z,.95,violet,.11,20);
+  bot(p.x,p.z,terrainY(p.x,p.z)+p.y+.03,violet,.9,p.face)
  }
 }
 function realityOverlay(cam,aspect,c,w,h){

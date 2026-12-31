@@ -95,7 +95,7 @@ const supportPowerChoices=[
  {id:"pulse",name:"Stun pulse",detail:"Interrupt nearby Echoes.",code:"KeyE"},
  {id:"slow",name:"Time field",detail:"Slow Echoes around you.",code:"KeyQ"},
  {id:"nova",name:"Nova burst",detail:"Blast nearby Echoes.",code:"KeyR"},
- {id:"rewind",name:"Rewind",detail:"Replay a recent route.",code:"KeyC"},
+ {id:"gravity",name:"Gravity pull",detail:"Pull visible Echoes close and interrupt them.",code:"KeyB"},
  {id:"ultimateSkill",name:"Timeline break",detail:"Spend full charge to stop threats.",code:"KeyX"}
 ];
 let selectedSupportPowers=[],powerPickerSelection=new Set(),pendingPowerLaunch=null;
@@ -223,7 +223,7 @@ function applySelectedSupportPowers(){
  for(let option of supportPowerChoices){let button=$(option.id);button.hidden=!selectedSupportPowers.includes(option.id)}
  $("expPowers").hidden=true
 }
-function startRun(){if(selectedSupportPowers.length!==4)selectedSupportPowers=supportPowerChoices.slice(0,4).map(v=>v.id);applySelectedSupportPowers();relayClear();mirrorRun=null;realityClearEvent();reality=null;resetFlowPlay();arcFiring=false;runCheckpoint=null;checkpointMark=0;arcHeld=false;arcRepeat=0;arcPointerId=null;endlessDirector=newDirector();resetHudPanel();peakCombo=1;nextRoute=null;expRunSaved=false;expState=null;phaseT=0;cloneT=0;evolution=false;steerYaw=Math.atan2(-12,22);steerRate=0;moveVelocity={x:0,z:0};keyLookVelocity=0;keyPitchVelocity=0;lookInputT=0;resetAdvanced();initAudio();runRecord=best;recordCelebrated=false;blocks.splice(0,blocks.length,...initialBlocks.map(b=>b.slice()));navDirty=true;pressure=1;endlessGate=25;cycleT=runType==="endless"?Infinity:11;relocations=[];relocateCount=0;shiftPlanned=false;camYaw=Math.atan2(-12,22);lookYaw=camYaw;moveBasis=camYaw;inputSig="";camMotion={v:0,dir:1};playerFace=lookYaw-Math.PI/2;steerYaw=playerFace;playerTurn={v:0,dir:1};boom=1;stride=0;walkBlend=0;travel=0;footprints=[];footT=0;tryingMove=false;cue="";cueT=0;milestones=[];milestoneT=0;collected=0;reinforceT=12;facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};orbiting=false;manualView=controlStyle==="buttons";buttonLookWasActive=false;virtualKeys.clear();clearTouchControls();lookPitch=.4;camPitch=.4;stage=runType==="staged"?campaignStart:1;score=0;total=0;defeated=0;dashHits.clear();attackFx=[];floaters=[];hp=100;combo=1;comboTime=0;charge=0;inv=3.5;slowT=0;jumpT=0;jumpDuration=.9;airBase=0;doubleUsed=false;dashT=0;slideT=0;slideCooldown=0;player={x:0,z:8};enemies=[];hazards=[];particles=[];keys={};cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0};mods={speed:0,armor:0,dash:0,pulse:0,field:0,score:0,power:0};mods[classes[meta.playerClass][2]]++;if(meta.playerClass===1)hp+=20;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;beginStage();if(runType==="mirror")mirrorStart();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);milestoneT=Infinity;resetTaskCardPreview();hud();if(runType==="staged")showBriefing(expState.main)}
+function startRun(){if(selectedSupportPowers.length!==4)selectedSupportPowers=supportPowerChoices.slice(0,4).map(v=>v.id);applySelectedSupportPowers();relayClear();mirrorRun=null;realityClearEvent();reality=null;resetFlowPlay();arcFiring=false;runCheckpoint=null;checkpointMark=0;arcHeld=false;arcRepeat=0;arcPointerId=null;endlessDirector=newDirector();resetHudPanel();peakCombo=1;nextRoute=null;expRunSaved=false;expState=null;phaseT=0;cloneT=0;evolution=false;steerYaw=Math.atan2(-12,22);steerRate=0;moveVelocity={x:0,z:0};keyLookVelocity=0;keyPitchVelocity=0;lookInputT=0;resetAdvanced();initAudio();runRecord=best;recordCelebrated=false;blocks.splice(0,blocks.length,...initialBlocks.map(b=>b.slice()));navDirty=true;pressure=1;endlessGate=25;cycleT=runType==="endless"?Infinity:11;relocations=[];relocateCount=0;shiftPlanned=false;camYaw=Math.atan2(-12,22);lookYaw=camYaw;moveBasis=camYaw;inputSig="";camMotion={v:0,dir:1};playerFace=lookYaw-Math.PI/2;steerYaw=playerFace;playerTurn={v:0,dir:1};boom=1;stride=0;walkBlend=0;travel=0;footprints=[];footT=0;tryingMove=false;cue="";cueT=0;milestones=[];milestoneT=0;collected=0;reinforceT=12;facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};orbiting=false;manualView=controlStyle==="buttons";buttonLookWasActive=false;virtualKeys.clear();clearTouchControls();lookPitch=.4;camPitch=.4;stage=runType==="staged"?campaignStart:1;score=0;total=0;defeated=0;dashHits.clear();attackFx=[];floaters=[];hp=100;combo=1;comboTime=0;charge=0;inv=3.5;slowT=0;jumpT=0;jumpDuration=.9;airBase=0;doubleUsed=false;dashT=0;slideT=0;slideCooldown=0;player={x:0,z:8};enemies=[];hazards=[];particles=[];keys={};cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0,gravity:0,rewind:0};mods={speed:0,armor:0,dash:0,pulse:0,field:0,score:0,power:0};mods[classes[meta.playerClass][2]]++;if(meta.playerClass===1)hp+=20;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;beginStage();if(runType==="mirror")mirrorStart();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);milestoneT=Infinity;resetTaskCardPreview();hud();if(runType==="staged")showBriefing(expState.main)}
 function updateStartButton(){if(mode==="menu"||mode==="end")$("primary").textContent=runType==="staged"?"Start Staged Run →":"Start Endless Run →"}
 function renderSupportPowerPicker(){
  let root=$("powerPickOptions");root.replaceChildren();
@@ -246,19 +246,17 @@ function renderSupportPowerPicker(){
  let count=powerPickerSelection.size;$("powerPickCount").textContent=count+" of 4 selected";
  $("powerPickStart").disabled=count!==4;
  $("powerPickStart").textContent=pendingPowerLaunch?.kind==="campaignLaunch"?"Start level "+pendingPowerLaunch.level+" →":pendingPowerLaunch?.kind==="campaignContinue"?"Resume level →":"Start run →";
- let requiredCount=required.size;
  let launchKind=pendingPowerLaunch?.kind;
- if(launchKind==="endless")$("powerPickHint").textContent="First task: defeat one Echo. Rewind is set for a later Echo Trap. Choose three more supports.";
+ if(launchKind==="endless")$("powerPickHint").textContent="Rewind + Echo are always available. Choose four support powers before the run.";
  else if(launchKind==="campaignLaunch"){
   let goal=objectiveText(campaignObjectivePreview(pendingPowerLaunch.level));
-  $("powerPickHint").textContent="Level "+pendingPowerLaunch.level+" goal: "+goal+". "+(requiredCount?"Rewind is required; choose three more.":"Choose four supports.")
- }else if(requiredCount)$("powerPickHint").textContent="This level has an Echo Trap. Rewind is required; choose three more supports.";
- else if(launchKind==="campaignContinue")$("powerPickHint").textContent="Choose four supports for your saved level. Your four main actions stay available.";
- else $("powerPickHint").textContent="Choose four support powers. Dash, Jump, Arc Strike, and Slide stay available.";
+  $("powerPickHint").textContent="Level "+pendingPowerLaunch.level+" goal: "+goal+". Rewind + Echo stay equipped; choose four support powers."
+ }else if(launchKind==="campaignContinue")$("powerPickHint").textContent="Rewind + Echo stay equipped. Choose four support powers for your saved level.";
+ else $("powerPickHint").textContent="Rewind + Echo are always available. Choose four support powers; Dash, Jump, Arc Strike, and Slide stay available.";
 }
 function chooseRecommendedSupportPowers(){
  let chosen=new Set(pendingPowerLaunch?.required||[]);
- for(let id of ["pulse","slow","nova","rewind","ultimateSkill"])if(chosen.size<4)chosen.add(id);
+ for(let id of ["pulse","slow","nova","gravity","ultimateSkill"])if(chosen.size<4)chosen.add(id);
  powerPickerSelection=chosen;renderSupportPowerPicker()
 }
 function openSupportPowerPicker(kind,level=null,required=[],returnToCampaign=false){
@@ -279,7 +277,7 @@ function confirmSupportPowerPicker(){
  if(next?.kind==="campaignContinue"){campaignContinue();return}
  startRun();captureMouse()
 }
-function requiredSupportPowers(level){return campaignObjectivePreview(level)?.type==="echoLink"?["rewind"]:[]}
+function requiredSupportPowers(level){return []}
 function panel(kind,title,desc,button){$("mobileBriefing").hidden=true;document.body.classList.remove("compactPlay");document.body.dataset.overlay=kind;resetHudPanel();$("expHud").hidden=true;$("pause").hidden=true;overlayKind=kind;$("overlay").hidden=false;$("hud").hidden=true;$("title").innerHTML=title;$("desc").textContent=desc;$("primary").textContent=button;$("primary").hidden=false;$("modes").hidden=kind!=="menu"&&kind!=="end";$("controlSelect").hidden=kind!=="menu"&&kind!=="end";$("upgrade").hidden=true;$("upgrade").replaceChildren();$("record").textContent="PERSONAL BEST · "+String(best).padStart(6,"0");if(kind==="menu"||kind==="end")updateStartButton()}
 function endRun(win){if(demoRun||relayMode){returnToMenu();$("desc").textContent="That run ended. Choose a mode and start again when you’re ready.";return}relayClear();if(practiceActive){exitPractice();return}
  if(mirrorRun){
@@ -302,7 +300,7 @@ function returnToMenu(){
  keys={};virtualKeys.clear();arcHeld=false;arcFiring=false;arcRepeat=0;
  mode="menu";releaseMouse();
  runType="endless";for(let q of document.querySelectorAll("[data-mode]"))q.classList.toggle("selected",q.dataset.mode===runType);
- panel("menu","Echo<br><em>Survival</em>","Choose Endless or Staged, then start your run.","Start Endless Run →");
+ panel("menu","Echo<br><em>Survival</em>","Fight the Echoes. Rewind your route to send an Echo copy. Finish each goal to advance.","Start Endless Run →");
  $("modes").hidden=false;$("controlSelect").hidden=false;$("primary").onclick=primaryAction;
 }
 function chooseUpgrade(){
@@ -332,7 +330,7 @@ function pause(){arcFiring=false;arcHeld=false;arcRepeat=0;if(mode!=="playing")r
   retry.textContent="Restart Mirror Run";retry.onclick=()=>{startRun();captureMouse()};$("upgrade").append(retry)
  }
 }
-function primaryAction(){initAudio();if((mode==="menu"||mode==="end")&&runType==="staged"){campaignOpenSelect();return}if((mode==="menu"||mode==="end")&&runType==="endless"){openSupportPowerPicker("endless",null,["rewind"]);return}if(mode==="paused"){mode="playing";$("overlay").hidden=true;$("hud").hidden=false;$("pause").hidden=false;hud();relayHud();captureMouse();return}if(mode==="checkpoint"){restoreCheckpoint();return}
+function primaryAction(){initAudio();if((mode==="menu"||mode==="end")&&runType==="staged"){campaignOpenSelect();return}if((mode==="menu"||mode==="end")&&runType==="endless"){openSupportPowerPicker("endless",null,[]);return}if(mode==="paused"){mode="playing";$("overlay").hidden=true;$("hud").hidden=false;$("pause").hidden=false;hud();relayHud();captureMouse();return}if(mode==="checkpoint"){restoreCheckpoint();return}
  if(mode==="briefing"){$("mobileBriefing").hidden=true;mode="playing";resetTaskCardPreview();$("overlay").hidden=true;$("hud").hidden=false;$("pause").hidden=false;hud();captureMouse();return}
  if(mode==="mirrorRetry"||mode==="mirrorEnd"){returnToMenu();return}
  startRun();captureMouse()}
@@ -493,7 +491,7 @@ function novaBurst(){
 const tutorialPages=[
  {title:"Your mission",body:"<p>Choose <b>Endless</b> for an evolving run with rising pressure, or <b>Staged</b> for 100 missions across ten worlds. Read the objective card before each task and follow its marker.</p><p>Defeat Echoes, break marked barriers, survive hazards, and clear the chapter boss every tenth level.</p>"},
  {title:"Movement",body:"<ul><li><b>Desktop:</b> WASD or arrow keys move; S or Down moves backward. Move the mouse over the arena to turn the camera and character. You can click powers or use their key labels.</li><li><b>Mobile:</b> drag on the left side to move, use a second finger on the field to look, and tap powers while moving.</li></ul>"},
- {title:"Powers",body:"<ul><li>Hold <b>F</b> for Arc. <b>E</b> fires a stun pulse, <b>R</b> uses Nova, and <b>Q</b> slows nearby threats.</li><li><b>C</b> rewinds your movement to solve Echo Relay tasks. <b>X</b> spends full charge. Use E in the air for a landing pulse.</li></ul>"},
+ {title:"Powers",body:"<ul><li>Hold <b>F</b> for Arc. <b>E</b> fires a stun pulse, <b>R</b> uses Nova, <b>Q</b> slows threats, and <b>B</b> pulls visible Echoes.</li><li><b>C</b> is always ready after recording: rewind your route and send an Echo clone to interrupt enemies. <b>X</b> spends full charge. Use E in the air for a landing pulse.</li></ul>"},
  {title:"Read each task",body:"<ul><li>The objective panel shows <b>DO THIS</b> and <b>PROGRESS</b>. Follow its arrow and distance. Press <b>G</b> only when the interaction prompt appears.</li><li>For Counterhunt, read the shield marker and match it: Arc with F, Pulse with E, or Nova with R. Echo Relay asks you to record the route with C.</li><li>Every Staged chapter has a signature challenge at levels 1, 4 and 7, then a boss level that tests that chapter’s rule. Threats arrive one at a time with warnings.</li></ul>"}
 ];
 let tutorialIndex=0,tutorialReturn="menu",tutorialOpen=false;
@@ -593,7 +591,7 @@ function action(code){if(mode!=="playing")return;
  
  if(code==="KeyE")adv.usage.pulse++;
  if(code==="KeyR")adv.usage.nova++;
- let skill=({ShiftLeft:"dash",ShiftRight:"dash",Space:"jump",KeyE:"pulse",KeyQ:"slow",KeyF:"arc",KeyR:"nova"})[code];
+ let skill=({ShiftLeft:"dash",ShiftRight:"dash",Space:"jump",KeyE:"pulse",KeyQ:"slow",KeyF:"arc",KeyR:"nova",KeyB:"gravity"})[code];
  if(skill&&cool[skill]>0&&!(code==="Space"&&jumpT>0&&!doubleUsed)){setCue(skill[0].toUpperCase()+skill.slice(1)+" recharging · "+Math.ceil(cool[skill])+"s");return}
  realityAction(code);
  if(code==="Space"&&reality?.event==="gravity"&&!practiceActive)return;
@@ -617,6 +615,15 @@ if(code==="KeyE"&&cool.pulse<=0){if(reality&&jumpHeight()>.4)reality.landingPuls
 if(code==="KeyF"){cool.arc=0;arcStrike()}
 if(code==="KeyR"&&cool.nova<=0){cool.nova=2;novaBurst()}
 if(code==="KeyQ"&&cool.slow<=0){cool.slow=2;slowT=4+mods.field;setCue("Time field");sfx("slow");banner("TIME FIELD ACTIVE")}
+if(code==="KeyB"&&cool.gravity<=0){
+ let targets=enemies.filter(e=>!e.dead&&dist(e,player)<12&&!coverBetween(player,e));
+ if(!targets.length){setCue("No visible Echo within 12m · power not spent");return}
+ for(let e of targets){
+  let d=dist(e,player);if(d>1.6){let pull=Math.min(2.5,d-1.6);move(e,(player.x-e.x)/d*pull,(player.z-e.z)/d*pull,.42)}
+  e.stun=Math.max(e.stun||0,1.5);burst(e.x,e.z,violet,5)
+ }
+ cool.gravity=2;setCue("Gravity pull");sfx("slow");clearDefeated()
+}
 if(code==="KeyX"&&charge>=100){let evolved=evolution;evolution=false;charge=98;hitTaskWalls("ultimate",evolved?24:16,200);for(let e of enemies)if(!e.dead&&dist(e,player)<(evolved?24:16)&&!coverBetween(player,e)){e.stun=4;damageEcho(e,evolved?300:180,"ultimate")}
  clearDefeated();attackFx.push({kind:"ring",x:player.x,z:player.z,r:16,life:.5,max:.5});hazards=[];inv=1.5;burst(player.x,player.z,cyan,28);setCue("Timeline break");sfx("nova");banner("TIMELINE BREAK")}}
 document.addEventListener("keydown",e=>{
@@ -1182,7 +1189,7 @@ function hud(){
  let max=100+mods.armor*20;$("hp").textContent=Math.ceil(hp)+" / "+max;$("hpbar").style.width=(hp/max*100)+"%";
  $("echoCount").textContent=enemies.length;$("milestoneCount").textContent=collected;
  $("cycle").textContent=practiceActive||!Number.isFinite(cycleT)?"LOCKED":Math.ceil(cycleT)+"s";$("pressure").textContent=runType==="endless"?"REALITY LEVEL "+stage:"LEVEL "+threatLevel();drawMap();$("combo").textContent="×"+combo+" COMBO";$("threat").textContent=threatName();$("novacd").textContent=Math.floor(charge)+"%";
- for(let k of ["dash","jump","pulse","slow","arc","novaPower","rewind"]){let id=k==="novaPower"?"nova":k,v=k==="novaPower"?cool.nova:cool[k];$(id+"cd").textContent=v>0?Math.ceil(v)+"s":"READY";$(id).classList.toggle("cool",v>0)}
+ for(let k of ["dash","jump","pulse","slow","gravity","arc","novaPower"]){let id=k==="novaPower"?"nova":k,v=k==="novaPower"?cool.nova:cool[k];$(id+"cd").textContent=v>0?Math.ceil(v)+"s":"READY";$(id).classList.toggle("cool",v>0)}
  $("advancedStatus").textContent=advancedStatus();
  $("ultimateSkill").classList.toggle("cool",charge<100);$("ultimated").textContent=Math.floor(charge)+"%";$("slidecd").textContent=slideCooldown>0?Math.ceil(slideCooldown)+"s":"READY";$("slide").classList.toggle("cool",slideCooldown>0);$("defeated").textContent=defeated;demoHud();
 }
@@ -1411,29 +1418,24 @@ function comboPower(label){
 }
 function rewindTime(){
  if(cool.rewind>0){setCue("Rewind recharging");return}
- let mission=["staged","endless"].includes(runType)?expState?.main:null,echoLink=mission?.type==="echoLink",distance=echoLink?40:30;
- if(echoLink&&adv.history.length<distance){setCue("Echo route needs 4 seconds of history");return}
- if(!echoLink&&adv.history.length<10){setCue("Rewind needs a moment");return}
- if(echoLink&&(!reality||reality.record.length<distance)){setCue("Echo route needs 4 seconds of movement history");return}
- let frames=echoLink?reality.record.slice(-distance):null;
+ let mission=["staged","endless"].includes(runType)?(expState?.risk||expState?.main):null,echoLink=mission?.type==="echoLink",distance=echoLink?40:30;
+ if(!reality||adv.history.length<distance||reality.record.length<distance){setCue("Rewind is recording your last "+(echoLink?"4":"3")+" seconds");return}
+ let frames=reality.record.slice(-distance);
  if(echoLink&&dist(player,mission.p)>2.8){setCue("Return to the cyan marker first");flowNotice("RETURN TO CYAN BEFORE REWIND",1.8);return}
  if(echoLink&&!frames.some(p=>Math.hypot(p.x-mission.q.x,p.z-mission.q.z)<1.9)){
   setCue("The last 4 seconds missed the pink trap");flowNotice("CROSS PINK, RETURN CYAN, THEN REWIND",2);return
  }
  let h=adv.history[Math.max(0,adv.history.length-distance)];
  if(blocked(h.x,h.z)){setCue("Rewind path blocked");return}
- if(reality?.record.length>10){
-  let replayFrames=echoLink?frames:reality.record.slice(-distance);
-  reality.friend={frames:replayFrames,index:0,t:0,life:echoLink?replayFrames.length*.1+.6:4};
-  if(echoLink){
-   mission.linkArmed=true;mission.replayTriggered=false;mission.linkHold=0;
-   let target=echoBaitTarget(mission);if(target){target.echoWaiting=true;target.echoBaitHit=false}
-   banner("ECHO COPY SENT · WATCH IT CROSS THE PINK TRAP")
-  }
+ reality.friend={frames,index:0,t:0,life:frames.length*.1+.6,hitT:0};
+ if(echoLink){
+  mission.linkArmed=true;mission.replayTriggered=false;mission.linkHold=0;
+  let target=echoBaitTarget(mission);if(target){target.echoWaiting=true;target.echoBaitHit=false}
+  banner("ECHO COPY SENT · WATCH IT CROSS THE PINK TRAP")
  }
  player.x=h.x;player.z=h.z;moveVelocity={x:0,z:0};hp=h.hp;jumpT=0;airBase=0;adv.wallY=0;adv.wallT=0;
- cool.rewind=echoLink?6:25;inv=Math.max(inv,.7);adv.rewindFx=1;
- burst(player.x,player.z,violet,24);setCue("Time rewind");sfx("slow")
+ cool.rewind=2;inv=Math.max(inv,.7);adv.rewindFx=1;
+ burst(player.x,player.z,violet,24);setCue("Rewind + Echo copy");sfx("clone")
 }
 function updateAdvanced(dt,moved){
  for(let k of ["over","chainT","comboT","wallLock","portalT","rare","shieldT","rewindFx"])adv[k]=Math.max(0,adv[k]-dt);
@@ -2383,8 +2385,24 @@ function renderExpedition(){
  }
  if(e.clone&&cloneT>0)bot(e.clone.x,e.clone.z,terrainY(e.clone.x,e.clone.z)+.03,violet,1,playerFace)
 }
+function syncCoreRewindButton(){
+ let button=$("relayRewindBtn"),active=mode==="playing"&&!practiceActive&&!mirrorRun&&!relayMode&&["staged","endless"].includes(runType)&&!!expState;
+ button.hidden=!active;if(!active)return;
+ let mission=expState?.risk||expState?.main,required=mission?.type==="echoLink",distance=required?40:30;
+ let ready=!!reality&&adv.history.length>=distance&&reality.record.length>=distance;
+ let remaining=Math.ceil(cool.rewind||0);
+ let prefix=touchDevice?"↶ ":"C · ",next=ready?"Rewind + Echo":"Move "+(required?"4":"3")+"s first";
+ if(ready&&required){
+  let frames=reality.record.slice(-distance),crossed=frames.some(p=>Math.hypot(p.x-mission.q.x,p.z-mission.q.z)<1.9);
+  next=!crossed?"Cross pink first":dist(player,mission.p)>2.8?"Return to cyan":"Rewind + Echo"
+ }
+ button.textContent=remaining>0?prefix+"Rewind "+remaining+"s":prefix+next;
+ button.title="Rewind "+(required?"4":"3")+" seconds. Your Echo clone replays that route and interrupts Echoes.";
+ button.setAttribute("aria-label","Rewind and send your Echo clone"+(remaining>0?"; ready in "+remaining+" seconds":next==="Rewind + Echo"?"":"; "+next));
+}
 function expHud(){
  let show=mode==="playing"&&!practiceActive&&!!expState;
+ syncCoreRewindButton();
  $("expProgress").textContent="";$("expStatus").textContent="";
  if(mirrorHud())return;
  if(show&&expState.arena&&reality){
@@ -2416,9 +2434,6 @@ function expHud(){
  }
  $("expHud").hidden=!show;if(!show)return;
  let e=expState,o=e.risk||e.main;
- let echoTask=["staged","endless"].includes(runType)&&o.type==="echoLink";
- $("relayRewindBtn").hidden=!echoTask;
- if(echoTask)$("relayRewindBtn").textContent=cool.rewind>0?"Rewind "+Math.ceil(cool.rewind)+"s":adv.history.length<40?"Move 4s · Rewind":touchDevice?"⟲ Rewind":"C · Rewind";
  $("expObjective").textContent=(runType==="staged"?"LEVEL "+String(stage).padStart(2,"0")+" · ":"")+objectiveText(o).toUpperCase();
  let nav=$("expNav"),point=o.type==="survive"?null:isFieldTask(o)?taskPoint(o):o.p;
  nav.hidden=!point;
@@ -2611,6 +2626,7 @@ function restoreCheckpoint(){
  pressure,cycleT,relocations,shiftPlanned,relocateCount,spawnT,reinforceT,milestones,milestoneT,
  playerFace,playerTurn,lookYaw,camYaw,camMotion,moveBasis,steerYaw,steerRate,
  expCooldowns,phaseT,cloneT,evolution,peakCombo,checkpointMark}=s);
+ cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0,gravity:0,rewind:0,...(cool||{})};
  blocks.splice(0,blocks.length,...s.layout);navDirty=true;flow=[];flowT=0;particles=[];attackFx=[];floaters=[];
  keys={};virtualKeys.clear();moveVelocity={x:0,z:0};inputSig="";inv=3.5;jumpT=0;dashT=0;arcHeld=false;arcFiring=false;arcRepeat=0;
  resetFlowPlay();mode="playing";$("overlay").hidden=true;$("hud").hidden=false;resetTaskCardPreview();hud();captureMouse();banner("CHECKPOINT RESTORED")
@@ -2638,12 +2654,12 @@ function showBriefing(o){
 
 $("campaignClose").onclick=()=>$("campaignDialog").close();
 $("campaignLaunch").onclick=()=>openSupportPowerPicker("campaignLaunch",campaignSelected,requiredSupportPowers(campaignSelected),true);
-$("campaignContinue").onclick=()=>{let saved=campaignCheckpointInfo(),level=saved?.stage||meta.campaignResume,required=saved?.state?.expState?.main?.type==="echoLink"?["rewind"]:requiredSupportPowers(level);openSupportPowerPicker("campaignContinue",level,required,true)};
+$("campaignContinue").onclick=()=>{let saved=campaignCheckpointInfo(),level=saved?.stage||meta.campaignResume;openSupportPowerPicker("campaignContinue",level,[],true)};
 $("powerPickCancel").onclick=cancelSupportPowerPicker;
 $("powerPickRecommended").onclick=chooseRecommendedSupportPowers;
 $("powerPickStart").onclick=confirmSupportPowerPicker;
 $("powerPickDialog").addEventListener("cancel",e=>{e.preventDefault();cancelSupportPowerPicker()});
-$("relayRewindBtn").onclick=()=>["staged","endless"].includes(runType)&&expState?.main?.type==="echoLink"?rewindTime():relayRewind();
+$("relayRewindBtn").onclick=()=>relayMode?relayRewind():rewindTime();
 // The opening menu leads into the two core game modes.
 $("modes").hidden=false;updateStartButton();
 // Ambient preview uses the same arena and actors as the run.
