@@ -3,6 +3,7 @@ let campaignSelected=1;
 let campaignCheckpointT=0;
 const campaignMapVersion=7;
 const campaignBasicLevels=10;
+const campaignPowerLessonVersion=2;
 const campaignChapterRules=[
  {type:"echoLink",name:"Echo trap",detail:"Lead an Echo across the pink trap, rewind your route, then strike while it is stunned."},
  {type:"evade",name:"Precision dodge",detail:"Read each warning and dodge at the last safe moment."},
@@ -46,6 +47,15 @@ function campaignPowerLessons(level){
   6:["nova"],7:["gravity"],8:["ultimateSkill"],9:["arc","pulse","nova"],10:["rewind","arc"]
  };
  return (lessons[level]||[]).slice()
+}
+function campaignSyncPowerLessons(o,level,reset=false){
+ if(!o)return;
+ let expected=campaignPowerLessons(level),same=!reset&&o.campaignPowerLessonVersion===campaignPowerLessonVersion&&
+  Array.isArray(o.powerLessons)&&o.powerLessons.length===expected.length&&o.powerLessons.every((id,i)=>id===expected[i]);
+ let used=same&&o.powerLessonUsed&&typeof o.powerLessonUsed==="object"?o.powerLessonUsed:{};
+ o.campaignLevel=level;o.campaignPowerLessonVersion=campaignPowerLessonVersion;
+ o.powerLessons=expected;o.powerLessonUsed=Object.fromEntries(expected.filter(id=>used[id]).map(id=>[id,true]));
+ o.requiredTaskPower=o.type==="breach"&&expected.includes("pulse")?"pulse":null;
 }
 function campaignChapterRule(chapter){return campaignChapterRules[clamp(chapter|0,0,campaignChapterRules.length-1)]}
 function campaignIsSignatureLevel(level){return [0,3,6,9].includes((level-1)%10)}
@@ -184,7 +194,10 @@ function campaignObjectivePreview(level){
 }
 function campaignObjectiveReady(o){
  if(!o||!Number.isFinite(Number(o.goal))||Number(o.goal)<=0||Number(o.progress||0)+1e-6<Number(o.goal))return false;
- if((o.powerLessons||[]).some(id=>!o.powerLessonUsed?.[id]))return false;
+ if(runType==="staged"){
+  campaignSyncPowerLessons(o,Number(o.campaignLevel)||stage);
+  if(o.powerLessons.some(id=>!o.powerLessonUsed?.[id]))return false;
+ }
  if(o.type==="gates"&&Number(o.step||0)<o.goal)return false;
  if(o.type==="breach"&&(!Array.isArray(o.walls)||o.walls.length===0||o.walls.length<o.goal||o.walls.some(w=>!w.broken)))return false;
  if(o.type==="hunt"&&(!o.target||!o.target.dead))return false;
@@ -318,7 +331,8 @@ function campaignBeginLevel(level){
  let o=nextEndlessObjective(type,difficulty,within);
  let chapterRule=campaignChapterRule(chapter);
  o.difficulty=difficulty;o.campaignWithin=within;o.chapterRule=chapterRule.name;
- o.powerLessons=campaignPowerLessons(level);o.powerLessonUsed={};
+ campaignSyncPowerLessons(o,level,true);
+ o.requiredTaskPower=type==="breach"&&o.powerLessons.includes("pulse")?"pulse":null;
  if(level===8)charge=100;
  o.chapterSignature=type===chapterRule.type;o.chapterTier=Math.floor(within/3);
  if(type==="gates"){
@@ -409,6 +423,7 @@ function campaignLessonTick(dt){
  if(o.lessonSpawnT>0)return;
  let e=campaignSpawnEcho(false);if(!e)return;
  e.lessonEcho=true;e.shield=null;e.taskExpectedPower=null;e.taskPowerBroken=false;e.marked=true;
+ e.lessonPower=(o.powerLessons||[]).find(id=>!o.powerLessonUsed?.[id])||null;
  e.stun=5;e.attackCD=9;o.lessonSpawnT=3;
  banner("PRACTICE ECHO · USE THE HIGHLIGHTED POWER")
 }

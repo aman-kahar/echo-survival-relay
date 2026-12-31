@@ -106,7 +106,7 @@ function mirrorTick(dt){
 }
 function mirrorSlide(){
  let m=mirrorRun;if(!m||practiceActive||m.slideCD>0||mode!=="playing")return;
- m.slideT=.65;m.slideCD=2.4;setCue("Slide");sfx("dash");
+ m.slideT=.65;m.slideCD=1;setCue("Slide");sfx("dash");
  burst(player.x,player.z,cyan,10)
 }
 function mirrorBossMove(e,dt){

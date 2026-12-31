@@ -365,14 +365,17 @@ function supportPowerIdsForTask(o,level=stage){
 }
 function setTaskSupportPowers(o,level=stage){selectedSupportPowers=supportPowerIdsForTask(o,level);applySelectedSupportPowers()}
 function markPowerLessonUsed(id){
- let o=expState?.risk||expState?.main;
- if(runType!=="staged"||!o?.powerLessons?.includes(id))return;
+ let o=expState?.main;
+ if(runType!=="staged"||!o)return;
+ campaignSyncPowerLessons(o,stage);
+ if(!o.powerLessons.includes(id))return;
  o.powerLessonUsed||={};if(o.powerLessonUsed[id])return;
  o.powerLessonUsed[id]=true;
  let name=({rewind:"Rewind + Echo",arc:"Arc Strike",dash:"Dash",jump:"Jump",slide:"Slide",pulse:"Stun Pulse",slow:"Time Field",nova:"Nova Burst",gravity:"Gravity Pull",ultimateSkill:"Timeline Break"})[id]||id;
  setCue("Power lesson complete · "+name)
 }
 function powerLessonInstruction(o){
+ if(o?.requiredTaskPower==="pulse")return touchDevice?"Follow orange marks. Tap Stun Pulse to break each barrier.":"Follow orange marks. Break each barrier with Stun Pulse (E).";
  let remaining=(o?.powerLessons||[]).filter(id=>!o.powerLessonUsed?.[id]);if(!remaining.length)return "";
  let names=({rewind:"Rewind + Echo",arc:"Arc Strike",dash:"Dash",jump:"Jump",slide:"Slide",pulse:"Stun Pulse",slow:"Time Field",nova:"Nova Burst",gravity:"Gravity Pull",ultimateSkill:"Timeline Break"});
  let keys={rewind:"C",arc:"F",dash:"Shift",jump:"Space",slide:"Z",pulse:"E",slow:"Q",nova:"R",gravity:"B",ultimateSkill:"X"};
@@ -646,9 +649,8 @@ function attackDirection(){
  return controlStyle==="mouse"?{x:Math.sin(lookYaw),z:-Math.cos(lookYaw)}:{x:Math.cos(playerFace),z:Math.sin(playerFace)}
 }
 function arcStrike(sustained=false){
- if(!expState?.main?.cloneLesson)markPowerLessonUsed("arc");
  if(reality&&!practiceActive)reality.lastAction="KeyF";
- let aim=attackDirection();adv.usage.arc++;hitTaskWalls("arc",12,sustained?24:40,true,aim);
+ let aim=attackDirection();adv.usage.arc++;let wallHit=hitTaskWalls("arc",12,sustained?24:40,true,aim);
  let fx=aim.x,fz=aim.z,hits=0;
  for(let e of enemies){
   let d=dist(e,player),dot=((e.x-player.x)*fx+(e.z-player.z)*fz)/(d||1);
@@ -658,18 +660,19 @@ function arcStrike(sustained=false){
  }
  attackFx.push({kind:"arc",x:player.x,z:player.z,face:playerFace,life:.3,max:.3});
  let covered=enemies.some(e=>!e.dead&&dist(e,player)<12&&dotTo(player,e,fx,fz)>.35&&coverBetween(player,e));
- setCue(hits?"Arc strike · "+hits+" hit":covered?"Obstacle blocks Arc · move around it":enemies.some(e=>!e.dead&&dist(e,player)<12)?"Turn view toward an Echo · F / click":"No Echo in Arc range");
+ if((hits||wallHit)&&!expState?.main?.cloneLesson)markPowerLessonUsed("arc");
+ setCue(expState?.main?.requiredTaskPower&&expState.main.requiredTaskPower!=="arc"?"Marked barriers need Stun Pulse (E)":hits?"Arc strike · "+hits+" hit":wallHit?"Arc strike · barrier hit":covered?"Obstacle blocks Arc · move around it":enemies.some(e=>!e.dead&&dist(e,player)<12)?"Turn view toward an Echo · F / click":"No Echo in Arc range");
  if(!sustained||Math.random()<.5)sfx("arc");clearDefeated()
 }
 function dotTo(a,b,fx,fz){let d=dist(a,b)||1;return ((b.x-a.x)*fx+(b.z-a.z)*fz)/d}
 function novaBurst(){
- hitTaskWalls("nova",5.5,65);
- let hits=0;
+ let wallHit=hitTaskWalls("nova",5.5,65),hits=0;
  for(let e of enemies)if(!e.dead&&dist(e,player)<5.5&&!coverBetween(player,e)){if(damageEcho(e,70,"nova")){e.stun=2;hits++}}
  attackFx.push({kind:"ring",x:player.x,z:player.z,r:5.5,life:.4,max:.4});
  let covered=enemies.some(e=>!e.dead&&dist(e,player)<5.5&&coverBetween(player,e));
- setCue(hits?"Nova burst · "+hits+" hit":covered?"Obstacle blocks Nova · move around it":enemies.some(e=>!e.dead)?"Move closer to an Echo · R":"No Echo in range");
- sfx("burst");clearDefeated()
+ if((hits||wallHit)&&!expState?.main?.cloneLesson)markPowerLessonUsed("nova");
+ setCue(expState?.main?.requiredTaskPower&&expState.main.requiredTaskPower!=="nova"?"Marked barriers need Stun Pulse (E)":hits?"Nova burst · "+hits+" hit":wallHit?"Nova burst · barrier hit":covered?"Obstacle blocks Nova · move around it":enemies.some(e=>!e.dead)?"Move closer to an Echo · R":"No Echo in range");
+ sfx("burst");clearDefeated();return hits>0||wallHit
 }
 const tutorialPages=[
  {title:"Your mission",body:"<p>Choose <b>Endless</b> for an evolving run with rising pressure, or <b>Campaign</b> for 100 missions across ten worlds. Read the objective card before each task and follow its marker.</p><p>Defeat Echoes, break marked barriers, survive hazards, and clear the chapter boss every tenth level.</p>"},
@@ -817,7 +820,7 @@ function jumpHeight(){
 }
 function playerSlide(){
  if(slideCooldown>0){setCue("Slide recharging · "+Math.ceil(slideCooldown)+"s");return}
- slideT=.48;slideCooldown=1.5;inv=Math.max(inv,.28);markPowerLessonUsed("slide");practiceMark("slide");setCue("Slide");sfx("dash");burst(player.x,player.z,cyan,9)
+ slideT=.48;slideCooldown=1;inv=Math.max(inv,.28);markPowerLessonUsed("slide");practiceMark("slide");setCue("Slide");sfx("dash");burst(player.x,player.z,cyan,9)
 }
 function action(code){if(mode!=="playing")return;
  if(/^Digit[1-4]$/.test(code)){let option=supportPowerChoices.find(v=>v.id===selectedSupportPowers[Number(code.slice(5))-1]);if(option)action(option.code);return}
@@ -840,20 +843,20 @@ function action(code){if(mode!=="playing")return;
   if(goal)practiceMark(goal)
  }
  let dx=facing.x,dz=facing.z;
- if((code==="ShiftLeft"||code==="ShiftRight")&&cool.dash<=0){cool.dash=Math.max(1,2*Math.pow(.8,mods.dash));dashT=.25;markPowerLessonUsed("dash");if(reality?.event==="gravity"&&jumpT<=0){reality.floatV=14}dashHits.clear();for(let w of expState?.arena?.walls||expState?.main?.walls||[])w.dashHit=false;dashDir={x:dx,z:dz};inv=Math.max(inv,.4);setCue("Dash");sfx("dash");burst(player.x,player.z,cyan,6)}
+ if((code==="ShiftLeft"||code==="ShiftRight")&&cool.dash<=0){cool.dash=Math.max(.75,1*Math.pow(.8,mods.dash));dashT=.25;markPowerLessonUsed("dash");if(reality?.event==="gravity"&&jumpT<=0){reality.floatV=14}dashHits.clear();for(let w of expState?.arena?.walls||expState?.main?.walls||[])w.dashHit=false;dashDir={x:dx,z:dz};inv=Math.max(inv,.4);setCue("Dash");sfx("dash");burst(player.x,player.z,cyan,6)}
 if(code==="Space"){
  if(adv.wallT>0&&!adv.wallKick){
   airBase=jumpHeight()+adv.wallY;jumpDuration=.85;jumpT=.85;doubleUsed=false;adv.wallKick=true;adv.wallT=0;adv.wallY=0;
   comboPower("WALL KICK");setCue("Wall kick");sfx("jump");return
  }
   if(jumpT>0&&!doubleUsed){airBase=jumpHeight();jumpDuration=.75;jumpT=.75;doubleUsed=true;markPowerLessonUsed("jump");setCue("Double jump");sfx("jump");burst(player.x,player.z,cyan,8)}
-  else if(jumpT<=0&&cool.jump<=0){airBase=0;jumpDuration=zoneAt(player.x,player.z)?.type==="low"?1.25:.9;jumpT=jumpDuration;doubleUsed=false;cool.jump=1;markPowerLessonUsed("jump");setCue("Jump");sfx("jump")}
+  else if(jumpT<=0&&cool.jump<=0){airBase=0;jumpDuration=zoneAt(player.x,player.z)?.type==="low"?1.25:.9;jumpT=jumpDuration;doubleUsed=false;cool.jump=.75;markPowerLessonUsed("jump");setCue("Jump");sfx("jump")}
 }
- if(code==="KeyE"&&cool.pulse<=0){markPowerLessonUsed("pulse");if(reality&&jumpHeight()>.4)reality.landingPulse=true;cool.pulse=1.5;let r=6+mods.pulse*1.5;hitTaskWalls("pulse",r,30);let blockedPulse=false;for(let e of enemies)if(dist(e,player)<r){
- if(coverBetween(player,e)){blockedPulse=true;continue}if(e.dead)continue;if(damageEcho(e,45,"pulse"))e.stun=e.boss?1.2:2.5;burst(e.x,e.z,violet)}particles.push({x:player.x,z:player.z,y:.2,vx:0,vz:0,vy:0,life:.4,c:cyan,ring:r});setCue(blockedPulse?"Pulse blocked by cover":"Stun pulse");sfx("pulse");clearDefeated()}
+ if(code==="KeyE"&&cool.pulse<=0){if(reality&&jumpHeight()>.4)reality.landingPulse=true;cool.pulse=1;let r=6+mods.pulse*1.5,wallHit=hitTaskWalls("pulse",r,30),enemyHit=false,blockedPulse=false;for(let e of enemies)if(dist(e,player)<r){
+ if(coverBetween(player,e)){blockedPulse=true;continue}if(e.dead)continue;if(damageEcho(e,45,"pulse")){e.stun=e.boss?1.2:2.5;enemyHit=true}burst(e.x,e.z,violet)}let required=expState?.main?.requiredTaskPower;if(wallHit||enemyHit&&!required)markPowerLessonUsed("pulse");particles.push({x:player.x,z:player.z,y:.2,vx:0,vz:0,vy:0,life:.4,c:cyan,ring:r});setCue(required==="pulse"&&!wallHit?"Stun Pulse · get close to an orange barrier":"Stun pulse"+(blockedPulse?" blocked by cover":""));sfx("pulse");clearDefeated()}
  if(code==="KeyF"){cool.arc=0;arcStrike()}
- if(code==="KeyR"&&cool.nova<=0){cool.nova=2;markPowerLessonUsed("nova");novaBurst()}
- if(code==="KeyQ"&&cool.slow<=0){cool.slow=2;slowT=4+mods.field;markPowerLessonUsed("slow");setCue("Time field");sfx("slow");banner("TIME FIELD ACTIVE")}
+ if(code==="KeyR"&&cool.nova<=0){cool.nova=1;novaBurst()}
+ if(code==="KeyQ"&&cool.slow<=0){cool.slow=1;slowT=4+mods.field;if(enemies.some(e=>!e.dead&&dist(e,player)<14))markPowerLessonUsed("slow");setCue("Time field");sfx("slow");banner("TIME FIELD ACTIVE")}
 if(code==="KeyB"&&cool.gravity<=0){
  let targets=enemies.filter(e=>!e.dead&&dist(e,player)<12&&!coverBetween(player,e));
  if(!targets.length){setCue("No visible Echo within 12m · power not spent");return}
@@ -861,9 +864,10 @@ if(code==="KeyB"&&cool.gravity<=0){
   let d=dist(e,player);if(d>1.6){let pull=Math.min(2.5,d-1.6);move(e,(player.x-e.x)/d*pull,(player.z-e.z)/d*pull,.42)}
   e.stun=Math.max(e.stun||0,1.5);burst(e.x,e.z,violet,5)
  }
-  cool.gravity=2;markPowerLessonUsed("gravity");setCue("Gravity pull");sfx("slow");clearDefeated()
+  cool.gravity=1;markPowerLessonUsed("gravity");setCue("Gravity pull");sfx("slow");clearDefeated()
 }
- if(code==="KeyX"&&charge>=100){markPowerLessonUsed("ultimateSkill");let evolved=evolution;evolution=false;charge=98;hitTaskWalls("ultimate",evolved?24:16,200);for(let e of enemies)if(!e.dead&&dist(e,player)<(evolved?24:16)&&!coverBetween(player,e)){e.stun=4;damageEcho(e,evolved?300:180,"ultimate")}
+ if(code==="KeyX"&&charge>=100){let evolved=evolution;evolution=false;charge=98;let wallHit=hitTaskWalls("ultimate",evolved?24:16,200),enemyHit=false;for(let e of enemies)if(!e.dead&&dist(e,player)<(evolved?24:16)&&!coverBetween(player,e)){e.stun=4;if(damageEcho(e,evolved?300:180,"ultimate"))enemyHit=true}
+ if((wallHit||enemyHit)&&!expState?.main?.cloneLesson)markPowerLessonUsed("ultimateSkill");
  clearDefeated();attackFx.push({kind:"ring",x:player.x,z:player.z,r:16,life:.5,max:.5});hazards=[];inv=1.5;burst(player.x,player.z,cyan,28);setCue("Timeline break");sfx("nova");banner("TIMELINE BREAK")}}
 document.addEventListener("keydown",e=>{
  if(mode==="briefing"&&(e.code==="Enter"||e.code==="Space")){e.preventDefault();$("primary").click();return}
@@ -1874,7 +1878,7 @@ function rewindTime(){
   markPowerLessonUsed("rewind");
  if(expState?.stats)expState.stats.rewinds++;
  player.x=h.x;player.z=h.z;moveVelocity={x:0,z:0};hp=h.hp;jumpT=0;airBase=0;adv.wallY=0;adv.wallT=0;
- cool.rewind=2;inv=Math.max(inv,.7);adv.rewindFx=1;
+ cool.rewind=1;inv=Math.max(inv,.7);adv.rewindFx=1;
  burst(player.x,player.z,violet,24);setCue("Rewind + Echo copy");sfx("clone")
 }
 function updateAdvanced(dt,moved){
@@ -2284,12 +2288,15 @@ function createBreachWalls(o){
  o.goal=o.walls.length;navDirty=true
 }
 function hitTaskWalls(kind,range,amount,cone=false,aim=null){
- if(expState?.risk||expState?.secretRoom)return;
- let o=expState?.main;let walls=practiceActive?practiceWalls:expState?.arena?.walls||(["endless","staged"].includes(runType)&&o?.type==="breach"?o.walls:null);if(!walls)return;
+ if(expState?.risk||expState?.secretRoom)return false;
+ let o=expState?.main;let walls=practiceActive?practiceWalls:expState?.arena?.walls||(["endless","staged"].includes(runType)&&o?.type==="breach"?o.walls:null);if(!walls)return false;
+ if(runType==="staged"&&o?.requiredTaskPower&&kind!==o.requiredTaskPower)return false;
+ let hit=false;
  for(let w of walls){
   if(w.broken||kind==="dash"&&w.dashHit)continue;
   let direction=aim||{x:Math.cos(playerFace),z:Math.sin(playerFace)},d=dist(player,w),dot=((w.x-player.x)*direction.x+(w.z-player.z)*direction.z)/(d||1);
   if(d>range+1.35||cone&&dot<.65||coverBetween(player,w,1,1,w.block))continue;
+  hit=true;
   if(kind==="dash")w.dashHit=true;
   w.hp-=amount;
   floaters.push({x:w.x,z:w.z,y:2.7,text:w.hp<=0?"BREACHED":Math.ceil(w.hp)+" HP",life:.8,color:"#ffda65"});
@@ -2307,6 +2314,7 @@ function hitTaskWalls(kind,range,amount,cone=false,aim=null){
    banner(practiceActive?"TRAINING BARRIER BROKEN":o?.type==="breach"?"BARRIER BROKEN":"COVER BROKEN")
   }
  }
+ return hit
 }
 function recordTaskKill(kind,e){
  if(!["endless","staged"].includes(runType)||practiceActive||e.lessonEcho||expState?.risk||expState?.secretRoom)return;
@@ -2716,7 +2724,7 @@ function usePower(slot){
  if(id===undefined||expCooldowns[id]>0){setCue("Power recharging · "+Math.ceil(expCooldowns[id]||0)+"s");return}
  let near=enemies.filter(e=>!e.dead&&dist(e,player)<12&&!coverBetween(player,e)).sort((a,b)=>dist(a,player)-dist(b,player));
  if([0,3,5].includes(id)&&!near.length){setCue("No visible Echo within 12m · power not spent");return}
- expCooldowns[id]=2;
+ expCooldowns[id]=1;
  if(id===0){for(let e of near){let d=dist(e,player)||1;move(e,(player.x-e.x)/d*2,(player.z-e.z)/d*2,.42);e.stun=1.5}}
  if(id===1)phaseT=2.5;
  if(id===2){cloneT=8;expState.clone={x:player.x,z:player.z,t:0}}
@@ -3316,9 +3324,10 @@ function restoreCheckpoint(withEntry=false){
  pressure,cycleT,relocations,shiftPlanned,relocateCount,spawnT,reinforceT,milestones,milestoneT,
  playerFace,playerTurn,lookYaw,camYaw,camMotion,moveBasis,steerYaw,steerRate,
  expCooldowns,phaseT,cloneT,evolution,peakCombo,checkpointMark}=s);
-  if(runType==="staged"&&expState?.main&&!Array.isArray(expState.main.powerLessons)){
-   expState.main.powerLessons=campaignPowerLessons(stage);expState.main.powerLessonUsed={};
-   if(stage===8)charge=100
+  if(runType==="staged"&&expState?.main){
+   let hadCurrentLessons=expState.main.campaignPowerLessonVersion===campaignPowerLessonVersion;
+   campaignSyncPowerLessons(expState.main,stage);
+   if(stage===8&&!hadCurrentLessons)charge=100
   }
  cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0,gravity:0,rewind:0,...(cool||{})};
  blocks.splice(0,blocks.length,...s.layout);navDirty=true;flow=[];flowT=0;particles=[];attackFx=[];floaters=[];
