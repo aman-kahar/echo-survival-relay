@@ -283,7 +283,7 @@ function powerLessonInstruction(o){
  let names=({rewind:"Rewind + Echo",arc:"Arc Strike",dash:"Dash",jump:"Jump",slide:"Slide",pulse:"Stun Pulse",slow:"Time Field",nova:"Nova Burst",gravity:"Gravity Pull",ultimateSkill:"Timeline Break"});
  let keys={rewind:"C",arc:"F",dash:"Shift",jump:"Space",slide:"Z",pulse:"E",slow:"Q",nova:"R",gravity:"B",ultimateSkill:"X"};
  let id=remaining[0];
- return "TRY "+names[id]+(touchDevice?"":" ("+keys[id]+")")+(remaining.length>1?" · "+remaining.length+" powers to learn":"")
+ return "Use "+names[id]+(touchDevice?"":" ("+keys[id]+")")
 }
 function startRun(){selectedSupportPowers=[];applySelectedSupportPowers();relayClear();mirrorRun=null;realityClearEvent();reality=null;resetFlowPlay();arcFiring=false;runCheckpoint=null;checkpointMark=0;arcHeld=false;arcRepeat=0;arcPointerId=null;endlessDirector=newDirector();resetHudPanel();peakCombo=1;nextRoute=null;expRunSaved=false;expState=null;phaseT=0;cloneT=0;evolution=false;steerYaw=Math.atan2(-12,22);steerRate=0;moveVelocity={x:0,z:0};keyLookVelocity=0;keyPitchVelocity=0;lookInputT=0;resetAdvanced();initAudio();runRecord=best;recordCelebrated=false;blocks.splice(0,blocks.length,...initialBlocks.map(b=>b.slice()));navDirty=true;pressure=1;endlessGate=25;cycleT=runType==="endless"?Infinity:11;relocations=[];relocateCount=0;shiftPlanned=false;camYaw=Math.atan2(-12,22);lookYaw=camYaw;moveBasis=camYaw;inputSig="";camMotion={v:0,dir:1};playerFace=lookYaw-Math.PI/2;steerYaw=playerFace;playerTurn={v:0,dir:1};boom=1;stride=0;walkBlend=0;travel=0;footprints=[];footT=0;tryingMove=false;cue="";cueT=0;milestones=[];milestoneT=0;collected=0;reinforceT=12;facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};orbiting=false;manualView=controlStyle==="buttons";buttonLookWasActive=false;virtualKeys.clear();clearTouchControls();lookPitch=.4;camPitch=.4;stage=runType==="staged"?campaignStart:1;score=0;total=0;defeated=0;dashHits.clear();attackFx=[];floaters=[];hp=100;combo=1;comboTime=0;charge=0;inv=3.5;slowT=0;jumpT=0;jumpDuration=.9;airBase=0;doubleUsed=false;dashT=0;slideT=0;slideCooldown=0;player={x:0,z:8};enemies=[];hazards=[];particles=[];keys={};cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0,gravity:0,rewind:0};mods={speed:0,armor:0,dash:0,pulse:0,field:0,score:0,power:0};mods[classes[meta.playerClass][2]]++;if(meta.playerClass===1)hp+=20;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;beginStage();if(runType==="mirror")setTaskSupportPowers({type:"eliminate"},stage);if(runType==="mirror")mirrorStart();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);milestoneT=Infinity;hud();if(runType==="staged")showBriefing(expState.main)}
 function typedGameTitle(){
@@ -904,8 +904,8 @@ function refreshControls(){
  document.body.classList.toggle("touchDevice",touchDevice);
  $("virtualControls").hidden=!touchDevice;
  $("fullscreenBtn").hidden=!touchDevice;$("expMenuBtn").setAttribute("aria-label","Settings");$("controlTitle").textContent=touchDevice?"TOUCH CONTROLS":"DESKTOP CONTROLS";
-  $("controlSummary").textContent=touchDevice?"Left side moves · right side looks · tap a power":"WASD / arrows move · move mouse to look · hold right mouse for unlimited look · click menus";
- $("mouseHint").textContent=touchDevice?"Left side moves · second finger looks · tap a power":"Move mouse over arena to turn view + character · drag to fine-adjust";
+  $("controlSummary").textContent=touchDevice?"Left side moves · right side looks · tap a power":"WASD / arrows move · mouse looks over the arena · click menus freely";
+ $("mouseHint").textContent=touchDevice?"Left moves · right looks · tap powers":"Move mouse over the arena to look · click menu controls";
 }
 let mobileLayoutState="",lastMobilePlaying=false,lastPortraitOrientation=false,touchLookHintUntil=0,touchLookHintDismissed=false;
 function syncMobileLayout(){
@@ -998,20 +998,11 @@ for(let b of document.querySelectorAll("[data-action]")){
  }
 }
 refreshControls();
-let mouseLookHeld=false;
-// Leave the cursor available for the HUD. Right mouse enables unlimited look.
+// Desktop look stays inside the arena. The cursor remains free for HUD controls.
 function captureMouse(){
  if(controlStyle!=="mouse")return;
  mouseUiReleased=true;document.body.classList.add("uiCursor");
- $("mouseHint").textContent="Move to look · hold right mouse for unlimited look · click HUD controls"
-}
-function lockMouseForLook(){
- if(mode!=="playing"||controlStyle!=="mouse"||hudPanel)return;
- mouseLookHeld=true;mouseUiReleased=false;document.body.classList.remove("uiCursor");
- try{
-  let request=canvas.requestPointerLock();
-  if(request?.catch)request.catch(()=>{mouseLookHeld=false;mouseUiReleased=true;document.body.classList.add("uiCursor")})
- }catch{mouseLookHeld=false;mouseUiReleased=true;document.body.classList.add("uiCursor")}
+ $("mouseHint").textContent="Move over the arena to look · click menu controls"
 }
 function queueMouseLook(dx,dy,gain){
  dx=clamp(dx,-120,120);dy=clamp(dy,-120,120);
@@ -1020,46 +1011,34 @@ function queueMouseLook(dx,dy,gain){
  lookInputT=.4;manualView=true
 }
 function releaseMouse(){
- mouseLookHeld=false;
- orbiting=false;
- mouseHasPoint=false;
+ orbiting=false;mouseHasPoint=false;mouseLocked=false;hadLock=false;
  mouseLookPendingX=0;mouseLookPendingY=0;
  if(document.pointerLockElement===canvas&&document.exitPointerLock)document.exitPointerLock()
 }
 document.addEventListener("pointerlockchange",()=>{
- mouseLocked=document.pointerLockElement===canvas;
- if(mouseLocked&&!mouseLookHeld){mouseUiReleased=true;document.exitPointerLock();return}
- if(mouseLocked)document.body.classList.remove("uiCursor");
- else if(mode==="playing"&&mouseUiReleased)document.body.classList.add("uiCursor");
-  if(mouseLocked){hadLock=true;manualView=true;mouseHasPoint=false;$("mouseHint").textContent="WASD / arrows move · right mouse for unlimited look · Esc pauses"}
-  else{let was=hadLock;hadLock=false;mouseHasPoint=false;$("mouseHint").textContent="Move to look · hold right mouse for unlimited look · click HUD controls";if(was&&mode==="playing"&&!hudPanel&&!mouseUiReleased)pause()}
+ // Release any lock left by a previous browser session or an older build.
+ if(document.pointerLockElement===canvas&&document.exitPointerLock)document.exitPointerLock();
+ mouseLocked=false;hadLock=false;mouseHasPoint=false
 });
-document.addEventListener("pointerlockerror",()=>{$("mouseHint").textContent="Move over the arena to look · release right mouse to use menus"});
 canvas.addEventListener("pointerdown",e=>{
  if(mode!=="playing"||controlStyle!=="mouse"||hudPanel)return;
- if(e.button===2){e.preventDefault();lockMouseForLook()}
- else if(e.button===0){beginArcHold()}
+ if(e.button===0)beginArcHold();
+ if(e.button===2)e.preventDefault()
 });
 function releaseArcPointer(e){if(arcPointerId===null||arcPointerId===e.pointerId){arcHeld=false;arcPointerId=null}}
 window.addEventListener("pointerup",releaseArcPointer);window.addEventListener("pointercancel",releaseArcPointer);
-window.addEventListener("blur",()=>{arcHeld=false;arcPointerId=null;arcRepeat=0});
-window.addEventListener("pointerup",e=>{
- if(e.button!==2||!mouseLookHeld)return;
- mouseLookHeld=false;mouseUiReleased=true;document.body.classList.add("uiCursor");releaseMouse()
-});
+window.addEventListener("blur",()=>{arcHeld=false;arcPointerId=null;arcRepeat=0;releaseMouse()});
 document.addEventListener("mousemove",e=>{
- if(mode!=="playing"||controlStyle!=="mouse"){mouseHasPoint=false;return}
- if(mouseLocked){mouseHasPoint=false;if(e.movementX||e.movementY)queueMouseLook(e.movementX,e.movementY,.0028);return}
- // Free desktop look: moving over the arena rotates the camera without pointer lock.
- // Rebase after crossing the canvas edge or touching the HUD so stale deltas cannot jump the view.
- if(orbiting||e.buttons!==0||e.target!==canvas){mouseHasPoint=false;return}
+ if(mode!=="playing"||controlStyle!=="mouse"||hudPanel){mouseHasPoint=false;return}
+ // Keep the top and right UI lanes free of camera input, including the approach to buttons.
+ if(e.target!==canvas||e.clientY<90||e.clientX>innerWidth-125){mouseHasPoint=false;return}
  if(!mouseHasPoint){mouseLastX=e.clientX;mouseLastY=e.clientY;mouseHasPoint=true;return}
- let dx=e.clientX-mouseLastX,dy=e.clientY-mouseLastY;mouseLastX=e.clientX;mouseLastY=e.clientY;
+ let dx=e.clientX-mouseLastX,dy=e.clientY-mouseLastY;
+ mouseLastX=e.clientX;mouseLastY=e.clientY;
  if(dx||dy)queueMouseLook(dx,dy,.0038)
 });
-window.addEventListener("pointercancel",()=>{orbiting=false;mouseHasPoint=false;mouseLookHeld=false});
+window.addEventListener("pointercancel",()=>{mouseHasPoint=false});
 canvas.addEventListener("contextmenu",e=>e.preventDefault());
-window.addEventListener("blur",()=>{orbiting=false;releaseMouse()});
 
 function spawnHazard(){
  if(hazards.length>=16)return;
@@ -2590,21 +2569,21 @@ function drawRoute(key,goal,c){
  for(let i=1;i<path.length;i++){
   let a=path[i-1],b=path[i],d=dist(a,b);if(d<.04)continue;
   let pieces=Math.ceil(d/1.3),angle=-Math.atan2(b.z-a.z,b.x-a.x);
-  for(let j=0;j<pieces&&length<36;j++){
+  for(let j=0;j<pieces&&length<24;j++){
    let t=(j+.5)/pieces,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,y=terrainY(x,z)+.16;
-   box(x,y,z,d/pieces+.025,.07,.19,c,1.15,0,angle);
+   if(length>=1.5)box(x,y,z,Math.min(.38,d/pieces*.55),.035,.09,c,.8,0,angle);
    length+=d/pieces;
    if(length>=nextArrow){
     // Small arrowheads indicate travel direction along the route.
     let dx=(b.x-a.x)/d,dz=(b.z-a.z)/d;
     for(let side of [-1,1]){
      let ax=x-dx*.28-dz*.24*side,az=z-dz*.28+dx*.24*side;
-     box(ax,y+.015,az,.48,.065,.12,c,1.15,0,-Math.atan2(dz*.7+dx*.6*side,dx*.7-dz*.6*side))
+     box(ax,y+.015,az,.32,.04,.09,c,.9,0,-Math.atan2(dz*.7+dx*.6*side,dx*.7-dz*.6*side))
     }
     nextArrow+=4
    }
   }
-  if(length>=36)break
+  if(length>=24)break
  }
 }
 function renderGuidance(){
@@ -2619,8 +2598,7 @@ function renderGuidance(){
  if(!p&&["eliminate","powerhunt","streak","counterhunt"].includes(o.type)){
   p=enemies.filter(e=>!e.dead&&!e.echoWaiting).sort((a,b)=>dist(a,player)-dist(b,player))[0]||null
  }
- let c=markerStyle(o).color;
- if(p)drawRoute("task",p,c);
+ if(p)drawRoute("task",p,cyan);
  let m=milestones.slice().sort((a,b)=>dist(a,player)-dist(b,player))[0];
  if(m&&!p)drawRoute("milestone",m,gold)
 }
@@ -2726,7 +2704,7 @@ function expHud(){
  }
  $("expHud").hidden=!show;if(!show)return;
  let e=expState,o=e.risk||e.main;
- $("expObjective").textContent=(runType==="staged"&&!touchDevice?"LEVEL "+String(stage).padStart(2,"0")+" · "+campaignMissionTitle(stage).toUpperCase()+" · ":"")+objectiveText(o).toUpperCase();
+ $("expObjective").textContent=objectiveText(o).toUpperCase();
  let nav=$("expNav"),point=o.type==="survive"?null:isFieldTask(o)?taskPoint(o):o.p;
  nav.hidden=!point;
  if(point){let angle=Math.atan2(point.x-player.x,-(point.z-player.z))-camYaw;

@@ -470,7 +470,7 @@ function campaignTaskTarget(){
 function campaignRender(){
  if(runType!=="staged"||!expState||mode!=="playing")return;
  let o=expState.main,p=campaignTaskTarget(),chapter=campaignChapter(stage);
- $("expHud").hidden=false;$("expObjective").textContent=(touchDevice?"":"LEVEL "+String(stage).padStart(2,"0")+" · ")+objectiveText(o).toUpperCase();
+ $("expHud").hidden=false;$("expObjective").textContent=objectiveText(o).toUpperCase();
  $("clock").textContent=Math.floor(o.time)+"s";$("clockLabel").textContent="MISSION TIME";
  $("expDetail").textContent=quickObjectiveAction(o);
  let event=expState.campaignThreatActive;
