@@ -608,6 +608,9 @@ function shieldPowerLabel(id){
  return labels[id]||String(id||"matching power").toUpperCase()
 }
 function taskShieldBlocksPower(e,kind){return !!(e.taskExpectedPower&&!e.taskPowerBroken&&kind!==e.taskExpectedPower)}
+function campaignAmbushNeedsGravity(e,o=expState?.main){
+ return runType==="staged"&&stage===7&&o?.type==="ambush"&&o.requiredTaskPower==="gravity"&&e?.taskGroup===o.taskId&&!e.gravityPulled
+}
 function damageEcho(e,amount,kind){
  if(e.dead)return false;
  if(e.taskEchoId&&e.echoWaiting&&!e.echoBaitHit){
@@ -641,6 +644,10 @@ function damageEcho(e,amount,kind){
  amount=Math.round(amount*(1+(mods.power||0)*.15));
  if(lesson&&!lesson.powerLessonUsed?.arc)amount=Math.min(amount,Math.max(0,e.hp-1));
  if(runType==="staged"&&e.taskExpectedPower&&!e.taskPowerBroken)amount=Math.min(amount,Math.max(0,e.hp-1));
+ if(campaignAmbushNeedsGravity(e)){
+  amount=Math.min(amount,Math.max(0,e.hp-1));
+  if(total-(e.gravityHintT??-10)>1.25){e.gravityHintT=total;flowNotice("GRAVITY PULL (B) FIRST · THEN STRIKE",1.5);setCue("Pull this marked Echo before attacking")}
+ }
  if(amount>0&&kind==="arc"&&expState?.stats)expState.stats.arcHits++;
  e.hp=Math.max(0,(e.hp??90)-amount);e.hitT=.18;
  if(!(e.reactionCD>0)){e.reactionCD=.55;e.reactionT=.14}
@@ -882,11 +889,17 @@ if(code==="Space"){
 if(code==="KeyB"&&cool.gravity<=0){
  let targets=enemies.filter(e=>!e.dead&&dist(e,player)<12&&!coverBetween(player,e));
  if(!targets.length){setCue("No visible Echo within 12m · power not spent");return}
+ let pulledMissionTargets=0;
  for(let e of targets){
-  let d=dist(e,player);if(d>1.6){let pull=Math.min(2.5,d-1.6);move(e,(player.x-e.x)/d*pull,(player.z-e.z)/d*pull,.42)}
-  e.stun=Math.max(e.stun||0,1.5);burst(e.x,e.z,violet,5)
+  let isMissionTarget=campaignAmbushNeedsGravity(e),d=dist(e,player);
+  if(d>1.6){let pull=Math.min(isMissionTarget?4.2:2.5,d-1.6);move(e,(player.x-e.x)/d*pull,(player.z-e.z)/d*pull,.42)}
+  e.stun=Math.max(e.stun||0,isMissionTarget?3.2:1.5);
+  if(isMissionTarget){e.gravityPulled=true;pulledMissionTargets++}
+  burst(e.x,e.z,violet,5)
  }
-  cool.gravity=1;markPowerLessonUsed("gravity");setCue("Gravity pull");sfx("slow");clearDefeated()
+  cool.gravity=1;markPowerLessonUsed("gravity");
+  if(pulledMissionTargets){flowNotice("GRAVITY LATCH · STRIKE THE MARKED ECHOES",1.8);setCue("Echoes pulled · strike each marked target")}
+  else setCue("Gravity pull · Echoes interrupted");sfx("slow");clearDefeated()
 }
  if(code==="KeyX"&&charge>=100){let evolved=evolution;evolution=false;charge=98;let wallHit=hitTaskWalls("ultimate",evolved?24:16,200),enemyHit=false;for(let e of enemies)if(!e.dead&&dist(e,player)<(evolved?24:16)&&!coverBetween(player,e)){e.stun=4;if(damageEcho(e,evolved?300:180,"ultimate"))enemyHit=true}
  if((wallHit||enemyHit)&&!expState?.main?.cloneLesson)markPowerLessonUsed("ultimateSkill");
@@ -2197,6 +2210,7 @@ function taskHint(o){
   return "Get a kill with different attacks: "+available.map(id=>labels[id]).join(", ")+". Each attack type counts once."
  }
  if(o.type==="streak")return "Defeat the next Echo before the 9-second chain timer runs out.";
+ if(o.type==="ambush"&&o.requiredTaskPower==="gravity")return o.started?"Get within 12m. Gravity Pull (B) each gold Echo, then strike it with Arc Strike (F/click). Pull every Echo before defeating it; follow the marker to the next wave.":"Follow the marker to the ambush area. Get close to each gold Echo, pull it with Gravity Pull (B), then strike with Arc Strike (F/click). Repeat for the next wave.";
  if(o.type==="ambush")return o.started?"Defeat the whole gold-marked group. After each wave, follow the new marker to a different arena sector.":"Follow the marker to the ambush area. Several gold-marked Echoes attack together.";
  if(o.type==="breach")return "Follow the arrow to an orange barrier. Face it and use F/click, E, or R; SHIFT dash also damages it.";
  if(o.type==="survey")return "Stand still inside each marked ring until its scan completes.";
@@ -2272,7 +2286,7 @@ function quickObjectiveAction(o){
   surge:o.started?"Stay in the ring until it fills.":"Go to the ring. Charge 25%, then tap G.",
   eliminate:"Defeat marked Echoes. Use Arc, Pulse, or Dash.",powerhunt:"Defeat Echoes with different powers.",
   streak:"Defeat the next Echo before the timer ends.",
-  ambush:o.started?"Defeat the gold-marked Echo group, then follow the next marker across the arena.":"Follow the marker to the ambush area. Several gold-marked Echoes attack together.",
+  ambush:o.requiredTaskPower==="gravity"?(o.started?"Pull each gold Echo with B, then strike it with Arc Strike (F/click). Follow the marker to the next wave.":"Follow the marker. Pull each gold Echo with B, then strike it with Arc Strike (F/click)."):(o.started?"Defeat the gold-marked Echo group, then follow the next marker across the arena.":"Follow the marker to the ambush area. Several gold-marked Echoes attack together."),
   breach:"Follow orange marks. Break each wall with a power.",
   survey:"Stand in each marked ring until it scans.",supply:"Follow the arrow. Tap G at each cache.",
   patrol:"Reach each relay. Clear nearby Echoes.",intercept:"Chase the beacon. Tap G when close.",
@@ -2297,6 +2311,7 @@ function objectiveProgressText(o){
   let names={arc:"Arc (F/click)",pulse:"Pulse (E)",nova:"Nova (R)",dash:"Dash (SHIFT)",ultimate:"Ultimate (X)"};
   return "Different attack types: "+o.kinds.length+" / "+o.goal+(o.kinds.length?" · used "+o.kinds.map(k=>names[k]||k).join(", "):"")
  }
+ if(o.type==="ambush"&&o.requiredTaskPower==="gravity")return "Wave "+(o.ambushWave||0)+" · Echoes defeated: "+Math.floor(o.progress||0)+" / "+Math.floor(o.goal)+" · Gravity Pull each before striking";
  if(o.type==="counterhunt"){
   let target=enemies.find(v=>!v.dead&&v.taskExpectedPower),key=target?.taskExpectedPower;
  return Math.floor(o.progress)+" / "+o.goal+(key?" · CURRENT: USE "+shieldPowerLabel(key):" · NEXT ECHO INCOMING")
@@ -2403,7 +2418,7 @@ function recordTaskKill(kind,e){
  }
  if(o.type==="counterhunt"&&e.taskPowerBroken)o.progress++;
  if(o.type==="streak"){o.progress++;o.streakT=9}
- if(o.type==="ambush"&&e.taskGroup===o.taskId)o.progress++
+ if(o.type==="ambush"&&e.taskGroup===o.taskId&&!campaignAmbushNeedsGravity(e,o))o.progress++
  if(runType==="staged"&&o.progress>before&&o.progress<o.goal&&["eliminate","hunt","powerhunt","streak","counterhunt"].includes(o.type)){
   let last={x:e.x,z:e.z};o.p=fieldSite(last,[last,player])
  }
@@ -2438,7 +2453,7 @@ function tickCombatTask(o,dt){
    o.group||=[];
    for(let slot=0;slot<waveSize;slot++){
     let e=campaignSpawnEcho(false,o.p,slot);if(!e)continue;
-    e.shield=null;e.marked=true;e.taskGroup=o.taskId;e.stun=2.4;e.attackCD=9;e.specialCD=14;o.group.push(e);spawned++
+    e.shield=null;e.marked=true;e.taskGroup=o.taskId;e.gravityPulled=false;e.stun=2.4;e.attackCD=9;e.specialCD=14;o.group.push(e);spawned++
    }
    if(spawned){o.ambushWave++;o.ambushWait=null;o.ambushSpawnFailures=0;banner("AMBUSH WAVE "+o.ambushWave+" · "+spawned+" MARKED ECHOES");sfx("danger")}
    else{
@@ -2641,6 +2656,7 @@ function arenaTick(dt){
 }
 function objectiveText(o){
  if(o.cloneLesson)return "Distract the Hunter with your clone";
+ if(o.type==="ambush"&&o.requiredTaskPower==="gravity")return "Pull and defeat the Echo waves";
  return ({capture:"Hold the relay until it charges",escort:"Guide the core to its destination",defense:"Protect the relay",escape:"Reach the exit",survive:"Survive the wave",challenge:"Defeat the challenge Echoes",sequence:"Activate the relays in order",salvage:"Collect and deliver the core",scan:"Scan the anomaly",hunt:"Defeat the marked Echo",sync:"Link the two switches",surge:"Stabilize the surge",eliminate:"Defeat the marked Echoes",powerhunt:"Defeat Echoes with different powers",streak:"Defeat each Echo before the timer ends",ambush:"Defeat the Echo waves",breach:"Break the marked barriers",survey:"Scan each marked location",supply:"Collect the marked supplies",patrol:"Reach and secure each relay",intercept:"Catch the moving beacon",branch:"Choose a mission route",gates:"Pass through all gates",evade:"Dodge the warning bursts",hold:"Hold the marked zone",counterhunt:"Break each shield, then defeat the Echoes",echoLink:"Send your Echo through the trap, then strike"})[o.type]
 }
 function expInteract(){

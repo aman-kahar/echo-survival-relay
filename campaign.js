@@ -1,9 +1,9 @@
 // Staged campaign progression, chapter maps, level selection and saved resume.
 let campaignSelected=1;
 let campaignCheckpointT=0;
-const campaignMapVersion=10;
+const campaignMapVersion=11;
 const campaignBasicLevels=10;
-const campaignPowerLessonVersion=5;
+const campaignPowerLessonVersion=6;
 const campaignChapterRules=[
  {type:"echoLink",name:"Echo trap",detail:"Lead an Echo across the pink trap, rewind your route, then strike while it is stunned."},
  {type:"evade",name:"Precision dodge",detail:"Read each warning and dodge at the last safe moment."},
@@ -66,7 +66,7 @@ function campaignSyncPowerLessons(o,level,reset=false){
  let used=same&&o.powerLessonUsed&&typeof o.powerLessonUsed==="object"?o.powerLessonUsed:{};
  o.campaignLevel=level;o.campaignPowerLessonVersion=campaignPowerLessonVersion;
  o.powerLessons=expected;o.powerLessonUsed=Object.fromEntries(expected.filter(id=>used[id]).map(id=>[id,true]));
- o.requiredTaskPower=o.type==="breach"&&expected.includes("pulse")?"pulse":o.type==="eliminate"&&level===6?"nova":null;
+ o.requiredTaskPower=level===7&&o.type==="ambush"?"gravity":o.type==="breach"&&expected.includes("pulse")?"pulse":o.type==="eliminate"&&level===6?"nova":null;
 }
 function campaignChapterRule(chapter){return campaignChapterRules[clamp(chapter|0,0,campaignChapterRules.length-1)]}
 function campaignIsSignatureLevel(level){return [0,3,6,9].includes((level-1)%10)}
@@ -202,7 +202,7 @@ function campaignObjectivePreview(level){
   hold:8+Math.floor(difficulty/2),ambush:3+Math.floor(within/2),powerhunt:3+Math.floor(within/5),
   streak:3+Math.floor(within/2),counterhunt:2+Math.floor(within/2),
   echoLink:1+Math.floor(within/3)})[type]??1;
- return {type,difficulty,goal,step:0,started:false,progress:0,kinds:[],powerLessons:campaignPowerLessons(level),powerLessonUsed:{}}
+ return {type,difficulty,goal,step:0,started:false,progress:0,kinds:[],powerLessons:campaignPowerLessons(level),powerLessonUsed:{},requiredTaskPower:level===7&&type==="ambush"?"gravity":null}
 }
 function campaignObjectiveReady(o){
  if(!o||!Number.isFinite(Number(o.goal))||Number(o.goal)<=0||Number(o.progress||0)+1e-6<Number(o.goal))return false;
@@ -347,7 +347,7 @@ function campaignBeginLevel(level){
  let chapterRule=campaignChapterRule(chapter);
  o.difficulty=difficulty;o.campaignWithin=within;o.chapterRule=chapterRule.name;
  campaignSyncPowerLessons(o,level,true);
- o.requiredTaskPower=type==="breach"&&o.powerLessons.includes("pulse")?"pulse":null;
+ o.requiredTaskPower=level===7&&type==="ambush"?"gravity":type==="breach"&&o.powerLessons.includes("pulse")?"pulse":null;
  if(level===8||level===9)charge=100;
  o.chapterSignature=type===chapterRule.type;o.chapterTier=Math.floor(within/3);
  if(type==="gates"){
