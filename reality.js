@@ -94,7 +94,7 @@ function realityPortals(){
   let a=playerFace+(i-1)*2.1,p=safePoint(player.x+Math.cos(a)*10,player.z+Math.sin(a)*10);
   r.portals.push({...p,...realityRoutes[i]});
  }
- banner("RIFTS OPEN - choose a route with G");flowNotice("SAFE / POWER / CHAOS - G to enter",4);sfx("stage");
+ banner("RIFTS OPEN · CHOOSE A BONUS WITH G");flowNotice("SAFE HEALS 20 HP · POWER ADDS 45 CHARGE · CHAOS BOOSTS DAMAGE, ADDS DANGER",4);sfx("stage");
 }
 function realityTick(dt){
  let r=reality;if(!r||practiceActive)return;
@@ -346,9 +346,10 @@ function realityOverlay(cam,aspect,c,w,h){
  for(let v of r.portals){
   let p=projectPoint(cam,aspect,v.x,terrainY(v.x,v.z)+2,v.z);
   if(!p||p.x<0||p.x>w||p.y<0||p.y>h)continue;
-  let hint=v.id==="safe"?"+20 HP":v.id==="power"?"+45 CHARGE":"OVERDRIVE + RISK";
-  c.fillStyle="#091322";c.fillRect(p.x-76,p.y-12,152,16);
+  let label=v.id==="safe"?"SAFE · +20 HP":v.id==="power"?"POWER · +45 CHARGE":"CHAOS · FULL CHARGE · OVERDRIVE + DANGER";
+  let width=Math.min(248,Math.max(112,c.measureText(label).width+14));
+  c.fillStyle="#091322";c.fillRect(p.x-width/2,p.y-12,width,16);
   c.fillStyle=v.id==="safe"?"#64f0ac":v.id==="power"?"#82bdff":"#ff79ad";
-  c.fillText(v.name+" / "+hint,p.x,p.y)
+  c.fillText(label,p.x,p.y)
  }
 }

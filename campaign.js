@@ -3,7 +3,7 @@ let campaignSelected=1;
 let campaignCheckpointT=0;
 const campaignMapVersion=8;
 const campaignBasicLevels=10;
-const campaignPowerLessonVersion=3;
+const campaignPowerLessonVersion=4;
 const campaignChapterRules=[
  {type:"echoLink",name:"Echo trap",detail:"Lead an Echo across the pink trap, rewind your route, then strike while it is stunned."},
  {type:"evade",name:"Precision dodge",detail:"Read each warning and dodge at the last safe moment."},
@@ -11,7 +11,7 @@ const campaignChapterRules=[
  {type:"hunt",name:"Marked predator",detail:"Track and defeat the gold marked target."},
  {type:"echoLink",name:"Echo replay",detail:"Lead the marked Echo across pink. Rewind your route and strike when it turns violet."},
  {type:"powerhunt",name:"Power rotation",detail:"Defeat Echoes with different attacks; a repeated attack does not count twice."},
- {type:"counterhunt",name:"Shield counter",detail:"Read each shield and use its matching power before finishing the Echo."},
+ {type:"counterhunt",name:"Shield counter",detail:"Read the shield label above each Echo. Get within 6m, use that same power to break the shield, then attack to defeat it."},
  {type:"streak",name:"Kill chain",detail:"Defeat each Echo before the chain timer expires."},
  {type:"ambush",name:"Staggered ambush",detail:"Clear the marked Echoes one at a time as they arrive."},
  {type:"eliminate",name:"Marked eliminations",detail:"Defeat the required Echo count while the threat director sends one attacker at a time."}
@@ -41,12 +41,13 @@ const campaignMissionTitles=[
  ["Last Stand","Horizon Dodge","Last Hunter","Hold the Line","Supply Route","Master the Arsenal","Final Defense","Shieldfall","Two Worlds, One Signal","The Last Echo"]
 ];
 function campaignMissionTitle(level){return campaignMissionTitles[campaignChapter(level)][(level-1)%10]}
+function campaignRewindSeconds(level){return Math.min(6,3+Math.floor(Math.max(0,level-1)/25))}
 function campaignPowerLessons(level){
  let lessons={
-  1:["rewind","arc"],2:["dash"],3:["jump","slide"],4:["pulse"],5:["slow"],
-  6:["nova"],7:["gravity"],8:["ultimateSkill"],9:["arc","pulse","nova"],10:["rewind","arc"]
+  1:["rewind","arc"],2:["rewind","dash"],3:["rewind","jump","slide"],4:["rewind","pulse"],5:["rewind","slow"],
+  6:["rewind","nova"],7:["rewind","gravity"],8:["rewind","ultimateSkill"],9:["rewind","arc","pulse","nova"],10:["rewind","arc"]
  };
- return (lessons[level]||[]).slice()
+ return (lessons[level]||["rewind"]).slice()
 }
 function campaignPowerAttackKinds(level=100){
  let kinds=["arc","dash"];
@@ -512,7 +513,12 @@ function campaignRender(){
   o.type==="echoLink"?(o.replayTriggered?"ECHO TRAPPED · ARC STRIKE NOW":o.linkArmed?"ECHO COPY IS PLAYING · WAIT FOR VIOLET":"CROSS PINK · RETURN CYAN · REWIND"):
   event?.kind==="hazard"?"DODGE THE SINGLE HAZARD":event?.kind==="enemy"?"ONE ECHO · NEXT EVENT AFTER CLEAR":
   expState.campaignThreatWait>0?"NEXT EVENT IN "+Math.ceil(expState.campaignThreatWait)+"s":"CLEAR THE CURRENT THREAT";
- $("expProgress").textContent=hudObjectiveProgress(o);
+ let progress=hudObjectiveProgress(o);
+ if(o.powerLessons?.includes("rewind")){
+  let rewind=o.powerLessonUsed?.rewind?"REWIND ✓":(touchDevice?"REWIND 0/1 · MOVE "+campaignRewindSeconds(stage)+"s":"REWIND C · 0/1 · MOVE "+campaignRewindSeconds(stage)+"s");
+  progress=[progress,rewind].filter(Boolean).join(" · ")
+ }
+ $("expProgress").textContent=progress;
  let rule=campaignChapterRule(chapter);
  let signature="CHAPTER "+String(chapter+1).padStart(2,"0")+" · "+rule.name+(o.chapterSignature?" · SIGNATURE TIER "+(o.chapterTier+1)+"/4":"");
  signature+=" · ";

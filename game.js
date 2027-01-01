@@ -381,6 +381,10 @@ function powerLessonInstruction(o){
  let names=({rewind:"Rewind + Echo",arc:"Arc Strike",dash:"Dash",jump:"Jump",slide:"Slide",pulse:"Stun Pulse",slow:"Time Field",nova:"Nova Burst",gravity:"Gravity Pull",ultimateSkill:"Timeline Break"});
  let keys={rewind:"C",arc:"F",dash:"Shift",jump:"Space",slide:"Z",pulse:"E",slow:"Q",nova:"R",gravity:"B",ultimateSkill:"X"};
  let id=remaining[0];
+ if(id==="rewind"){
+  let seconds=runType==="staged"?campaignRewindSeconds(stage):3;
+  return touchDevice?`Move for ${seconds} seconds, then tap Rewind to send your Echo clone.`:`Move for ${seconds} seconds, then press C to rewind and send your Echo clone.`
+ }
  return "Use "+names[id]+(touchDevice?"":" ("+keys[id]+")")
 }
 function startRun(){selectedSupportPowers=[];applySelectedSupportPowers();relayClear();mirrorRun=null;realityClearEvent();reality=null;resetFlowPlay();arcFiring=false;runCheckpoint=null;checkpointMark=0;arcHeld=false;arcRepeat=0;arcPointerId=null;endlessDirector=newDirector();resetHudPanel();peakCombo=1;nextRoute=null;expRunSaved=false;expState=null;phaseT=0;cloneT=0;evolution=false;steerYaw=Math.atan2(-12,22);steerRate=0;moveVelocity={x:0,z:0};keyLookVelocity=0;keyPitchVelocity=0;lookInputT=0;resetAdvanced();initAudio();runRecord=best;recordCelebrated=false;blocks.splice(0,blocks.length,...initialBlocks.map(b=>b.slice()));navDirty=true;pressure=1;endlessGate=25;cycleT=runType==="endless"?Infinity:11;relocations=[];relocateCount=0;shiftPlanned=false;camYaw=Math.atan2(-12,22);lookYaw=camYaw;moveBasis=camYaw;inputSig="";camMotion={v:0,dir:1};playerFace=lookYaw-Math.PI/2;steerYaw=playerFace;playerTurn={v:0,dir:1};boom=1;stride=0;walkBlend=0;travel=0;footprints=[];footT=0;tryingMove=false;cue="";cueT=0;milestones=[];milestoneT=0;collected=0;reinforceT=12;facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};orbiting=false;manualView=controlStyle==="buttons";buttonLookWasActive=false;virtualKeys.clear();clearTouchControls();lookPitch=.4;camPitch=.4;stage=runType==="staged"?campaignStart:1;score=0;total=0;defeated=0;dashHits.clear();attackFx=[];floaters=[];hp=100;combo=1;comboTime=0;charge=0;inv=3.5;slowT=0;jumpT=0;jumpDuration=.9;airBase=0;doubleUsed=false;dashT=0;slideT=0;slideCooldown=0;player={x:0,z:8};enemies=[];hazards=[];particles=[];keys={};cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0,gravity:0,rewind:0};mods={speed:0,armor:0,dash:0,pulse:0,field:0,score:0,power:0};mods[classes[meta.playerClass][2]]++;if(meta.playerClass===1)hp+=20;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;beginStage();if(runType==="mirror")setTaskSupportPowers({type:"eliminate"},stage);if(runType==="mirror")mirrorStart();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);milestoneT=Infinity;hud();if(runType==="staged")showBriefing(expState.main)}
@@ -588,6 +592,11 @@ function flowHud(){
  }
 }
 
+function shieldPowerLabel(id){
+ let labels=touchDevice?{arc:"Arc Strike",pulse:"Stun Pulse",nova:"Nova Burst",ultimate:"Timeline Break"}:
+  {arc:"Arc Strike (F / click)",pulse:"Stun Pulse (E)",nova:"Nova Burst (R)",ultimate:"Timeline Break (X)"};
+ return labels[id]||String(id||"matching power").toUpperCase()
+}
 function damageEcho(e,amount,kind){
  if(e.dead)return false;
  if(e.taskEchoId&&e.echoWaiting&&!e.echoBaitHit){
@@ -600,10 +609,10 @@ function damageEcho(e,amount,kind){
  if(e.shield){
   if(kind!==e.shield&&kind!=="ultimate"){
    amount*=.4;resisted=true;
-   if(total-(e.shieldNoticeT??-10)>1.2){e.shieldNoticeT=total;flowNotice("SHIELD RESISTS THIS ATTACK · "+String(e.shield).toUpperCase()+" BREAKS IT",1.5)}
+   if(total-(e.shieldNoticeT??-10)>1.2){e.shieldNoticeT=total;let match=shieldPowerLabel(e.shield);flowNotice("SHIELD HOLDS · USE "+match+" TO BREAK IT",1.8);setCue(match+" breaks this shield")}
   }else{
    if(e.taskExpectedPower&&kind===e.taskExpectedPower)e.taskPowerBroken=true;
-   e.shield=null;banner(String(kind).toUpperCase()+" SHIELD BROKEN");sfx("shield");charge=Math.min(100,charge+8)
+   e.shield=null;banner(String(kind).toUpperCase()+" SHIELD BROKEN");if(e.taskExpectedPower)flowNotice("SHIELD BROKEN · FINISH THE ECHO",1.7);sfx("shield");charge=Math.min(100,charge+8)
   }
  }
   if(adv.over>0||adv.rare>0)amount*=1.3;
@@ -679,7 +688,7 @@ const tutorialPages=[
  {title:"Your mission",body:"<p>Choose <b>Endless</b> for an evolving run with rising pressure, or <b>Campaign</b> for 100 missions across ten worlds. Read the objective card before each task and follow its marker.</p><p>Defeat Echoes, break marked barriers, survive hazards, and clear the chapter boss every tenth level.</p>"},
  {title:"Movement",body:"<ul><li><b>Desktop:</b> WASD or arrow keys move; S or Down moves backward. Click the arena or Capture mouse look for continuous camera rotation. Press Tab to release the cursor for menus, or Esc to pause. You can click powers or use their key labels.</li><li><b>Mobile:</b> drag on the left side to move, use a second finger on the field to look, and tap powers while moving.</li></ul>"},
  {title:"Powers",body:"<ul><li>Hold <b>F</b> for Arc. <b>E</b> fires a stun pulse, <b>R</b> uses Nova, <b>Q</b> slows threats, and <b>B</b> pulls visible Echoes.</li><li><b>C</b> is always ready after recording: rewind your route and send an Echo clone to interrupt enemies. <b>X</b> spends full charge. Use E in the air for a landing pulse.</li></ul>"},
- {title:"Read each task",body:"<ul><li>The objective panel shows <b>DO THIS</b> and <b>PROGRESS</b>. Follow its arrow and distance. Press <b>G</b> only when the interaction prompt appears.</li><li>For Counterhunt, read the shield marker and match it: Arc with F, Pulse with E, or Nova with R. Echo Relay asks you to record the route with C.</li><li>Every Staged chapter has a signature challenge at levels 1, 4 and 7, then a boss level that tests that chapter’s rule. Threats arrive one at a time with warnings.</li></ul>"}
+ {title:"Read each task",body:"<ul><li>The objective panel shows <b>DO THIS</b> and <b>PROGRESS</b>. Follow its arrow and distance. Press <b>G</b> only when the interaction prompt appears.</li><li>For Shield Counter, the task card names the matching attack. Get close and use that power to break the Echo’s shield, then use an attack to defeat it: Arc Strike (F/click), Stun Pulse (E), or Nova Burst (R).</li><li>Rewind is required in every Campaign mission. Record the shown number of seconds, then use C (or tap Rewind) to send your Echo clone. The required recording grows from 3 to 6 seconds as levels rise.</li></ul>"}
 ];
 let tutorialIndex=0,tutorialReturn="menu",tutorialOpen=false;
 function showTutorialPage(){
@@ -1859,7 +1868,7 @@ function rewindTime(){
  if(cool.rewind>0){setCue("Rewind recharging");return}
  let mission=["staged","endless"].includes(runType)?(expState?.risk||expState?.main):null;
  let lessonActive=!!mission?.cloneLesson&&!mission.replayTriggered;
- let echoLink=mission?.type==="echoLink"&&(!mission.cloneLesson||lessonActive),distance=echoLink&&!lessonActive?40:30;
+ let echoLink=mission?.type==="echoLink"&&(!mission.cloneLesson||lessonActive),seconds=runType==="staged"?Math.max(campaignRewindSeconds(stage),echoLink&&!lessonActive?4:3):echoLink&&!lessonActive?4:3,distance=seconds*10;
  if(!reality||adv.history.length<distance||reality.record.length<distance){setCue("Rewind is recording your last "+(distance/10)+" seconds");return}
  let frames=reality.record.slice(-distance);
  if(lessonActive&&dist(player,frames[0])<2){setCue("Move a little farther before rewinding");return}
@@ -2139,7 +2148,7 @@ function tickFieldTask(o,dt){
 function taskHint(o){
  if(o.cloneLesson)return cloneLessonAction(o);
  if(o.type==="echoLink")return o.replayTriggered?"The copied route trapped the Echo. Face the violet Echo and use Arc Strike now.":o.linkArmed?"Your Echo is replaying. When it crosses the pink trap, Arc Strike the violet target.":"Move through the pink trap, return to cyan, and press C to rewind. Your Echo copies the last 4 seconds.";
- if(o.type==="counterhunt")return "Each marked Echo has a colored shield. Break it with its matching power (Arc F, Pulse E, Nova R), then defeat it.";
+ if(o.type==="counterhunt")return counterhuntAction(o);
  if(o.type==="gates")return "Follow the arrow and run through each glowing gate.";
  if(o.type==="hold")return "Reach the ring and stay inside until the timer fills.";
  if(o.type==="evade")return "When an orange burst turns pink, press SPACE to jump or SHIFT to dash through it.";
@@ -2165,6 +2174,14 @@ function taskHint(o){
  if(o.type==="sync")return o.step?"Switch 1 linked. Reach switch 2 and press G in "+Math.ceil(Math.max(0,o.deadline))+" seconds.":"Go to switch 1 and press G, then reach switch 2 quickly.";
  if(o.type==="surge")return o.started?"Stay inside the ring until it stabilizes.":"Reach the ring and press G when you have at least 25% charge.";
  return ""
+}
+function counterhuntAction(o){
+ let target=enemies.find(e=>!e.dead&&e.taskExpectedPower),key=target?.taskExpectedPower;
+ if(!target)return touchDevice?"Wait for the next shielded Echo. Rewind once to send your clone.":"Wait for the next shielded Echo. Press C once to rewind and send your clone.";
+ if(target.taskPowerBroken)return touchDevice?"Shield broken. Tap Arc Strike or another attack to defeat this Echo.":"Shield broken. Use Arc Strike (F / click) or another attack to defeat this Echo.";
+ let power=shieldPowerLabel(key);
+ let shield=String(key||"").toUpperCase()+" SHIELD";
+ return touchDevice?shield+" · Get within 6m. Tap "+power+" to break it, then tap Arc Strike to defeat the Echo.":shield+" · Get within 6m with a clear view. Use "+power+" to break it, then press F / click to defeat the Echo."
 }
 function cloneLessonAction(o){
  if(o.replayTriggered)return touchDevice?"Hunter distracted. Aim at it and tap Arc Strike.":"Hunter distracted. Aim at it and press F or click to strike.";
@@ -2217,10 +2234,10 @@ function quickObjectiveAction(o){
   patrol:"Reach each relay. Clear nearby Echoes.",intercept:"Chase the beacon. Tap G when close.",
   branch:"Go to a gold or violet marker. Tap G.",gates:"Follow the cyan arrow through every gate.",
   evade:"Leave orange zones. Jump when they flash red.",hold:"Reach the ring and stay inside.",
-  counterhunt:"Match each Echo shield with the shown power.",
+  counterhunt:counterhuntAction(o),
   echoLink:!o.q||!o.p?(touchDevice?"Lead an Echo through pink, tap Rewind, then strike it.":"Lead an Echo through pink, rewind your route, then strike it."):o.replayTriggered?(touchDevice?"Echo trapped · tap Arc Strike now.":"Echo trapped · face it and press F / click Arc Strike."):o.linkArmed?(touchDevice?"Your Echo is replaying · wait for violet, then tap Arc Strike.":"Your Echo is replaying · wait for violet, then press F / click Arc Strike."):(adv.history.length<40?"This Echo copies your last 4 seconds. Move through PINK, then return to CYAN.":!reality?.record?.slice(-40).some(p=>Math.hypot(p.x-o.q.x,p.z-o.q.z)<1.9)?(touchDevice?"Cross PINK, return CYAN, then tap Rewind.":"Cross PINK, return CYAN, then press C to rewind."):dist(player,o.p)>2.8?(touchDevice?"Return to CYAN, then tap Rewind.":"Return to CYAN, then press C to rewind."):(touchDevice?"Tap Rewind. Your Echo will copy the route through PINK.":"Press C to rewind. Your Echo will copy the route through PINK."))
   })[o.type]||"Follow the cyan arrow and finish the goal.";
-  let lesson=powerLessonInstruction(o);if(lesson)line=lesson;
+  let lesson=o.progress>=o.goal?powerLessonInstruction(o):"";if(lesson)line=lesson;
  return touchDevice?line.replace(/tap G/gi,"tap the prompt"):line.replace(/tap G/gi,"press G");
 }
 function objectiveProgressText(o){
@@ -2237,7 +2254,7 @@ function objectiveProgressText(o){
  }
  if(o.type==="counterhunt"){
   let target=enemies.find(v=>!v.dead&&v.taskExpectedPower),key=target?.taskExpectedPower;
-  return "Matching shield kills: "+Math.floor(o.progress)+" / "+o.goal+(key?" · next "+key.toUpperCase()+" shield ("+({arc:"F",pulse:"E",nova:"R"})[key]+")":"")
+ return Math.floor(o.progress)+" / "+o.goal+(key?" · CURRENT: USE "+shieldPowerLabel(key):" · NEXT ECHO INCOMING")
  }
  if(o.type==="echoLink")return "Echoes trapped and defeated: "+Math.floor(o.progress)+" / "+o.goal+" · "+(o.replayTriggered?"VIOLET · ARC STRIKE NOW":o.linkArmed?"COPY ON ROUTE · TRAP AHEAD":"CROSS PINK · RETURN CYAN · REWIND");
  if(o.type==="streak")return "Echoes defeated: "+Math.floor(o.progress)+" / "+o.goal+(o.progress>0&&o.streakT>0?" · chain ends in "+Math.ceil(o.streakT)+"s":"");
@@ -2259,7 +2276,8 @@ function hudObjectiveProgress(o){
  if(o.cloneLesson||o.type==="ambush"&&!o.started)return "";
  if(o.type==="counterhunt"){
   let key=enemies.find(e=>!e.dead&&e.taskExpectedPower)?.taskExpectedPower;
-  return Math.floor(o.progress)+" / "+o.goal+(key?" · "+key.toUpperCase()+" SHIELD":"")
+  let power=key?shieldPowerLabel(key):"NEXT ECHO INCOMING";
+  return Math.floor(o.progress)+" / "+o.goal+(key?" · CURRENT: TAP "+power:"")
  }
  if(o.type==="streak"&&o.progress>0)return Math.floor(o.progress)+" / "+o.goal+" · "+Math.ceil(o.streakT)+"s";
  if(o.type==="sync"&&o.step===1)return "1 / "+o.goal+" · "+Math.ceil(Math.max(0,o.deadline))+"s";
@@ -2993,7 +3011,7 @@ function syncTaskNavigation(){
   $("expNavArrow").style.transform="rotate("+angle+"rad)";
   let routeLabel=["survive","evade"].includes(o.type)?"SAFE ROUTE · ":"DESTINATION · ";
   $("expNavDist").textContent=(expState.arena&&reality?.open?p.name+" · ":routeLabel)+Math.round(dist(player,p))+"m";
-  if(expState.arena&&reality?.open)$("expDetail").textContent=touchDevice?"Safe +HP · Power +charge · Chaos overdrive. Tap at a rift.":"Safe +20 HP · Power +45 charge · Chaos overdrive. Press G at a rift."
+ if(expState.arena&&reality?.open)$("expDetail").textContent=touchDevice?"At a glowing rift choose one: Safe heals 20 HP; Power adds 45 charge and boosts damage for 8s; Chaos fills charge and boosts damage for 8s, but sends tougher threats. Tap a rift.":"At a glowing rift choose one: Safe heals 20 HP; Power adds 45 charge and boosts damage for 8s; Chaos fills charge and boosts damage for 8s, but sends tougher threats. Press G at a rift."
  }
 }
 function renderGuidance(){
@@ -3075,10 +3093,10 @@ function syncCoreRewindButton(){
  let button=$("relayRewindBtn"),active=mode==="playing"&&!practiceActive&&!mirrorRun&&!relayMode&&["staged","endless"].includes(runType)&&!!expState;
  button.hidden=!active;if(!active)return;
  let mission=expState?.risk||expState?.main,lesson=!!mission?.cloneLesson&&!mission.replayTriggered;
- let required=mission?.type==="echoLink"&&!mission.cloneLesson,distance=required?40:30;
+ let required=mission?.type==="echoLink"&&!mission.cloneLesson,seconds=runType==="staged"?Math.max(campaignRewindSeconds(stage),required?4:3):required?4:3,distance=seconds*10;
  let ready=!!reality&&adv.history.length>=distance&&reality.record.length>=distance;
  let remaining=Math.ceil(cool.rewind||0);
- let prefix=touchDevice?"↶ ":"C · ",next=ready?"Rewind + Echo":"Move "+(required?"4":"3")+"s first";
+ let prefix=touchDevice?"↶ ":"C · ",next=ready?"Rewind + Echo":"Move "+seconds+"s first";
  if(lesson&&ready&&dist(player,reality.record[reality.record.length-distance])<2)next="Move farther";
  if(ready&&required){
   let frames=reality.record.slice(-distance),crossed=frames.some(p=>Math.hypot(p.x-mission.q.x,p.z-mission.q.z)<1.9);
@@ -3088,7 +3106,7 @@ function syncCoreRewindButton(){
  let status=remaining>0?remaining+"s":!ready?wait+"s":next==="Move farther"?"Move":next==="Cross pink first"?"Cross pink":next==="Return to cyan"?"Return cyan":"";
  button.textContent=prefix+(status?"Rewind · "+status:"Rewind + Echo");
  button.classList.toggle("cool",remaining>0);
- button.title="Rewind "+(required?"4":"3")+" seconds. Your Echo clone replays that route and interrupts Echoes.";
+ button.title="Rewind "+seconds+" seconds. Your Echo clone replays that route and interrupts Echoes.";
  button.setAttribute("aria-label","Rewind and send your Echo clone"+(remaining>0?"; ready in "+remaining+" seconds":next==="Rewind + Echo"?"":"; "+next));
 }
 function expHud(){
