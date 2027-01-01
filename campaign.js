@@ -1,7 +1,7 @@
 // Staged campaign progression, chapter maps, level selection and saved resume.
 let campaignSelected=1;
 let campaignCheckpointT=0;
-const campaignMapVersion=14;
+const campaignMapVersion=15;
 const campaignBasicLevels=10;
 const campaignPowerLessonVersion=9;
 const campaignChapterRules=[
@@ -31,7 +31,7 @@ const campaignTaskPatterns=[
 function campaignRewindSeconds(level){return Math.min(6,3+Math.floor(Math.max(0,level-1)/25))}
 function campaignRewindGateCount(level){return Math.min(5,1+Math.floor(Math.max(0,level-1)/10))}
 function campaignRewindPower(level){return level<=10?null:["dash","jump","slide","arc"][Math.floor((level-11)/10)%4]}
-function campaignRewindPowerName(id){return ({dash:"Dash",jump:"Jump",slide:"Slide",arc:"Arc Strike"})[id]||""}
+function campaignRewindPowerName(id){return ({dash:"Dash",jump:"Jump",slide:"Slide",arc:"Arc Strike",pulse:"Stun Pulse",slow:"Time Field",nova:"Nova Burst",gravity:"Gravity Pull",ultimateSkill:"Timeline Break"})[id]||""}
 function campaignEchoMissionType(level){
  // Every Campaign stage makes the player's recorded past part of the win condition.
  // The Echo learns a new job over the first chapter: follow, distract, attack,
@@ -367,6 +367,10 @@ function campaignBeginLevel(level){
  o.difficulty=difficulty;o.campaignWithin=within;o.chapterRule=chapterRule.name;
  campaignSyncPowerLessons(o,level,true);
  o.requiredTaskPower=level===7&&type==="ambush"?"gravity":type==="breach"&&o.powerLessons.includes("pulse")?"pulse":null;
+ // Level 4 is the first Stun Pulse lesson. Make each orange barrier a clear,
+ // single-use target so the pulse gives immediate feedback instead of looking
+ // like a missed input while the player is learning the power.
+ if(level===4&&type==="breach")for(let wall of o.walls||[])wall.hp=wall.maxHp=30;
  if(level===8||level===9)charge=100;
  o.chapterSignature=type===chapterRule.type;o.chapterTier=Math.floor(within/3);
  if(type==="gates"){
@@ -725,6 +729,7 @@ function campaignTaskTarget(){
  let o=expState?.main;
  if(o?.rewindMission?.active&&!o.rewindMission.done){let m=o.rewindMission;if(m.type==="echoHold")return m.echoPlateHeld&&m.echoPlateUntil>total?m.playerPlate:m.playerProgress<m.gates.length?m.gates[m.playerProgress]:null;if(m.type==="echoVolley")return m.playerProgress<m.gates.length?m.gates[m.playerProgress]:m.targets?.find(e=>!e.dead)||m.target;if(["echoStrike","echoBreak"].includes(m.type))return m.playerProgress<m.gates.length?m.gates[m.playerProgress]:(m.target||m.wall);if(m.type==="strike")return m.echoHit&&!m.targetDefeated?m.target:m.playerProgress<m.gates.length?m.gates[m.playerProgress]:null;return m.playerProgress<m.gates.length?m.gates[m.playerProgress]:m.home}
  if(o?.type==="ambush"&&o.started){let target=enemies.filter(e=>e.taskGroup===o.taskId&&!e.dead).sort((a,b)=>dist(a,player)-dist(b,player))[0];if(target)return target}
+ if(o?.type==="breach"){let wall=(o.walls||[]).filter(w=>!w.broken).sort((a,b)=>dist(a,player)-dist(b,player))[0];if(wall)return wall}
  return o?(isFieldTask(o)?taskPoint(o):o.p):null
 }
 function campaignRewindPace(m){

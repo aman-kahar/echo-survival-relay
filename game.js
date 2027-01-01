@@ -837,7 +837,8 @@ function arcStrike(sustained=false){
  attackFx.push({kind:"arc",x:player.x,z:player.z,face:playerFace,life:.3,max:.3});
  let covered=enemies.some(e=>!e.dead&&dist(e,player)<12&&dotTo(player,e,fx,fz)>.35&&coverBetween(player,e));
  if((hits||wallHit)&&!expState?.main?.cloneLesson)markPowerLessonUsed("arc");
- setCue(expState?.main?.requiredTaskPower&&expState.main.requiredTaskPower!=="arc"?"Marked barriers need Stun Pulse (E)":hits?"Arc strike · "+hits+" hit":wallHit?"Arc strike · barrier hit":covered?"Obstacle blocks Arc · move around it":enemies.some(e=>!e.dead&&dist(e,player)<12)?"Turn view toward a Hunter · F / click":"No Hunter in Arc range");
+ let activeEchoBreach=expState?.main?.rewindMission?.active&&expState.main.rewindMission.type==="echoBreak";
+ setCue(activeEchoBreach?"Violet barrier · record Arc Strike, then Rewind (C)":expState?.main?.requiredTaskPower&&expState.main.requiredTaskPower!=="arc"?"Orange task barriers need Stun Pulse (E)":hits?"Arc strike · "+hits+" hit":wallHit?"Arc strike · barrier hit":covered?"Obstacle blocks Arc · move around it":enemies.some(e=>!e.dead&&dist(e,player)<12)?"Turn view toward a Hunter · F / click":"No Hunter in Arc range");
  if(!sustained||Math.random()<.5)sfx("arc");clearDefeated()
 }
 function dotTo(a,b,fx,fz){let d=dist(a,b)||1;return ((b.x-a.x)*fx+(b.z-a.z)*fz)/d}
@@ -2503,7 +2504,7 @@ function taskHint(o){
  if(o.type==="streak")return "Defeat the next Hunter before the timer runs out.";
  if(o.type==="ambush"&&o.requiredTaskPower==="gravity")return touchDevice?"At each marked Hunter, tap Gravity Pull, then Arc Strike. Follow the marker to the next group.":"At each marked Hunter, use Gravity Pull (B), then Arc Strike (F). Follow the marker to the next group.";
  if(o.type==="ambush")return "Follow the marker. Defeat the enemies that attack together, then follow the next marker.";
- if(o.type==="breach")return o.requiredTaskPower?"Follow the arrow and break each barrier with "+campaignRewindPowerName(o.requiredTaskPower)+".":"Follow the arrow and break each marked barrier with an attack.";
+ if(o.type==="breach")return o.requiredTaskPower==="pulse"&&runType==="staged"&&stage===4?(touchDevice?"Follow the arrow to each orange barrier. Get close and tap Stun Pulse once.":"Follow the arrow to each orange barrier. Get close and press Stun Pulse (E) once."):o.requiredTaskPower?"Follow the arrow and break each barrier with "+campaignRewindPowerName(o.requiredTaskPower)+".":"Follow the arrow and break each marked barrier with an attack.";
  if(o.type==="survey")return "Stand inside each marked ring until its scan finishes.";
  if(o.type==="patrol")return "Visit each marked relay. Defeat nearby enemies before moving on.";
  if(o.type==="supply")return touchDevice?"Go to each cache and tap the Interact prompt to collect it.":"Go to each cache and press G to collect it.";
@@ -2596,7 +2597,7 @@ function quickObjectiveAction(o){
   powerhunt:"Defeat "+o.goal+" enemies with different attacks. Choose from: "+campaignPowerAttackKinds(runType==="staged"?stage:100).map(id=>({arc:"Arc Strike",pulse:"Stun Pulse",nova:"Nova Burst",dash:"Dash",ultimate:"Timeline Break"})[id]||id).join(", ")+".",
   streak:"Defeat the next enemy before the timer ends.",
   ambush:o.requiredTaskPower==="gravity"?(touchDevice?"At each marked enemy, tap Gravity Pull, then Arc Strike. Follow the marker to the next group.":"At each marked enemy, use Gravity Pull (B), then Arc Strike (F). Follow the marker to the next group."):"Follow the marker. Defeat the group, then follow the next marker.",
-  breach:o.requiredTaskPower?"Follow the arrow and break each barrier with "+shieldPowerLabel(o.requiredTaskPower)+".":"Follow the arrow and break each marked barrier with an attack.",
+  breach:o.requiredTaskPower==="pulse"&&runType==="staged"&&stage===4?(touchDevice?"Follow the arrow to each orange barrier. Get close and tap Stun Pulse once.":"Follow the arrow to each orange barrier. Get close and press Stun Pulse (E) once."):o.requiredTaskPower?"Follow the arrow and break each barrier with "+shieldPowerLabel(o.requiredTaskPower)+".":"Follow the arrow and break each marked barrier with an attack.",
   survey:"Stand in each marked ring until the scan finishes.",
   supply:touchDevice?"Go to each cache and tap the Interact prompt to collect it.":"Go to each cache and press G to collect it.",
   patrol:"Visit each marked relay. Defeat nearby enemies before moving on.",
