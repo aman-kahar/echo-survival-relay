@@ -217,7 +217,7 @@ function startEndlessTaskBreak(healed=0){
  let countdown=$("endlessBreakCountdown"),heal=$("endlessBreakHeal");
  heal.hidden=healed<=0;heal.textContent=healed>0?"Health +"+healed:"";
  let end=Date.now()+4000;endlessBreakUntil=end;screen.hidden=false;
- let update=()=>{let left=Math.max(0,end-Date.now());countdown.textContent=left>0?"Next task coming in "+Math.ceil(left/1000)+"s":"Next task ready";if(left<=0){cancelEndlessTaskBreak();setCue("New task · go");hud()}};
+ let update=()=>{let left=Math.max(0,end-Date.now());countdown.textContent=left>0?"Keep moving · next task in "+Math.ceil(left/1000)+"s":"Next task ready";if(left<=0){cancelEndlessTaskBreak();setCue("New task · go");hud()}};
  update();endlessBreakTimer=setInterval(update,100)
 }
 const supportPowerChoices=[
@@ -352,7 +352,7 @@ function beginStage(){
  reality.eventT=Infinity;reality.memoryT=Infinity;reality.spawnT=Infinity;reality.openAt=Infinity;
  endlessDirector=newDirector();endlessDirector.opening=["breach"];endlessDirector.recent=["eliminate"];
  endlessDirector.issued=1;endlessDirector.completed=0;
- expState={main:null,risk:null,rest:0,secretFound:true,hurt:false,completed:false,breather:0,
+ expState={main:null,risk:null,rest:0,secretFound:true,hurt:false,completed:false,
   secretRoom:false,arena:null,openingT:3.5};
  let first=nextEndlessObjective("eliminate",1);first.goal=1;first.progress=0;first.started=true;first.spawnCD=2.8;
   expState.main=first;setTaskSupportPowers(first,1);
@@ -989,7 +989,7 @@ function exitPractice(){
  document.body.classList.toggle("practiceMode",false);document.body.classList.toggle("relayActive",!!relayMode);$("practicePanel").hidden=true;applySelectedSupportPowers();
  $("title").innerHTML=ui.title;$("desc").textContent=ui.desc;$("primary").textContent=ui.primary;$("primary").hidden=ui.primaryHidden;
  $("modes").hidden=ui.modesHidden;$("controlSelect").hidden=ui.controlsHidden;$("upgrade").hidden=ui.upgradeHidden;$("upgrade").replaceChildren(...ui.upgradeNodes);$("record").textContent=ui.record;
- $("banner").textContent=ui.banner;$("overlay").hidden=ui.overlayHidden;mode=practiceReturn;$("hud").hidden=mode!=="playing";$("pause").hidden=mode!=="playing";
+ $("banner").textContent=ui.banner;$("overlay").hidden=ui.overlayHidden;mode=practiceReturn;$("hud").hidden=mode!=="playing";$("pause").hidden=mode!=="playing";$("expHud").hidden=true;
  if(mode==="playing"){hud();relayHud();captureMouse()}else document.body.classList.remove("compactPlay")
 }
 $("startPractice").onclick=startPractice;
@@ -1620,7 +1620,7 @@ function tick(dt){
   }
   flowT-=dt;if(flowT<=0){updateFlow();flowT=.35}
  }
- let timeScale=(slowT>0?.48:1)*(expState?.breather>0?.55:1)*([.85,1,1.12][meta.modifier]||1)*(expState?.adapt||1);
+ let timeScale=(slowT>0?.48:1)*([.85,1,1.12][meta.modifier]||1)*(expState?.adapt||1);
  for(let e of enemies){
   if(expState?.secretRoom)continue;
   e.hitT=Math.max(0,(e.hitT||0)-dt);e.reactionCD=Math.max(0,(e.reactionCD||0)-dt);e.reactionT=Math.max(0,(e.reactionT||0)-dt);
@@ -1634,7 +1634,7 @@ function tick(dt){
  for(let f of floaters){f.life-=dt;f.y+=dt*.65}floaters=floaters.filter(f=>f.life>0).slice(-40);
  for(let f of attackFx)f.life-=dt;attackFx=attackFx.filter(f=>f.life>0);
  if(mode!=="playing")return;
- spawnT-=dt;if(spawnT<=0&&!(expState?.breather>0)){spawnHazard();if(stage>=8&&Math.random()<Math.min(.45,(stage-7)*.025))spawnHazard();spawnT=Math.max(1.7,5.5-(stage-1)*.19)*rand(.85,1.15)}
+ spawnT-=dt;if(spawnT<=0){spawnHazard();if(stage>=8&&Math.random()<Math.min(.45,(stage-7)*.025))spawnHazard();spawnT=Math.max(1.7,5.5-(stage-1)*.19)*rand(.85,1.15)}
  for(let h of hazards){
   if(expState?.secretRoom)continue;
   h.age+=dt*timeScale*(meta.challenge&&runType==="staged"&&meta.stars[stage]?1.2:1);
@@ -1782,7 +1782,7 @@ function bot(x,z,y,c,scale=1,face=0,gait=0,phase=0,flipped=false,pose="",identit
    part(s*.36,.72+bob,-s*swing*.2,.18,.45,.24,plate,.15);
    part(s*.15,.29,s*swing*.23,.19,.48,.27,plate,.12)
   }
-  details();
+  if(identity==="echo"&&fxBudget>.55)details();
   return
  }
  part(0,.59+bob,0,.46,.24,.32,joint,.12);
@@ -1806,7 +1806,7 @@ function bot(x,z,y,c,scale=1,face=0,gait=0,phase=0,flipped=false,pose="",identit
   part(s*.15,.055+lift,step*.26+.065,.22,.065,.37,trim,.23)
  }
  part(0,.9+bob,-.42,.17,.18,.08,trim,.85);
- details()
+ if(identity==="echo"||fxBudget>.72)details()
 }
 function projectPoint(cam,aspect,wx,wy,wz){
  let dx=wx-cam.x,dy=wy-cam.y,dz=wz-cam.z;
@@ -1870,7 +1870,7 @@ function render(){
  // A distant base plane grounds the skyline beyond the playable boundary.
  box(0,-4.3,0,175,.35,175,[.075,.12,.19]);
  renderAdvancedGround();
- renderChapterFloor();renderContactShadows();renderAdvancedObjects();renderWorldDetails();renderGuidance();renderExpedition();realityRender();mirrorRender();relayRender();demoRender();
+ renderChapterFloor();renderContactShadows();renderAdvancedObjects();renderWorldDetails(cam,aspect);renderGuidance();renderExpedition();realityRender();mirrorRender();relayRender();demoRender();
  for(let side of [-1,1]){
   box(side*(limit+.8),.13,0,.55,.45,2*limit+2,dark);box(0,.13,side*(limit+.8),2*limit+2,.45,.55,dark);
   box(side*(limit+.5),.37,0,.07,.07,2*limit+1,cyan,.9);box(0,.37,side*(limit+.5),2*limit+1,.07,.07,cyan,.9);
@@ -1911,7 +1911,7 @@ function render(){
   if(h.type==="burst"){
    let warningProgress=clamp(h.age/Math.max(.01,h.warn),0,1),pulse=.5+.5*Math.sin(visualT*11+h.x+h.z),warningRadius=live?h.r:h.r*(.93+.08*pulse);
    circle(h.x,h.z,warningRadius,c,.07,24);
-   if(!live&&warningProgress>.35&&Math.hypot(h.x-player.x,h.z-player.z)<20&&fxBudget>.5){
+   if(!live&&warningProgress>.35&&Math.hypot(h.x-player.x,h.z-player.z)<20&&fxBudget>.72){
     for(let tick=0;tick<4;tick++){let a=tick*Math.PI/2+visualT*.12,r=warningRadius*.82;box(h.x+Math.cos(a)*r,.085,h.z+Math.sin(a)*r,.12,.06,.42,orange,.65+.3*pulse,0,-a)}
    }
    if(live){let height=.5+Math.sin(Math.min(1,t/.5)*Math.PI)*1.8;box(h.x,height/2,h.z,h.r*.65,height,h.r*.65,pink,1)}
@@ -2903,7 +2903,7 @@ function newObjective(type,optional=false){
 function expStartStage(){
  phaseT=0;cloneT=0;evolution=false;expCooldowns=Array(8).fill(0);
  expState={main:{type:"reality",goal:1,progress:0,p:null,time:0},
-  risk:null,rest:0,secretFound:true,hurt:false,completed:false,breather:0,
+  risk:null,rest:0,secretFound:true,hurt:false,completed:false,
   secretRoom:false,arena:{spawned:false,walls:[]}};
  stageTime=Infinity;realityStart();
 }
@@ -3003,7 +3003,7 @@ function expTick(dt){
  if(runType==="endless")e.openingT=Math.max(0,(e.openingT||0)-dt);
  let target=total<30?1:hp<35?.82:combo>=4?1.12:1;
  e.adapt=(e.adapt||1)+(target-(e.adapt||1))*(1-Math.exp(-dt*.2));
- e.rest=Math.max(0,e.rest-dt);e.breather=Math.max(0,e.breather-dt);
+ e.rest=Math.max(0,e.rest-dt);
  if(e.clone&&cloneT>0){
   e.clone.t-=dt;
   if(e.clone.t<=0){
@@ -3064,7 +3064,7 @@ function expTick(dt){
    campaignOnComplete(stage,e.stars);
    stageTime=0
   }else{
-   score+=500+(o.difficulty||1)*100;charge=isEndlessRun()?100:Math.min(100,charge+30);e.breather=8;
+   score+=500+(o.difficulty||1)*100;charge=isEndlessRun()?100:Math.min(100,charge+30);
    endlessDirector.completed++;advanceEndlessTask();let taskHeal=isEndlessRun()?Math.min(Math.max(0,maxHealth()-hp),Math.ceil(maxHealth()*.18)):0;hp+=taskHeal;
     e.main=nextEndlessObjective();if(runType==="endless"&&e.main.type==="echoLink")campaignStartRewindMission(e.main,e.main.echoMissionLevel||1);setTaskSupportPowers(e.main,stage);
    e.portal=fieldSite(player,[e.main.p]);
@@ -3283,16 +3283,12 @@ function findGuidePath(start,goal){
     if(total<bestEnd){bestEnd=total;bestIndex=i}
   }
   let x=i%N,z=Math.floor(i/N);
-  for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
-   if(!dx&&!dz)continue;
+  // Cardinal grid steps keep the route on validated cells and avoid dozens
+  // of expensive hazard/segment probes for each expanded A* node.
+  for(let [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
    let nx=x+dx,nz=z+dz;if(nx<0||nz<0||nx>=N||nz>=N)continue;
    let n=nz*N+nx;if(closed[n]||navMask[n])continue;
-   let q=point(n);if(!guideSegmentClear(p,q))continue;
-    let edge=dist(p,q)*(1+(risk[i]+risk[n])*.5),prev=i,cost=g[i]+edge,par=parent[i];
-   if(par!==-1){
-     let pp=point(par),shortcut=g[par]+guideSegmentCost(pp,q);
-     if(shortcut<cost&&guideSegmentClear(pp,q)){prev=par;cost=shortcut}
-   }
+   let q=point(n),prev=i,cost=g[i]+cell*(1+(risk[i]+risk[n])*.5);
    if(cost<g[n]){g[n]=cost;parent[n]=prev;push(n,cost+dist(q,goal))}
   }
  }
@@ -3304,14 +3300,22 @@ function findGuidePath(start,goal){
 }
 let guideGeometryCache={};
 function guideHazardSignature(){
- return hazards.filter(h=>h&&h.age<h.life).map(h=>[h.type,Math.round((h.age||0)*3),Math.round((h.x||0)*2),Math.round((h.z||0)*2),Math.round((h.r||0)*2),h.axis||"",h.dir||0].join(":")).join("|")
+ return hazards.filter(h=>h&&h.age<h.life).map(h=>{
+  let phase=h.age<h.warn?"warn":"live",position="";
+  if(h.type==="ring")position=Math.floor(Math.max(0,h.age-h.warn)*(h.speed||0)/3);
+  else if(h.type==="sweep"){
+   let line=h.dir===1?-limit-1+Math.max(0,h.age-h.warn)*(h.speed||0):limit+1-Math.max(0,h.age-h.warn)*(h.speed||0);
+   position=Math.round(line/4)
+  }
+  return [h.type,phase,position,Math.round((h.x||0)/2),Math.round((h.z||0)/2),Math.ceil((h.r||0)/1.5),h.axis||"",h.dir||0].join(":")
+ }).join("|")
 }
 function drawRoute(key,goal,c){
- let approach=walkableGuideGoal(goal);if(!approach)return;
- let hazardKey=guideHazardSignature(),cached=guideGeometryCache[key],path;
- if(cached&&cached.hazards===hazardKey&&dist(cached.player,player)<.8&&dist(cached.goal,goal)<1&&visualT-cached.time<.45&&!navDirty){
+ let hazardKey=guideHazardSignature(),cached=guideGeometryCache[key],path,approach;
+ if(cached&&cached.hazards===hazardKey&&dist(cached.player,player)<1.8&&dist(cached.goal,goal)<1.5&&visualT-cached.time<1.1&&!navDirty){
   path=cached.path;approach=cached.approach
  }else{
+  approach=walkableGuideGoal(goal);if(!approach)return;
   path=findGuidePath({x:player.x,z:player.z},{x:approach.x,z:approach.z});
   // A marker may sit against cover on an isolated edge. Try another
   // nearby walkable approach before giving up on the route.
@@ -3325,11 +3329,12 @@ function drawRoute(key,goal,c){
   }
    guideGeometryCache[key]={player:{...player},goal:{x:goal.x,z:goal.z},approach:{...approach},hazards:hazardKey,time:visualT,path}
  }
+ if(!approach||!path?.length)return;
  // Moving dashes follow the same obstacle-aware route as the task marker.
- let spacing=.82,offset=(visualT*.8)%spacing,travelled=0,next=offset;
- for(let i=1;i<path.length&&travelled<180;i++){
+ let spacing=1.35,maxVisiblePath=135,offset=(visualT*.8)%spacing,travelled=0,next=offset;
+ for(let i=1;i<path.length&&travelled<maxVisiblePath;i++){
   let a=path[i-1],b=path[i],d=dist(a,b);if(d<.001)continue;
-  let span=Math.min(d,180-travelled),angle=-Math.atan2(b.z-a.z,b.x-a.x);
+  let span=Math.min(d,maxVisiblePath-travelled),angle=-Math.atan2(b.z-a.z,b.x-a.x);
   while(next<travelled+span){
    let t=(next-travelled)/d,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;
    box(x,terrainY(x,z)+.19,z,.54,.07,.23,c,1.5,0,angle);
@@ -3392,6 +3397,9 @@ function syncTaskNavigation(){
 }
 function renderGuidance(){
  if(meta.showNavigation===false||mode!=="playing")return;
+ // During the four-second Endless handoff the arena remains live, but the
+ // new route is deferred so A* cannot hitch the exact moment play resumes.
+ if(isEndlessRun()&&endlessBreakUntil>Date.now())return;
  if(practiceActive){let target=practiceNavigationTarget();if(target)drawRoute("practice",target,cyan);return}
  if(!expState||expState.secretRoom||mirrorRun||relayMode||demoRun)return;
  let o=expState.risk||expState.main,p=taskNavigationTarget(o);
@@ -3662,18 +3670,24 @@ function configureWorld(){
  navDirty=true;
  for(let e of enemies)if(blocked(e.x,e.z,.55)){let p=safePoint(e.x,e.z);e.x=p.x;e.z=p.z}
 }
-function renderWorldDetails(){
+function pointNearView(cam,aspect,x,y,z,margin=150){
+ let p=projectPoint(cam,aspect,x,y,z);
+ return !!p&&p.x>=-margin&&p.x<=canvas.clientWidth+margin&&p.y>=-margin&&p.y<=canvas.clientHeight+margin
+}
+function renderWorldDetails(cam,aspect){
  let c=worlds[worldIndex()][2];
  // Distant structures sit outside the playable boundary and never affect navigation.
  for(let i=0;i<20;i++){
   let a=i*Math.PI*2/20,r=65+(i%3)*4,x=Math.cos(a)*r,z=Math.sin(a)*r;
   let h=5+(i*7%11),w=3+(i%4)*1.2,base=[.12,.17,.24];
+  if(!pointNearView(cam,aspect,x,-4+h/2,z,190))continue;
   box(x,-4+h/2,z,w,h,w*.8,base,0,2);
   box(x,-4+h+.14,z,w*.8,.28,w*.65,steel);
   if(i%3===0)box(x,-4+h*.72,z+w*.4+.02,w*.7,.09,.04,c,.5)
  }
  for(let i=0;i<30;i++){
   let a=i*2.39996,x=Math.cos(a)*47,z=Math.sin(a)*47,h=1.5+(i%5)*.65;
+  if(!pointNearView(cam,aspect,x,h/2,z,150))continue;
   let style=worldIndex();
   if(style===0){box(x,h/2,z,.5,h,.5,c,.35);box(x,h+.05,z,.8,.18,.8,c,.8);box(x,h*.72,z,2.4,.16,.25,c,.75,0,a)}
   else if(style===1){box(x,h/2,z,.85,h,.85,c,.22,0,a);box(x,h,z,1.2,.22,1.2,c,.65,0,a);box(x,h*.78,z,.3,.5,.3,c,.8,0,-a)}
@@ -3691,30 +3705,14 @@ function renderWorldDetails(){
  let world=worldIndex(),beaconRadius=74,beat=Math.sin(visualT*1.7)*.08;
  for(let i=0;i<4;i++){
   let a=Math.PI/4+i*Math.PI/2,x=Math.cos(a)*beaconRadius,z=Math.sin(a)*beaconRadius,spin=a+world*.13;
+  if(!pointNearView(cam,aspect,x,1.4,z,210))continue;
   box(x,.22,z,1.5,.44,1.5,[.1,.16,.23],.05,2,spin);
   box(x,1.5,z,.24,2.55,.24,c,.48,0,spin);
   box(x,2.86+beat,z,.46,.22,.46,c,1,0,spin);
-  if(world===0){
-   box(x,2.15,z,1.7,.14,.2,c,.75,0,spin);box(x,1.35,z,1.05,.11,.18,c,.45,0,-spin)
-  }else if(world===1){
-   for(let tier=0;tier<3;tier++)box(x,2.03+tier*.31+beat,z,.95-tier*.2,.12,.95-tier*.2,c,.48+tier*.12,0,spin)
-  }else if(world===2){
-   for(let arm=0;arm<3;arm++)box(x,2.22,z,1.4,.13,.16,c,.85,0,spin+arm*Math.PI/3)
-  }else if(world===3){
-   box(x-.48,2.32,z,.72,.13,.16,c,.72,0,spin-.42);box(x+.48,2.32,z,.72,.13,.16,c,.72,0,spin+.42)
-  }else if(world===4){
-   for(let shard=0;shard<6;shard++){let q=shard*Math.PI/3;box(x+Math.cos(q)*.58,2.35+beat,z+Math.sin(q)*.58,.16,.16,.16,c,.9)}
-  }else if(world===5){
-   box(x,2.2,z,1.55,.14,.48,c,.78,0,spin);box(x,2.48,z,.82,.14,.34,c,.86,0,-spin)
-  }else if(world===6){
-   box(x,2.18,z,1.42,.12,.16,c,.78,0,spin);box(x,2.18,z,.16,.12,1.42,c,.78,0,spin)
-  }else if(world===7){
-   box(x,2.18,z,.78,.16,.78,c,.7,0,spin+Math.PI/4);box(x,2.45,z,.46,.14,.46,c,.95,0,spin)
-  }else if(world===8){
-   for(let bar=-1;bar<=1;bar++)box(x,2.18+bar*.26,z,1.35-Math.abs(bar)*.35,.1,.14,c,.75,0,spin+bar*.2)
-  }else{
-   box(x,2.18,z,1.65,.13,.18,c,.82,0,spin);for(let ray=0;ray<4;ray++){let q=ray*Math.PI/2;box(x+Math.cos(q)*.55,2.18,z+Math.sin(q)*.55,.14,.14,.14,c,.9)}
-  }
+  // The small world-specific crown keeps the horizon recognizable at a
+  // fraction of the prior per-frame geometry cost.
+  if(world%2===0)box(x,2.2+beat,z,1.4,.14,.22,c,.8,0,spin);
+  else box(x,2.2+beat,z,.22,.14,1.4,c,.8,0,spin)
  }
 }
 function renderChapterFloor(){
@@ -3727,7 +3725,7 @@ function renderChapterFloor(){
   for(let x of [-30,-18,18,30])track(x,0,.18,78)
  }else if(chapter===2){
   // Ember Basin is arranged in volcanic rings with radial channels.
-  for(let r of [11,23,35])circle(0,0,r,c,.025,24);
+  for(let r of [11,23,35])circle(0,0,r,c,.025,16);
   for(let i=0;i<8;i++){let a=i*Math.PI/4;track(Math.cos(a)*19,Math.sin(a)*19,.12,38,Math.PI/2-a)}
  }else if(chapter===3){
   // Verdant Circuit marks the winding clearings around each grove.
@@ -3737,7 +3735,7 @@ function renderChapterFloor(){
   }
  }else if(chapter===4){
   // Violet Rift uses nested rings with radial seams.
-  for(let r of [9,18,27,36])circle(0,0,r,c,.025,28);
+  for(let r of [9,18,27,36])circle(0,0,r,c,.025,16);
   for(let i=0;i<4;i++){let a=i*Math.PI/2;track(Math.cos(a)*19,Math.sin(a)*19,.14,38,Math.PI/2-a)}
  }else if(chapter===5){
   // Solar Foundry has a square factory grid.
