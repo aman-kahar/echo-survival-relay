@@ -2517,16 +2517,21 @@ body.touchDevice #captureLook {display:none!important}
 .choice.locked{border-style:dashed;cursor:not-allowed;opacity:.68}
 .choice.locked .lockNote{display:block;margin-top:6px;color:#ffd88a;font:700 10px/1.3 Consolas,monospace;letter-spacing:.02em}
 
-/* Campaign results get a brief, calm transition before the next choice. */
-@keyframes campaignWinIn{0%{opacity:0;transform:translateY(24px) scale(.82);filter:brightness(1.9);box-shadow:0 0 0 rgba(45,227,255,0)}65%{opacity:1;transform:translateY(-3px) scale(1.025);filter:brightness(1.35);box-shadow:0 0 46px rgba(45,227,255,.32)}100%{opacity:1;transform:translateY(0) scale(1);filter:brightness(1);box-shadow:0 0 24px rgba(45,227,255,.14)}}
-@keyframes campaignFailIn{0%{opacity:0;transform:translateY(-16px) scale(.9);filter:brightness(1.5)}70%{opacity:1;transform:translateY(2px) scale(1.015)}100%{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes campaignResultTitle{0%{letter-spacing:.16em;opacity:.3;text-shadow:0 0 0 rgba(45,227,255,0)}70%{letter-spacing:.015em;opacity:1;text-shadow:0 0 24px currentColor}100%{letter-spacing:0;text-shadow:0 0 12px currentColor}}
-body.campaignWinResult #overlay:not([hidden]) .panel{animation:campaignWinIn .82s cubic-bezier(.2,.75,.25,1) both}
-body.campaignWinResult #overlay:not([hidden]) #title{color:#d6fbff;text-shadow:0 0 18px rgba(45,227,255,.45);animation:campaignResultTitle .72s .08s ease-out both}
-body.campaignFailResult #overlay:not([hidden]) .panel{animation:campaignFailIn .64s cubic-bezier(.2,.75,.25,1) both}
-body.campaignFailResult #overlay:not([hidden]) #title{color:#ffd5dd;text-shadow:0 0 18px rgba(255,80,115,.42);animation:campaignResultTitle .6s .05s ease-out both}
-body.runWinResult #overlay:not([hidden]) .panel{animation:campaignWinIn .82s cubic-bezier(.2,.75,.25,1) both}
-body.runWinResult #overlay:not([hidden]) #title{color:#d6fbff;text-shadow:0 0 18px rgba(45,227,255,.45);animation:campaignResultTitle .72s .08s ease-out both}
-body.runFailResult #overlay:not([hidden]) .panel{animation:campaignFailIn .64s cubic-bezier(.2,.75,.25,1) both}
-body.runFailResult #overlay:not([hidden]) #title{color:#ffd5dd;text-shadow:0 0 18px rgba(255,80,115,.42);animation:campaignResultTitle .6s .05s ease-out both}
-@media(prefers-reduced-motion:reduce){body.campaignWinResult #overlay:not([hidden]) .panel,body.campaignFailResult #overlay:not([hidden]) .panel,body.campaignWinResult #overlay:not([hidden]) #title,body.campaignFailResult #overlay:not([hidden]) #title,body.runWinResult #overlay:not([hidden]) .panel,body.runFailResult #overlay:not([hidden]) .panel,body.runWinResult #overlay:not([hidden]) #title,body.runFailResult #overlay:not([hidden]) #title{animation:none}}
+/* Result animation plays alone; the retry/continue panel appears afterward. */
+#resultInterstitial{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));overflow:hidden;background:radial-gradient(ellipse at center,rgba(16,43,66,.82),rgba(3,8,18,.94) 72%);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#e9f7ff;text-align:center}
+#resultInterstitial[hidden]{display:none}
+#resultInterstitial .resultCard{width:min(520px,calc(100vw - 36px));padding:clamp(22px,5vw,42px);border:1px solid rgba(105,218,245,.46);border-radius:22px;background:linear-gradient(145deg,rgba(11,27,44,.9),rgba(6,13,27,.84));box-shadow:0 22px 90px rgba(0,0,0,.4),inset 0 1px rgba(255,255,255,.08);transform-origin:center}
+#resultInterstitial .resultCard>span{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 16px;border:1px solid currentColor;border-radius:50%;font-size:28px;color:#73efff;box-shadow:0 0 24px currentColor}
+#resultInterstitial .resultCard>small{display:block;color:#82b4c8;font:700 11px/1.4 Consolas,monospace;letter-spacing:.2em}
+#resultInterstitial .resultCard h2{margin:10px 0 7px;font-size:clamp(25px,5vw,42px);line-height:1.05;letter-spacing:.035em}
+#resultInterstitial .resultCard p{margin:0;color:#bdd2e0;font-size:clamp(14px,2.2vw,18px);line-height:1.45}
+#resultInterstitial .resultCard>i{display:block;width:100%;height:3px;margin-top:22px;overflow:hidden;border-radius:4px;background:rgba(120,190,218,.16)}
+#resultInterstitial .resultCard>i::after{content:"";display:block;width:38%;height:100%;background:#66eaff;box-shadow:0 0 14px #51e9ff;animation:resultSweep 1.15s ease-in-out both}
+#resultInterstitial.resultWin .resultCard{animation:resultCardIn .72s cubic-bezier(.2,.78,.25,1) both}
+#resultInterstitial.resultFail .resultCard{border-color:rgba(255,110,142,.5);animation:resultCardIn .62s cubic-bezier(.2,.78,.25,1) both}
+#resultInterstitial.resultFail .resultCard>span{color:#ff819b}
+#resultInterstitial.resultFail .resultCard>i::after{background:#ff718c;box-shadow:0 0 14px #ff718c}
+@keyframes resultCardIn{0%{opacity:0;transform:translateY(18px) scale(.9);filter:brightness(1.5)}65%{opacity:1;transform:translateY(-2px) scale(1.02);filter:brightness(1.18)}100%{opacity:1;transform:translateY(0) scale(1);filter:brightness(1)}}
+@keyframes resultSweep{0%{transform:translateX(-120%)}100%{transform:translateX(300%)}}
+@media(max-width:600px){#resultInterstitial .resultCard{border-radius:17px}#resultInterstitial .resultCard>i{margin-top:17px}}
+@media(prefers-reduced-motion:reduce){#resultInterstitial .resultCard,#resultInterstitial .resultCard>i::after{animation-duration:.01ms;animation-iteration-count:1}}

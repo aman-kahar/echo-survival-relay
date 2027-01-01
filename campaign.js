@@ -5,7 +5,7 @@ const campaignMapVersion=13;
 const campaignBasicLevels=10;
 const campaignPowerLessonVersion=8;
 const campaignChapterRules=[
- {type:"echoLink",name:"Echo trap",detail:"Lead an Echo across the pink trap, rewind your route, then strike while it is stunned."},
+ {type:"echoLink",name:"Distract and strike",detail:"Move through the marked trap, rewind to send your clone, then strike while the enemy is distracted."},
  {type:"evade",name:"Precision dodge",detail:"Read each warning and dodge at the last safe moment."},
  {type:"breach",name:"Barrier breach",detail:"Break the marked barriers with aimed attacks and dash impacts."},
  {type:"hunt",name:"Marked predator",detail:"Track and defeat the gold marked target."},
@@ -28,19 +28,6 @@ const campaignTaskPatterns=[
  ["ambush","powerhunt","breach","ambush","intercept","evade","ambush","counterhunt","streak","ambush"],
  ["eliminate","evade","hunt","eliminate","supply","powerhunt","eliminate","counterhunt","sync","eliminate"]
 ];
-const campaignMissionTitles=[
- ["The Echo Loop","Last Second","Over the Burst","Break the Pier","Marked Predator","Nova Trial","Dockside Ambush","Shield Signal","Change the Rhythm","Rift Warden"],
- ["Thin Ice","Relay Sequence","Whiteout Hunter","Icefall Dodge","Frozen Bulkhead","Cold Front","Blue Ice Dash","Survey the Drift","Echo in the Blizzard","The Last Safe Shelf"],
- ["Heatline Breach","Ashfall","Crossfire Gates","Furnace Wall","Core Recovery","Cinder Hunt","Break the Kiln","Ashfall Ambush","Magma Warning","Ember Titan"],
- ["Marked in the Canopy","Rootline Dodge","Thorn Barrier","Green Stalker","Secure the Grove","Power Cycle","Hunter Among Vines","Chain Reaction","Shield Bloom","Verdant Warden"],
- ["Violet Echo","Fracture the Wall","Rift Hunter","Twin Signal","Nullpoint","Riftstep","Your Past Returns","Counter the Rift","Violet Sequence","Echo Sovereign"],
- ["Solar Strike","Furnace Ambush","Break the Crucible","Power Circuit","Stabilize the Flare","Mirror Shield","Reactor Rhythm","Burning Chain","Solar Eclipse","Foundry Warden"],
- ["Deep Shield","Pressure Drop","Silent Depths","Breach Protocol","Choose a Path","Abyssal Hunter","Counterpressure","Power Rotation","Hull Ambush","The Deep Warden"],
- ["Crystal Chain","Shard Shield","The Prism Hunter","Keep the Chain","Survey the Vault","Prismatic Powers","Shard Rush","Break the Geode","Crystal Ambush","Vault Keeper"],
- ["Storm Front","Five Volt Finish","Break the Grid","Lightning Ambush","Catch the Signal","Safe Passage","Eye of the Storm","Match the Charge","Stormchain","Tempest Warden"],
- ["Last Stand","Horizon Dodge","Last Hunter","Hold the Line","Supply Route","Master the Arsenal","Final Defense","Shieldfall","Two Worlds, One Signal","The Last Echo"]
-];
-function campaignMissionTitle(level){return campaignMissionTitles[campaignChapter(level)][(level-1)%10]}
 function campaignRewindSeconds(level){return Math.min(6,3+Math.floor(Math.max(0,level-1)/25))}
 function campaignRewindGateCount(level){return Math.min(5,1+Math.floor(Math.max(0,level-1)/10))}
 function campaignRewindPower(level){return level<=10?null:["dash","jump","slide","arc"][Math.floor((level-11)/10)%4]}
@@ -184,8 +171,7 @@ function campaignBuildMap(chapter,origin=player){
  return layout
 }
 function campaignLevelName(level){
- let chapter=campaignChapter(level),within=(level-1)%10+1;
- return worlds[chapter][0]+" · "+String(within).padStart(2,"0")+" · "+campaignMissionTitle(level);
+ return "LEVEL "+String(level).padStart(2,"0")+" · "+objectiveText(campaignObjectivePreview(level));
 }
 function campaignObjectiveType(level){
  let chapter=campaignChapter(level),within=(level-1)%10;
@@ -398,7 +384,7 @@ function campaignBeginLevel(level){
  else if(!["evade","hunt","ambush"].includes(o.type))campaignSpawnEcho(true,o.p);
  if(o.type==="evade")o.hazardT=12;
  campaignDecorateLayout();campaignCheckpointT=9;
-  banner(o.bossGate?"BOSS · "+campaignLevelName(level).toUpperCase()+" · "+reality.boss.toUpperCase():campaignLevelName(level).toUpperCase()+" · "+objectiveText(o).toUpperCase());sfx("stage");
+  banner(o.bossGate?"BOSS · "+objectiveText(o).toUpperCase()+" · "+reality.boss.toUpperCase():objectiveText(o).toUpperCase());sfx("stage");
  meta.campaignResume=Math.max(meta.campaignResume,level);
  saveMeta();
 }
@@ -492,8 +478,8 @@ function campaignStartRewindMission(o,level){
   chosen||=safePoint(last.x+Math.cos(preferred)*step,last.z+Math.sin(preferred)*step);
   gates.push(chosen);last=chosen
  }
- let tier=Math.floor((level-1)/20),names=["Echo Gate","Echo Slalom","Echo Circuit","Echo Gauntlet","Echo Mastery"],power=campaignRewindPower(level);
- let routeKind=names[Math.min(4,Math.max(tier,routePattern))],kind=strikeDrill?"Echo Strike":routeKind;
+ let tier=Math.floor((level-1)/20),names=["Copy the Route","Weave Through Markers","Cross More Markers","Use a Power on the Route","Long Route"],power=campaignRewindPower(level);
+ let routeKind=names[Math.min(4,Math.max(tier,routePattern))],kind=strikeDrill?"Distract and Strike":routeKind;
  let mission={active:true,done:false,kind,type:strikeDrill?"strike":"route",level,home,gates,playerProgress:0,echoProgress:0,awaitingEcho:false,startedAt:total,power,powerUsedAt:0,recordSeconds:Math.min(6.3,Math.max(campaignRewindSeconds(level),3.2+count*.55+(power?.45:0)))};
  o.rewindMission=mission;
  if(strikeDrill){
@@ -512,9 +498,9 @@ function campaignStartRewindMission(o,level){
    mission.type="route";mission.kind=routeKind;mission.target=null
   }
  }
- let powerHint=mission.power?" Use "+campaignRewindPowerName(mission.power)+" on the route.":"";
- let routeHint=mission.type==="strike"?" Rewind to send your Echo at the gold target, then use Arc Strike.":" Rewind to replay your route through every cyan gate.";
- flowNotice("REWIND MISSION · CROSS THE CYAN MARKER, RETURN TO START, THEN REWIND."+powerHint+routeHint,3);banner(mission.kind.toUpperCase()+" · REWIND TO ACT")
+ let powerHint=mission.power?" Use "+campaignRewindPowerName(mission.power)+" once along the way.":"";
+ let routeHint=mission.type==="strike"?" Your clone distracts the enemy. Then use Arc Strike.":" Return to the blue ring and rewind to send your clone along the route.";
+ flowNotice("REWIND TASK · GO THROUGH THE MARKERS, RETURN TO THE BLUE RING, THEN REWIND."+powerHint+routeHint,3);banner(mission.kind.toUpperCase()+" · SEND YOUR CLONE")
 }
 function campaignCompleteRewindMission(o,m){
  if(!o||!m?.active||m.done)return;
@@ -623,27 +609,24 @@ function campaignTaskTarget(){
 function campaignRender(){
  if(runType!=="staged"||!expState||mode!=="playing")return;
  let o=expState.main,p=campaignTaskTarget(),chapter=campaignChapter(stage);
- $("expHud").hidden=false;$("expObjective").textContent=o.rewindMission?.active&&!o.rewindMission.done?("REWIND MISSION · "+o.rewindMission.kind).toUpperCase():objectiveText(o).toUpperCase();
+ $("expHud").hidden=false;$("expObjective").textContent=o.rewindMission?.active&&!o.rewindMission.done?(o.rewindMission.type==="strike"?"REWIND TASK · DISTRACT AND STRIKE":"REWIND TASK · SEND YOUR CLONE THROUGH THE ROUTE"):objectiveText(o).toUpperCase();
  $("clock").textContent=Math.floor(o.time)+"s";$("clockLabel").textContent="MISSION TIME";
  $("expDetail").textContent=quickObjectiveAction(o);
  let event=expState.campaignThreatActive;
  let pace=expState.campaignOpeningT>0?"SAFE START · "+Math.ceil(expState.campaignOpeningT)+"s":
-  o.rewindMission?.active?(o.rewindMission.type==="strike"?o.rewindMission.awaitingEcho?"ECHO REPLAY · WAIT FOR THE TAG, THEN ARC STRIKE":"ECHO STRIKE · REWIND, THEN ARC STRIKE":"REWIND ROUTE · RECORD, RETURN, REWIND"):o.type==="ambush"?(!o.started?"FOLLOW THE MARKER TO START THE AMBUSH":enemies.some(e=>e.taskGroup===o.taskId&&!e.dead)?"AMBUSH WAVE · CLEAR THE MARKED ECHOES":"NEXT WAVE IN "+Math.max(1,Math.ceil(o.ambushWait??.85))+"s"):o.type==="evade"?"NEXT DODGE MARK IN "+Math.ceil(Math.max(0,o.hazardT||0))+"s":
-  o.type==="hunt"?(o.progress>0&&o.progress<o.goal?"NEXT TARGET IN "+Math.ceil(o.nextTargetT||0)+"s":o.target?"HUNT · DEFEAT THE GOLD MARKED ECHO":"TARGET ARRIVES AFTER SAFE START"):
-  o.type==="echoLink"?(o.replayTriggered?"ECHO TRAPPED · ARC STRIKE NOW":o.linkArmed?"ECHO COPY IS PLAYING · WAIT FOR VIOLET":"CROSS PINK · RETURN CYAN · REWIND"):
-  event?.kind==="hazard"?"DODGE THE SINGLE HAZARD":event?.kind==="enemy"?"ONE ECHO · NEXT EVENT AFTER CLEAR":
-  expState.campaignThreatWait>0?"NEXT EVENT IN "+Math.ceil(expState.campaignThreatWait)+"s":"CLEAR THE CURRENT THREAT";
- let progress=o.rewindMission?.active?(o.rewindMission.type==="strike"?"ECHO ROUTE "+o.rewindMission.echoProgress+" / "+o.rewindMission.gates.length+" · "+(o.rewindMission.targetDefeated?"TARGET DEFEATED":o.rewindMission.echoHit?"ARC STRIKE THE MARKED ECHO":o.rewindMission.awaitingEcho?"ECHO REPLAYING":o.rewindMission.playerProgress<o.rewindMission.gates.length?"RECORD THE ROUTE": "RETURN TO START · REWIND"):"ECHO GATES "+o.rewindMission.echoProgress+" / "+o.rewindMission.gates.length+" · "+(o.rewindMission.playerProgress<o.rewindMission.gates.length?"MOVE THROUGH GATE "+(o.rewindMission.playerProgress+1):"RETURN TO START · REWIND")):hudObjectiveProgress(o);
+  o.rewindMission?.active?(o.rewindMission.type==="strike"?o.rewindMission.awaitingEcho?"CLONE IS REPLAYING · STRIKE WHEN THE ENEMY IS DISTRACTED":"REWIND, THEN STRIKE THE DISTRACTED ENEMY":"GO THROUGH THE MARKERS, RETURN TO THE BLUE RING, THEN REWIND"):o.type==="ambush"?(!o.started?"FOLLOW THE MARKER TO START THE AMBUSH":enemies.some(e=>e.taskGroup===o.taskId&&!e.dead)?"DEFEAT THE MARKED GROUP":"NEXT GROUP IN "+Math.max(1,Math.ceil(o.ambushWait??.85))+"s"):o.type==="evade"?"NEXT DODGE MARK IN "+Math.ceil(Math.max(0,o.hazardT||0))+"s":
+  o.type==="hunt"?(o.progress>0&&o.progress<o.goal?"NEXT TARGET IN "+Math.ceil(o.nextTargetT||0)+"s":o.target?"DEFEAT THE MARKED ENEMY":"TARGET ARRIVES AFTER SAFE START"):
+  o.type==="echoLink"?(o.replayTriggered?"CLONE DISTRACTED THE ENEMY · ARC STRIKE NOW":o.linkArmed?"CLONE IS REPLAYING · WAIT FOR DISTRACTION":"GO THROUGH THE MARKED TRAP, RETURN, THEN REWIND"):
+  event?.kind==="hazard"?"DODGE THE HAZARD":event?.kind==="enemy"?"DEFEAT THE ENEMY":
+  expState.campaignThreatWait>0?"NEXT EVENT IN "+Math.ceil(expState.campaignThreatWait)+"s":"CLEAR THE CURRENT TASK";
+ let progress=o.rewindMission?.active?(o.rewindMission.type==="strike"?"CLONE MARKERS "+o.rewindMission.echoProgress+" / "+o.rewindMission.gates.length+" · "+(o.rewindMission.targetDefeated?"ENEMY DEFEATED":o.rewindMission.echoHit?"STRIKE THE DISTRACTED ENEMY":o.rewindMission.awaitingEcho?"CLONE REPLAYING":o.rewindMission.playerProgress<o.rewindMission.gates.length?"GO THROUGH MARKER "+(o.rewindMission.playerProgress+1): "RETURN TO THE BLUE RING AND REWIND"):"CLONE MARKERS "+o.rewindMission.echoProgress+" / "+o.rewindMission.gates.length+" · "+(o.rewindMission.playerProgress<o.rewindMission.gates.length?"GO THROUGH MARKER "+(o.rewindMission.playerProgress+1):"RETURN TO THE BLUE RING AND REWIND")):hudObjectiveProgress(o);
  if(o.powerLessons?.includes("rewind")&&!o.rewindMission?.active){
   let rewind=o.type==="echoLink"?(o.powerLessonUsed?.rewind?"REWIND ✓":"REWIND · PART OF THIS TASK"):
    o.rewindMission?.done?"REWIND MISSION ✓":"REWIND MISSION AFTER THIS TASK";
   progress=[progress,rewind].filter(Boolean).join(" · ")
  }
  $("expProgress").textContent=progress;
- let rule=campaignChapterRule(chapter);
- let signature="CHAPTER "+String(chapter+1).padStart(2,"0")+" · "+rule.name+(o.chapterSignature?" · SIGNATURE TIER "+(o.chapterTier+1)+"/4":"");
- signature+=" · ";
- $("expStatus").textContent=signature+pace+(o.bossGate&&enemies.some(e=>e.boss&&!e.dead)?" · CHAPTER BOSS ACTIVE":"");
+ $("expStatus").textContent=pace+(o.bossGate&&enemies.some(e=>e.boss&&!e.dead)?" · DEFEAT THE BOSS":"");
  let nav=$("expNav");nav.hidden=!p;
  if(p){let angle=Math.atan2(p.x-player.x,-(p.z-player.z))-camYaw;$("expNavArrow").style.transform="rotate("+angle+"rad)";$("expNavDist").textContent=Math.round(dist(player,p))+"m"}
  $("stageLabel").textContent="LEVEL";$("stage").textContent=String(stage).padStart(2,"0");
