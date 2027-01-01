@@ -400,10 +400,20 @@ function markPowerLessonUsed(id){
 function powerLessonInstruction(o){
  if(o?.requiredTaskPower==="pulse")return touchDevice?"Follow orange marks. Tap Stun Pulse to break each barrier.":"Follow orange marks. Break each barrier with Stun Pulse (E).";
  if(o?.requiredTaskPower==="nova")return touchDevice?"Defeat the Hunters with Nova Burst.":"Defeat the Hunters with Nova Burst (R).";
- let remaining=(o?.powerLessons||[]).filter(id=>!o.powerLessonUsed?.[id]);if(!remaining.length)return "";
+ let remaining=(o?.powerLessons||[]).filter(id=>!o.powerLessonUsed?.[id]);
+ if(!remaining.length&&!(o?.lessonTrial?.type==="echo"&&o.lessonTrial.hit))return "";
  let names=({rewind:"Rewind + Echo",arc:"Arc Strike",dash:"Dash",jump:"Jump",slide:"Slide",pulse:"Stun Pulse",slow:"Time Field",nova:"Nova Burst",gravity:"Gravity Pull",ultimateSkill:"Timeline Break"});
  let keys={rewind:"C",arc:"F",dash:"Shift",jump:"Space",slide:"Z",pulse:"E",slow:"Q",nova:"R",gravity:"B",ultimateSkill:"X"};
- let id=o?.lessonTrial?.power||remaining[0],trial=o?.lessonTrial;
+ let id=o?.lessonTrial?.power||(o?.type==="evade"?campaignPendingManeuverLesson(o):null)||remaining[0],trial=o?.lessonTrial;
+ // Level 2 teaches Dash with a marked Hunter after the dodge objective. Keep
+ // the blast wording only for the actual evade task/hazard trial; an Echo
+ // combat trial must explain the Dash → Arc Strike sequence instead.
+ if(o?.type==="evade"&&trial?.type!=="echo"){
+  if(trial?.type==="hazard"&&trial.hit)return "Nice dodge. Move clear and watch for the next warning circle.";
+  let move=id==="dash"?"Dash through it":id==="jump"?"Jump over it":id==="slide"?"Slide through it":"Move clear of it";
+  let key=id==="dash"?" (Shift)":id==="jump"?" (Space)":id==="slide"?" (Z)":"";
+  return "Dodge the orange warning circles. When one turns red, "+move+key+".";
+ }
  if(trial?.type==="hazard"&&trial.hit)return "Good dodge. Wait for the blast to fade before the next lesson.";
  if(trial?.type==="echo"&&trial.hit){
   if(id==="dash")return touchDevice?"Dash landed. Finish the stunned Hunter with Arc Strike.":"Dash landed. Finish the stunned Hunter with Arc Strike (F).";
@@ -448,7 +458,38 @@ function showResultTransition(kind,title,detail,next){
  let reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
  resultTransitionTimer=setTimeout(()=>{if(token!==resultTransitionToken)return;resultTransitionTimer=0;screen.hidden=true;screen.classList.remove("resultWin","resultFail");next()},reduced?220:1350)
 }
-function startRun(){cancelEndlessTaskBreak();cancelResultTransition();document.body.classList.remove("campaignFailResult","campaignWinResult","runFailResult","runWinResult");selectedSupportPowers=[];applySelectedSupportPowers();relayClear();mirrorRun=null;realityClearEvent();reality=null;resetFlowPlay();arcFiring=false;runCheckpoint=null;checkpointMark=0;arcHeld=false;arcRepeat=0;arcPointerId=null;endlessDirector=newDirector();resetHudPanel();peakCombo=1;nextRoute=null;expRunSaved=false;expState=null;phaseT=0;cloneT=0;evolution=false;steerYaw=Math.atan2(-12,22);steerRate=0;moveVelocity={x:0,z:0};keyLookVelocity=0;keyPitchVelocity=0;lookInputT=0;resetAdvanced();initAudio();runRecord=best;recordCelebrated=false;blocks.splice(0,blocks.length,...initialBlocks.map(b=>b.slice()));navDirty=true;pressure=1;endlessGate=25;cycleT=runType==="endless"?Infinity:11;relocations=[];relocateCount=0;shiftPlanned=false;camYaw=Math.atan2(-12,22);lookYaw=camYaw;moveBasis=camYaw;inputSig="";camMotion={v:0,dir:1};playerFace=lookYaw-Math.PI/2;steerYaw=playerFace;playerTurn={v:0,dir:1};boom=1;stride=0;walkBlend=0;travel=0;footprints=[];footT=0;tryingMove=false;cue="";cueT=0;milestones=[];milestoneT=0;collected=0;reinforceT=12;facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};orbiting=false;manualView=controlStyle==="buttons";buttonLookWasActive=false;virtualKeys.clear();clearTouchControls();lookPitch=.4;camPitch=.4;stage=runType==="staged"?campaignStart:1;score=0;total=0;defeated=0;dashHits.clear();attackFx=[];floaters=[];hp=100;combo=1;comboTime=0;charge=0;inv=3.5;slowT=0;jumpT=0;jumpDuration=.9;airBase=0;doubleUsed=false;dashT=0;slideT=0;slideCooldown=0;player={x:0,z:8};enemies=[];hazards=[];particles=[];keys={};cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0,gravity:0,rewind:0};mods={speed:0,armor:0,dash:0,pulse:0,field:0,score:0,power:0};mods[classes[meta.playerClass][2]]++;hp=maxHealth();charge=isEndlessRun()?100:0;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;beginStage();if(runType==="mirror")setTaskSupportPowers({type:"eliminate"},stage);if(runType==="mirror")mirrorStart();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);milestoneT=Infinity;hud();if(runType==="staged")showBriefing(expState.main)}
+function startRun(){if(runType==="endless")clearEndlessCheckpoint();cancelEndlessTaskBreak();cancelResultTransition();document.body.classList.remove("campaignFailResult","campaignWinResult","runFailResult","runWinResult");selectedSupportPowers=[];applySelectedSupportPowers();relayClear();mirrorRun=null;realityClearEvent();reality=null;resetFlowPlay();arcFiring=false;runCheckpoint=null;checkpointMark=0;campaignCheckpointT=9;arcHeld=false;arcRepeat=0;arcPointerId=null;endlessDirector=newDirector();resetHudPanel();peakCombo=1;nextRoute=null;expRunSaved=false;expState=null;phaseT=0;cloneT=0;evolution=false;steerYaw=Math.atan2(-12,22);steerRate=0;moveVelocity={x:0,z:0};keyLookVelocity=0;keyPitchVelocity=0;lookInputT=0;resetAdvanced();initAudio();runRecord=best;recordCelebrated=false;blocks.splice(0,blocks.length,...initialBlocks.map(b=>b.slice()));navDirty=true;pressure=1;endlessGate=25;cycleT=runType==="endless"?Infinity:11;relocations=[];relocateCount=0;shiftPlanned=false;camYaw=Math.atan2(-12,22);lookYaw=camYaw;moveBasis=camYaw;inputSig="";camMotion={v:0,dir:1};playerFace=lookYaw-Math.PI/2;steerYaw=playerFace;playerTurn={v:0,dir:1};boom=1;stride=0;walkBlend=0;travel=0;footprints=[];footT=0;tryingMove=false;cue="";cueT=0;milestones=[];milestoneT=0;collected=0;reinforceT=12;facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};orbiting=false;manualView=controlStyle==="buttons";buttonLookWasActive=false;virtualKeys.clear();clearTouchControls();lookPitch=.4;camPitch=.4;stage=runType==="staged"?campaignStart:1;score=0;total=0;defeated=0;dashHits.clear();attackFx=[];floaters=[];hp=100;combo=1;comboTime=0;charge=0;inv=3.5;slowT=0;jumpT=0;jumpDuration=.9;airBase=0;doubleUsed=false;dashT=0;slideT=0;slideCooldown=0;player={x:0,z:8};enemies=[];hazards=[];particles=[];keys={};cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0,gravity:0,rewind:0};mods={speed:0,armor:0,dash:0,pulse:0,field:0,score:0,power:0};mods[classes[meta.playerClass][2]]++;hp=maxHealth();charge=isEndlessRun()?100:0;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;beginStage();if(runType==="mirror")setTaskSupportPowers({type:"eliminate"},stage);if(runType==="mirror")mirrorStart();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);if(isEndlessRun())saveEndlessCheckpoint(runCheckpoint);milestoneT=Infinity;hud();if(runType==="staged")showBriefing(expState.main)}
+const endlessCheckpointKey="echo-endless-checkpoint";
+function clearEndlessCheckpoint(){try{localStorage.removeItem(endlessCheckpointKey)}catch{}}
+function saveEndlessCheckpoint(state){
+ if(runType!=="endless"||!state)return;
+ try{
+  let snapshot=structuredClone(state),targetIndex=snapshot.expState?.main?.target?snapshot.enemies.indexOf(snapshot.expState.main.target):-1;
+  let record={type:"endless",version:1,savedAt:Date.now(),stage:snapshot.stage,score:snapshot.score,task:snapshot.expState?.main?.type||"",mainTargetIndex:targetIndex,state:snapshot};
+  let encoded=JSON.stringify(record,(k,v)=>v instanceof Set?{__echoSet:[...v]}:typeof v==="number"&&!Number.isFinite(v)?{__echoNumber:String(v)}:v);
+  if(encoded.length<4_500_000)localStorage.setItem(endlessCheckpointKey,encoded)
+ }catch(error){console.warn("Could not save Endless checkpoint",error)}
+}
+function endlessCheckpointInfo(){
+ try{
+  let saved=JSON.parse(localStorage.getItem(endlessCheckpointKey)||"null",(k,v)=>v&&Array.isArray(v.__echoSet)?new Set(v.__echoSet):v&&v.__echoNumber==="Infinity"?Infinity:v&&v.__echoNumber==="-Infinity"?-Infinity:v);
+  let state=saved?.state;
+  if(saved?.type!=="endless"||saved.version!==1||!state?.player||!Array.isArray(state.layout)||!Array.isArray(state.enemies)||!state.expState?.main)return null;
+  if(Number.isInteger(saved.mainTargetIndex)&&saved.mainTargetIndex>=0)state.expState.main.target=state.enemies[saved.mainTargetIndex]||null;
+  campaignRelinkCheckpoint(state);return saved
+ }catch{return null}
+}
+function resumeEndlessCheckpoint(){
+ let saved=endlessCheckpointInfo();if(!saved)return false;
+ runType="endless";campaignStart=1;stage=saved.stage||1;runCheckpoint=saved.state;
+ restoreCheckpoint(true);return true
+}
+function openEndlessResumeDialog(){
+ let saved=endlessCheckpointInfo();if(!saved)return false;
+ let task=({evade:"Blast Dodge",hunt:"Marked Hunt",eliminate:"Hunter Sweep",ambush:"Hunter Ambush",breach:"Barrier Break",echoLink:"Echo Bait",powerhunt:"Power Trial",streak:"Rapid Hunt",gates:"Gate Run",hold:"Ring Hold"})[saved.task]||"Current task";
+ $("endlessResumeSummary").textContent="Checkpoint · Stage "+String(saved.stage||1).padStart(2,"0")+" · "+task+" · Score "+String(Math.floor(saved.score||0)).padStart(6,"0");
+ $("endlessResumeDialog").showModal();return true
+}
 function typedGameTitle(){
  let word=(text,offset)=>Array.from(text,(c,i)=>'<span class="titleLetter" style="--letter:'+(i+offset)+'">'+c+'</span>').join("");
  return '<span class="titleEcho" aria-hidden="true">'+word("Echo",0)+'</span><br><em class="titleSurvival" aria-hidden="true">'+word("Survival",4)+'</em>'
@@ -462,7 +503,7 @@ function updateStartButton(){if(mode==="menu"||mode==="end"){
   let selected=option.dataset.mode===runType;option.classList.toggle("selected",selected);option.setAttribute("aria-pressed",String(selected))
  }
  let button=$("primary");button.hidden=false;button.disabled=false;button.onclick=primaryAction;
- button.textContent=runType==="staged"?"Choose Campaign →":"Start Endless →"
+ button.textContent=runType==="staged"?"Choose Campaign →":endlessCheckpointInfo()?"Resume or start Endless →":"Start Endless →"
 }}
 function panel(kind,title,desc,button){$("mobileBriefing").hidden=true;document.body.classList.remove("compactPlay");document.body.dataset.overlay=kind;resetHudPanel();$("expHud").hidden=true;$("pause").hidden=true;overlayKind=kind;$("overlay").hidden=false;$("hud").hidden=true;$("title").innerHTML=(kind==="menu"||kind==="end")&&title==="Echo<br><em>Survival</em>"?typedGameTitle():title;
  if(kind==="menu"||kind==="end")$("title").setAttribute("aria-label","Echo Survival");else $("title").removeAttribute("aria-label");
@@ -595,7 +636,7 @@ function primaryAction(){
  }
  if((mode==="menu"||mode==="end")&&runType==="staged"){campaignOpenSelect();return}
  initAudio();
- if((mode==="menu"||mode==="end")&&runType==="endless"){startRun();beginRunEntry();return}
+ if((mode==="menu"||mode==="end")&&runType==="endless"){if(openEndlessResumeDialog())return;startRun();beginRunEntry();return}
  if(mode==="paused"){mode="playing";$("overlay").hidden=true;$("hud").hidden=false;$("pause").hidden=false;hud();relayHud();captureMouse();return}if(mode==="checkpoint"){restoreCheckpoint();return}
  if(mode==="briefing"){$("mobileBriefing").hidden=true;beginRunEntry();return}
  if(mode==="mirrorRetry"||mode==="mirrorEnd"){returnToMenu();return}
@@ -734,7 +775,8 @@ function damageEcho(e,amount,kind){
   amount=Math.min(amount,Math.max(0,e.hp-1));
   if(total-(e.rewindStrikeHintT??-10)>1.5){e.rewindStrikeHintT=total;let hint=practiceMission.echoHit?"YOUR ECHO MUST REPLAY THE ARC STRIKE":"REWIND AND LET YOUR ECHO REPLAY THE ATTACK";flowNotice(hint,1.7);setCue(hint)}
  }
- let campaignTrial=runType==="staged"&&e.lessonEcho&&expState?.main?.lessonTrial?.id===e.lessonTrialId?expState.main.lessonTrial:null;
+ let activeCampaignLesson=expState?.main?.lessonTrial;
+ let campaignTrial=runType==="staged"&&e.lessonEcho&&activeCampaignLesson&&activeCampaignLesson.id===e.lessonTrialId?activeCampaignLesson:null;
  let lessonKind=kind==="ultimate"?"ultimateSkill":kind;
  let lessonPowerHit=!!campaignTrial&&(e.lessonPower===lessonKind||e.lessonPower==="slow"&&slowT>0);
  if(campaignTrial&&!campaignTrial.hit){
@@ -1293,8 +1335,8 @@ function refreshControls(){
 let mobileLayoutState="",lastMobilePlaying=false,lastPortraitOrientation=false,touchLookHintUntil=0,touchLookHintDismissed=false;
 function syncMobileLayout(){
  let portrait=touchDevice&&innerHeight>innerWidth;
- if(portrait&&!lastPortraitOrientation){for(let dialog of [$("tutorialDialog"),$("expDialog"),$("campaignDialog")])if(dialog.open)dialog.close()}
- let modalOpen=$("tutorialDialog").open||$("expDialog").open||$("campaignDialog").open;
+ if(portrait&&!lastPortraitOrientation){for(let dialog of [$("tutorialDialog"),$("expDialog"),$("campaignDialog"),$("endlessResumeDialog")])if(dialog.open)dialog.close()}
+ let modalOpen=$("tutorialDialog").open||$("expDialog").open||$("campaignDialog").open||$("endlessResumeDialog").open;
  let showPrompt=portrait;
  let playing=touchDevice&&mode==="playing"&&$("overlay").hidden&&!modalOpen;
  if(playing&&!lastMobilePlaying){touchLookHintUntil=performance.now()+3000;touchLookHintDismissed=false}
@@ -1641,12 +1683,12 @@ function tick(dt){
   if(h.age>=h.warn){
    let gap=hazardGap(h,player);
    if(gap<1.1)h.near=true;
-   if(gap<.38&&!hazardCovered(h,player)){
+   if(gap<(h.taskEvade?.68:.38)&&!hazardCovered(h,player)){
     let lessonPower=h.lessonPower,lessonAction=lessonPower==="dash"?dashT>0:lessonPower==="jump"?jumpT>0:lessonPower==="slide"?slideT>0:false;
     if(lessonPower){
      if(lessonAction){
       h.perfect=true;
-      if(!h.lessonSuccess){h.lessonSuccess=true;let lesson=expState?.main?.lessonTrial;if(lesson?.id===h.lessonTrialId)lesson.hit=true;markPowerLessonUsed(lessonPower);setCue(({dash:"Dash dodge complete",jump:"Jump dodge complete",slide:"Slide dodge complete"})[lessonPower]||"Power dodge complete")}
+      if(!h.lessonSuccess){h.lessonSuccess=true;let lesson=expState?.main?.lessonTrial;if(lesson&&lesson.id===h.lessonTrialId)lesson.hit=true;markPowerLessonUsed(lessonPower);setCue(({dash:"Dash dodge complete",jump:"Jump dodge complete",slide:"Slide dodge complete"})[lessonPower]||"Power dodge complete")}
      }
     }else if(dashT>0||jumpT>0||slideT>0)h.perfect=true
    }
@@ -2002,14 +2044,16 @@ function recoverLoopFault(error,phase){
  if(loopFaultLatched)return;
  loopFaultLatched=true;arcFiring=false;arcHeld=false;arcRepeat=0;keys={};virtualKeys.clear();clearTouchControls();releaseMouse();mode="paused";
  try{
-  panel("paused","Run<br><em>interrupted</em>","A gameplay error was caught and the run was paused safely. Return home and restart.","Return home →");
+  panel("paused","Run<br><em>interrupted</em>","A frame error was caught and the run was paused safely. Retry from the last checkpoint or return home.","Return home →");
   $("primary").onclick=()=>{loopFaultLatched=false;renderFaulted=false;returnToMenu()};
-  $("modes").hidden=true;$("controlSelect").hidden=true;$("upgrade").hidden=true
+  $("modes").hidden=true;$("controlSelect").hidden=true;
+  if(runCheckpoint){let retry=document.createElement("button");retry.className="choice";retry.textContent="Retry last checkpoint";retry.onclick=()=>{loopFaultLatched=false;renderFaulted=false;restoreCheckpoint(true)};$("upgrade").hidden=false;$("upgrade").append(retry)}
  }catch(uiError){console.error("Echo Survival recovery UI error",uiError)}
 }
 function loop(t){
  // Schedule the next frame first so one malformed mission state cannot kill the game loop.
  requestAnimationFrame(loop);
+ if(loopFaultLatched){last=t;return}
  let phase="layout";
  try{
   syncMobileLayout();
@@ -2385,8 +2429,8 @@ function tickFieldTask(o,dt){
    if(o.hazardT<=0&&!hazards.some(h=>h.taskEvade)){
     let a=rand(0,Math.PI*2),d=rand(4.5,6.5),p=safePoint(player.x+Math.cos(a)*d,player.z+Math.sin(a)*d);
     let lessonPower=runType==="staged"?campaignPendingManeuverLesson(o):null;
-    hazards.push({type:"burst",x:p.x,z:p.z,r:2.2+Math.min(.65,(o.campaignWithin||0)*.07),age:0,warn:3,life:3.8,hit:false,near:false,taskEvade:true,lessonPower});
-    o.hazardT=8;banner("DODGE MARKED · 3 SECONDS TO MOVE");sfx("warn")
+    hazards.push({type:"burst",x:p.x,z:p.z,r:2.2+Math.min(.65,(o.campaignWithin||0)*.07),age:0,warn:3.8,life:5.2,hit:false,near:false,taskEvade:true,lessonPower});
+    o.hazardT=9.5;banner("DODGE MARKED · MOVE BEFORE IT FLASHES");sfx("warn")
    }
    return
   }
@@ -2574,7 +2618,7 @@ function objectiveProgressText(o){
  }
  if(o.type==="echoLink")return "Hunters defeated: "+Math.floor(o.progress)+" / "+o.goal+" · "+(o.replayTriggered?"Hunter distracted · Arc Strike now":o.linkArmed?"your Echo is replaying":"record route, rewind, then strike");
  if(o.type==="streak")return "Enemies defeated: "+Math.floor(o.progress)+" / "+o.goal+(o.progress>0&&o.streakT>0?" · "+Math.ceil(o.streakT)+"s left":"");
- if(o.type==="evade"){let lesson=runType==="staged"?campaignPendingManeuverLesson(o):null;let name=({dash:"Dash",jump:"Jump",slide:"Slide"})[lesson];return "Blasts dodged: "+Math.floor(o.progress)+" / "+o.goal+(name?" · use "+name+" on the next flash":"")}
+ if(o.type==="evade"){let lesson=runType==="staged"?campaignPendingManeuverLesson(o):null,action=({dash:"DASH WHEN RED",jump:"JUMP WHEN RED",slide:"SLIDE WHEN RED"})[lesson];return "Blasts dodged: "+Math.floor(o.progress)+" / "+o.goal+(action?" · "+action:"")}
  if(o.type==="gates")return "Markers passed: "+Math.floor(o.progress)+" / "+o.goal;
  if(o.type==="breach")return "Barriers broken: "+Math.floor(o.progress)+" / "+o.goal;
  if(o.type==="ambush")return o.started?"Group "+(o.ambushWave||0)+" · Hunters defeated: "+Math.floor(o.progress)+" / "+o.goal:"Reach the marker to start the fight.";
@@ -2600,7 +2644,7 @@ function hudObjectiveProgress(o){
  if(o.type==="streak"&&o.progress>0)return Math.floor(o.progress)+" / "+o.goal+" · "+Math.ceil(o.streakT)+"s";
  if(o.type==="sync"&&o.step===1)return "1 / "+o.goal+" · "+Math.ceil(Math.max(0,o.deadline))+"s";
  if(o.type==="powerhunt")return o.kinds.length+" / "+o.goal+" ATTACK TYPES";
- let base=Math.floor(o.progress||0)+" / "+Math.floor(o.goal||1)+(o.type==="evade"?" DODGES":"");if(o.type==="evade"){let lesson=runType==="staged"?campaignPendingManeuverLesson(o):null;if(lesson)base+=" · USE "+String(lesson).toUpperCase()}return base
+ let base=Math.floor(o.progress||0)+" / "+Math.floor(o.goal||1)+(o.type==="evade"?" DODGES":"");if(o.type==="evade"){let lesson=runType==="staged"?campaignPendingManeuverLesson(o):null,action=({dash:"DASH WHEN RED",jump:"JUMP WHEN RED",slide:"SLIDE WHEN RED"})[lesson];if(action)base+=" · "+action}return base
 }
 
 const combatTasks=["eliminate","powerhunt","streak","ambush","breach","counterhunt"];
@@ -3070,7 +3114,7 @@ function expTick(dt){
    e.portal=fieldSite(player,[e.main.p]);
    
    e.hurt=false;e.completed=false;e.stars=0;
-   checkpointMark=0;captureCheckpoint();
+   checkpointMark=0;captureCheckpoint();if(isEndlessRun())saveEndlessCheckpoint(runCheckpoint);
    if(isEndlessRun())startEndlessTaskBreak(taskHeal)
   }
   saveMeta();if(runType==="endless"){flowPlay.notice="";flowPlay.noticeT=0;lastFlowHudNotice=""}else banner("TASK COMPLETE · +"+reward+" XP");sfx("stage")
@@ -3830,7 +3874,7 @@ function showBriefing(o){
  if(runType==="staged"){
   let goal=quickObjectiveAction(o);
   if(o.bossGate)goal+="\nBOSS: Defeat "+reality.boss+".";
-  let title="LEVEL "+String(stage).padStart(2,"0")+" · "+objectiveText(o).toUpperCase();
+  let title="LEVEL "+String(stage).padStart(2,"0")+" · "+campaignLevelName(stage).toUpperCase();
   if(touchDevice){mobileBrief(title,goal);return}
   panel("briefing",title,goal,"Begin level →");return
  }
@@ -3840,8 +3884,11 @@ function showBriefing(o){
 }
 
 $("campaignClose").onclick=()=>$("campaignDialog").close();
+$("endlessResumeClose").onclick=()=>$("endlessResumeDialog").close();
 $("campaignLaunch").onclick=campaignStartSelected;
 $("campaignContinue").onclick=()=>campaignLaunchLevel(campaignSelected);
+$("endlessResumeBtn").onclick=()=>{if($("endlessResumeDialog").open)$("endlessResumeDialog").close();resumeEndlessCheckpoint()};
+$("endlessNewRunBtn").onclick=()=>{if($("endlessResumeDialog").open)$("endlessResumeDialog").close();startRun();beginRunEntry()};
 $("relayRewindBtn").onclick=()=>relayMode?relayRewind():rewindTime();
 let launchAnimFrame=0;
 function finishLaunchSequence(){

@@ -182,8 +182,10 @@ function campaignBuildMap(chapter,origin=player){
  return layout
 }
 function campaignLevelName(level){
- let names={route:"Copy the route with your Echo",strike:"Distract, then strike",echoStrike:"Echo takedown",echoBreak:"Echo breach",echoHold:"Echo switch",echoVolley:"Echo attack"},rewindTask=names[campaignEchoMissionType(level)]||"Rewind and Echo";
- return rewindTask+" · "+objectiveText(campaignObjectivePreview(level));
+ let echoNames={route:"Echo Route",strike:"Hunter Feint",echoStrike:"Echo Takedown",echoBreak:"Echo Breach",echoHold:"Echo Switch",echoVolley:"Echo Assault"};
+ let taskNames={echoLink:"Echo Bait",evade:"Blast Dodge",breach:"Barrier Break",hunt:"Marked Hunt",eliminate:"Hunter Sweep",ambush:"Hunter Ambush",counterhunt:"Shield Break",powerhunt:"Power Trial",streak:"Rapid Hunt",sequence:"Switch Order",survey:"Ring Scan",gates:"Gate Run",salvage:"Core Run",patrol:"Relay Patrol",sync:"Switch Sync",surge:"Charge Hold",intercept:"Beacon Chase",branch:"Route Choice",hold:"Ring Hold",supply:"Supply Run",scan:"Signal Scan"};
+ let echo=echoNames[campaignEchoMissionType(level)]||"Echo Route",task=taskNames[campaignObjectiveType(level)]||"Arena Trial";
+ return echo+" · "+task;
 }
 function campaignObjectiveType(level){
  let chapter=campaignChapter(level),within=(level-1)%10;
@@ -326,9 +328,10 @@ function campaignRelinkCheckpoint(state){
  }
  if(["strike","echoStrike"].includes(rewind?.type)&&rewind.active){
   let target=(state.enemies||[]).find(e=>e.rewindMissionTarget&&e.rewindMissionId===rewind.level);
-  if(target)rewind.target=target;
+  if(target){rewind.target=target;target.rewindMissionStationary=true;target.stun=Math.max(target.stun||0,30);target.attackCD=Math.max(target.attackCD||0,30);target.specialCD=Math.max(target.specialCD||0,30)}
   else if(!rewind.targetDefeated){rewind.type="route";rewind.kind="Route";rewind.target=null;rewind.awaitingEcho=false;rewind.echoHit=false;rewind.playerProgress=0;rewind.echoProgress=0;rewind.startedAt=state.total||0;rewind.powerUsedAt=0}
  }
+ for(let enemy of state.enemies||[])if(enemy.lessonEcho&&!enemy.dead){enemy.rewindMissionStationary=true;enemy.stun=Math.max(enemy.stun||0,30);enemy.attackCD=Math.max(enemy.attackCD||0,30);enemy.specialCD=Math.max(enemy.specialCD||0,30)}
  if(rewind?.type==="echoBreak"&&rewind.active&&rewind.wall?.block){
   let b=rewind.wall.block,linked=blocksByPosition.get(b[0]+","+b[1]);
   if(linked)rewind.wall.block=linked;
@@ -440,7 +443,12 @@ function campaignSaveCheckpoint(state){
 }
 function campaignCheckpointTick(dt){
  if(mode!=="playing")return;
- if(runType==="endless"){if(endlessBreakUntil>Date.now())return;campaignRewindMissionTick(dt);return}
+ if(runType==="endless"){
+  campaignCheckpointT-=dt;
+  if(campaignCheckpointT<=0){captureCheckpoint();saveEndlessCheckpoint(runCheckpoint);campaignCheckpointT=9}
+  if(endlessBreakUntil>Date.now())return;
+  campaignRewindMissionTick(dt);return
+ }
  if(runType!=="staged")return;
  let main=expState?.main;
  if(main&&!main.rewindMission)campaignStartRewindMission(main,stage);
@@ -457,12 +465,15 @@ function campaignLessonTick(dt){
  if(!o||o.cloneLesson||o.done||o.progress<o.goal)return;
  campaignSyncPowerLessons(o,stage);
  let remaining=(o.powerLessons||[]).filter(id=>!o.powerLessonUsed?.[id]);
- if(!remaining.length)return;
  if(o.lessonTrial){
   let active=o.lessonTrial.type==="echo"?enemies.some(e=>!e.dead&&e.lessonTrialId===o.lessonTrial.id):hazards.some(h=>h.lessonTrialId===o.lessonTrial.id);
   if(active)return;
   o.lessonTrial=null
  }
+ // A completed power can leave a live target that still needs the follow-up
+ // strike. Keep waiting for that trial even when this was the final lesson;
+ // once its target is gone, clear the trial so the level can finish.
+ if(!remaining.length)return;
  if(enemies.some(e=>!e.dead))return;
  if(o.powerLessons.includes("rewind")&&!o.powerLessonUsed?.rewind&&o.type!=="echoLink"){
   if(!o.rewindMission?.active&&!o.rewindMission?.done)campaignStartRewindMission(o,stage);
@@ -480,9 +491,18 @@ function campaignLessonTick(dt){
   return
  }
  let e=campaignSpawnEcho(false);if(!e)return;
+ // Power lessons should wait in a predictable place long enough for the
+ // player to line up the taught move and finish the follow-up strike.
+ let lessonPoint=null;
+ for(let offset of [0,.25,-.25,.5,-.5,.8,-.8,Math.PI]){
+  let a=playerFace+offset,p=safePoint(player.x+Math.cos(a)*3.7,player.z+Math.sin(a)*3.7);
+  if(dist(player,p)>=2.8&&guideSegmentClear(player,p)&&!coverBetween(player,p)){lessonPoint=p;break}
+ }
+ if(lessonPoint){e.x=lessonPoint.x;e.z=lessonPoint.z}
  e.lessonEcho=true;e.shield=null;e.taskExpectedPower=null;e.taskPowerBroken=false;e.marked=true;
  e.lessonPower=id||null;e.lessonTrialId=trialId;e.lessonTaskId=o.taskId;
- e.stun=5;e.attackCD=9;o.lessonTrial={id:trialId,type:"echo",power:id,point:{x:e.x,z:e.z},hit:false};o.lessonSpawnT=3;
+ e.rewindMissionStationary=true;e.stun=30;e.attackCD=30;e.specialCD=30;
+ o.lessonTrial={id:trialId,type:"echo",power:id,point:{x:e.x,z:e.z},hit:false};o.lessonSpawnT=3;
  setCue("Use the shown power on the marked Hunter, then finish it")
 }
 function campaignAmbientHazardTick(dt){
@@ -538,7 +558,7 @@ function campaignStartRewindMission(o,level){
  o.rewindMission=mission;
  if(type==="strike"){
   let target=campaignSpawnEcho(false,gates[0],0);
-  if(target){campaignConfigureRewindTarget(target,mission,55);mission.target=target}
+  if(target){campaignConfigureRewindTarget(target,mission,55);target.rewindMissionStationary=true;mission.target=target}
   else{mission.type="route";mission.kind="Route"}
  }else if(type==="echoStrike"){
   let target=campaignSpawnEcho(false,last,0);
@@ -565,7 +585,7 @@ function campaignStartRewindMission(o,level){
  flowNotice("REWIND TASK · "+hint,4);banner(mission.kind.toUpperCase()+" · RECORD YOUR MOVE")
 }
 function campaignConfigureRewindTarget(target,mission,hp){
- target.kind="hunter";target.shield=null;target.maxHp=hp;target.hp=hp;target.marked=true;target.rewindMissionTarget=true;target.rewindMissionId=mission.level;target.stun=12;target.attackCD=15;target.specialCD=22;
+ target.kind="hunter";target.shield=null;target.maxHp=hp;target.hp=hp;target.marked=true;target.rewindMissionTarget=true;target.rewindMissionId=mission.level;target.stun=30;target.attackCD=30;target.specialCD=30;
  if(mission.type==="echoStrike")target.rewindMissionStationary=true
 }
 function campaignCreateEchoMissionWall(point,mission){

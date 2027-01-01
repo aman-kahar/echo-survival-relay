@@ -1862,6 +1862,13 @@ body[data-overlay="menu"] #title .titleLetter {
 #campaignDialog #campaignGoal {font:15px/1.35 Segoe UI,Arial,sans-serif;white-space:normal;padding:8px 10px;margin:4px 0}
 #campaignDialog .startActions {display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
 #campaignDialog .startActions button {min-height:42px;padding:8px 14px;font:700 15px/1.2 Segoe UI,Arial,sans-serif}
+#endlessResumeDialog {width:min(440px,calc(100vw - 28px))!important;padding:clamp(16px,3vw,26px)!important;color:#dceefa;background:#0c1829;border:1px solid #426780;border-radius:12px;box-shadow:0 20px 80px #0009}
+#endlessResumeDialog::backdrop {background:#040a15b8;backdrop-filter:blur(3px)}
+#endlessResumeDialog h2 {margin:8px 0;font:700 clamp(22px,4vw,30px)/1.15 Segoe UI,Arial,sans-serif}
+#endlessResumeDialog p {margin:8px 0;color:#bed2df;line-height:1.45}
+#endlessResumeDialog #endlessResumeSummary {padding:10px 12px;border-left:2px solid #67e8fb;background:#122237;color:#d7ecf4;font:13px/1.45 Consolas,monospace}
+#endlessResumeDialog .startActions {justify-content:flex-end;margin-top:16px}
+#endlessResumeDialog .startActions button {min-height:42px;padding:9px 14px;font:700 14px/1.2 Segoe UI,Arial,sans-serif}
 @media(max-width:520px) {
  #campaignDialog #campaignGrid {grid-template-columns:repeat(5,minmax(0,1fr))}
 }
@@ -1943,14 +1950,14 @@ body.touchDevice.compactPlay #hud #fieldPanel:not([hidden]) {
 }
 
 /* Keep dialog close controls legible on the dark interface. */
-#campaignClose,#tutorialClose,#expClose,#fieldPanelClose {
+#campaignClose,#tutorialClose,#expClose,#fieldPanelClose,#endlessResumeClose {
  display:grid;place-items:center;flex:none;
  width:36px;height:36px;padding:0;
  border:1px solid #426780;border-radius:8px;
  background:#152a3e;color:#d9f6ff;
  font:600 19px/1 Segoe UI,Arial,sans-serif;
 }
-#campaignClose:hover,#tutorialClose:hover,#expClose:hover,#fieldPanelClose:hover {
+#campaignClose:hover,#tutorialClose:hover,#expClose:hover,#fieldPanelClose:hover,#endlessResumeClose:hover {
  background:#24465d;border-color:#69dcef;
 }
 
