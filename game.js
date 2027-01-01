@@ -208,6 +208,19 @@ let touchSteer={x:0,z:0},touchLookPending={x:0,y:0};
 let camYaw=Math.atan2(-12,22),lookYaw=camYaw,moveBasis=camYaw,inputSig="",camMotion={v:0,dir:1},playerFace=-Math.PI/2,playerTurn={v:0,dir:1},boom=1,cameraDt=0,stride=0,walkBlend=0,travel=0,footprints=[],footT=0,tryingMove=false,cue="",cueT=0,milestones=[],milestoneT=0,collected=0,reinforceT=12,orbiting=false,orbitX=0,orbitY=0,mouseLastX=0,mouseLastY=0,mouseHasPoint=false,lookPitch=.4,camPitch=.4,mouseLocked=false,hadLock=false,manualView=false,mouseLookPendingX=0,mouseLookPendingY=0,pressure=1,cycleT=11,relocations=[],relocateCount=0,shiftPlanned=false;
 let mode="menu",runType="endless",stage=1,score=0,best=0,stageTime=24,total=0,hp=100,combo=1,comboTime=0;
 let resultTransitionTimer=0,resultTransitionToken=0;
+let endlessBreakTimer=0,endlessBreakUntil=0;
+function isEndlessRun(){return runType==="endless"&&!practiceActive&&!relayMode}
+function maxHealth(){let base=isEndlessRun()?150+Math.min(100,Math.floor(Math.max(0,stage-1)/5)*10):100;return base+(mods.armor||0)*20}
+function cancelEndlessTaskBreak(){if(endlessBreakTimer){clearInterval(endlessBreakTimer);endlessBreakTimer=0}endlessBreakUntil=0;let screen=$("endlessTaskBreak");if(screen)screen.hidden=true;keys={};virtualKeys.clear()}
+function startEndlessTaskBreak(healed=0){
+ cancelEndlessTaskBreak();let screen=$("endlessTaskBreak");if(!screen)return;
+ let title=$("endlessNextTitle"),actionLine=$("endlessNextAction"),countdown=$("endlessBreakCountdown");
+ title.textContent="Get ready";actionLine.textContent="Your next objective appears when the break ends.";
+ $("endlessBreakHeal").textContent=healed>0?"HEALTH RESTORED +"+healed:"HEALTH FULL · KEEP YOUR STREAK ALIVE";
+ let end=Date.now()+4000;endlessBreakUntil=end;screen.hidden=false;keys={};virtualKeys.clear();clearTouchControls();arcHeld=false;arcFiring=false;moveVelocity={x:0,z:0};
+ let update=()=>{let left=Math.max(0,end-Date.now());countdown.textContent=left>0?"Next task in "+Math.ceil(left/1000)+" seconds":"New task ready";if(left<=0){cancelEndlessTaskBreak();setCue("New task · go");hud()}};
+ update();endlessBreakTimer=setInterval(update,100)
+}
 const supportPowerChoices=[
  {id:"pulse",name:"Stun pulse",detail:"Interrupt nearby Echoes.",code:"KeyE"},
  {id:"slow",name:"Time field",detail:"Slow Echoes around you.",code:"KeyQ"},
@@ -354,6 +367,7 @@ function applySelectedSupportPowers(){
  $("expPowers").hidden=true
 }
 function supportPowerIdsForTask(o,level=stage){
+ if(isEndlessRun())return supportPowerChoices.map(v=>v.id);
  if(runType==="staged"&&level<=10){
   return ({1:[],2:[],3:[],4:["pulse"],5:["slow"],6:["pulse","slow","nova"],7:["gravity"],8:["pulse","nova","ultimateSkill"],9:["pulse","nova","ultimateSkill"],10:["pulse","nova","gravity","ultimateSkill"]})[level]||[]
  }
@@ -413,7 +427,7 @@ function showResultTransition(kind,title,detail,next){
  let reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
  resultTransitionTimer=setTimeout(()=>{if(token!==resultTransitionToken)return;resultTransitionTimer=0;screen.hidden=true;screen.classList.remove("resultWin","resultFail");next()},reduced?220:1350)
 }
-function startRun(){cancelResultTransition();document.body.classList.remove("campaignFailResult","campaignWinResult","runFailResult","runWinResult");selectedSupportPowers=[];applySelectedSupportPowers();relayClear();mirrorRun=null;realityClearEvent();reality=null;resetFlowPlay();arcFiring=false;runCheckpoint=null;checkpointMark=0;arcHeld=false;arcRepeat=0;arcPointerId=null;endlessDirector=newDirector();resetHudPanel();peakCombo=1;nextRoute=null;expRunSaved=false;expState=null;phaseT=0;cloneT=0;evolution=false;steerYaw=Math.atan2(-12,22);steerRate=0;moveVelocity={x:0,z:0};keyLookVelocity=0;keyPitchVelocity=0;lookInputT=0;resetAdvanced();initAudio();runRecord=best;recordCelebrated=false;blocks.splice(0,blocks.length,...initialBlocks.map(b=>b.slice()));navDirty=true;pressure=1;endlessGate=25;cycleT=runType==="endless"?Infinity:11;relocations=[];relocateCount=0;shiftPlanned=false;camYaw=Math.atan2(-12,22);lookYaw=camYaw;moveBasis=camYaw;inputSig="";camMotion={v:0,dir:1};playerFace=lookYaw-Math.PI/2;steerYaw=playerFace;playerTurn={v:0,dir:1};boom=1;stride=0;walkBlend=0;travel=0;footprints=[];footT=0;tryingMove=false;cue="";cueT=0;milestones=[];milestoneT=0;collected=0;reinforceT=12;facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};orbiting=false;manualView=controlStyle==="buttons";buttonLookWasActive=false;virtualKeys.clear();clearTouchControls();lookPitch=.4;camPitch=.4;stage=runType==="staged"?campaignStart:1;score=0;total=0;defeated=0;dashHits.clear();attackFx=[];floaters=[];hp=100;combo=1;comboTime=0;charge=0;inv=3.5;slowT=0;jumpT=0;jumpDuration=.9;airBase=0;doubleUsed=false;dashT=0;slideT=0;slideCooldown=0;player={x:0,z:8};enemies=[];hazards=[];particles=[];keys={};cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0,gravity:0,rewind:0};mods={speed:0,armor:0,dash:0,pulse:0,field:0,score:0,power:0};mods[classes[meta.playerClass][2]]++;if(meta.playerClass===1)hp+=20;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;beginStage();if(runType==="mirror")setTaskSupportPowers({type:"eliminate"},stage);if(runType==="mirror")mirrorStart();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);milestoneT=Infinity;hud();if(runType==="staged")showBriefing(expState.main)}
+function startRun(){cancelEndlessTaskBreak();cancelResultTransition();document.body.classList.remove("campaignFailResult","campaignWinResult","runFailResult","runWinResult");selectedSupportPowers=[];applySelectedSupportPowers();relayClear();mirrorRun=null;realityClearEvent();reality=null;resetFlowPlay();arcFiring=false;runCheckpoint=null;checkpointMark=0;arcHeld=false;arcRepeat=0;arcPointerId=null;endlessDirector=newDirector();resetHudPanel();peakCombo=1;nextRoute=null;expRunSaved=false;expState=null;phaseT=0;cloneT=0;evolution=false;steerYaw=Math.atan2(-12,22);steerRate=0;moveVelocity={x:0,z:0};keyLookVelocity=0;keyPitchVelocity=0;lookInputT=0;resetAdvanced();initAudio();runRecord=best;recordCelebrated=false;blocks.splice(0,blocks.length,...initialBlocks.map(b=>b.slice()));navDirty=true;pressure=1;endlessGate=25;cycleT=runType==="endless"?Infinity:11;relocations=[];relocateCount=0;shiftPlanned=false;camYaw=Math.atan2(-12,22);lookYaw=camYaw;moveBasis=camYaw;inputSig="";camMotion={v:0,dir:1};playerFace=lookYaw-Math.PI/2;steerYaw=playerFace;playerTurn={v:0,dir:1};boom=1;stride=0;walkBlend=0;travel=0;footprints=[];footT=0;tryingMove=false;cue="";cueT=0;milestones=[];milestoneT=0;collected=0;reinforceT=12;facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};orbiting=false;manualView=controlStyle==="buttons";buttonLookWasActive=false;virtualKeys.clear();clearTouchControls();lookPitch=.4;camPitch=.4;stage=runType==="staged"?campaignStart:1;score=0;total=0;defeated=0;dashHits.clear();attackFx=[];floaters=[];hp=100;combo=1;comboTime=0;charge=0;inv=3.5;slowT=0;jumpT=0;jumpDuration=.9;airBase=0;doubleUsed=false;dashT=0;slideT=0;slideCooldown=0;player={x:0,z:8};enemies=[];hazards=[];particles=[];keys={};cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0,gravity:0,rewind:0};mods={speed:0,armor:0,dash:0,pulse:0,field:0,score:0,power:0};mods[classes[meta.playerClass][2]]++;hp=maxHealth();charge=isEndlessRun()?100:0;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;beginStage();if(runType==="mirror")setTaskSupportPowers({type:"eliminate"},stage);if(runType==="mirror")mirrorStart();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);milestoneT=Infinity;hud();if(runType==="staged")showBriefing(expState.main)}
 function typedGameTitle(){
  let word=(text,offset)=>Array.from(text,(c,i)=>'<span class="titleLetter" style="--letter:'+(i+offset)+'">'+c+'</span>').join("");
  return '<span class="titleEcho" aria-hidden="true">'+word("Echo",0)+'</span><br><em class="titleSurvival" aria-hidden="true">'+word("Survival",4)+'</em>'
@@ -468,6 +482,7 @@ function endCampaignToChooser(){
  if(campaignLevelUnlocked(level)){campaignSelected=level;campaignRenderSelect()}
 }
 function returnToMenu(){
+ cancelEndlessTaskBreak();
  cancelResultTransition();
  document.body.classList.remove("campaignFailResult","campaignWinResult","runFailResult","runWinResult");
  cancelRunEntry();
@@ -592,7 +607,7 @@ function flowHit(e,killed){
  if([3,5,8].includes(n)||n>8&&n%5===0){
   let label=n===3?"TRIPLE":n===5?"RAMPAGE":n===8?"UNSTOPPABLE":"STREAK";
   flowNotice(label+" · "+n+" ECHOES");
-  charge=Math.min(100,charge+12);hp=Math.min(100+(mods.armor||0)*20,hp+5);
+  charge=Math.min(100,charge+12);hp=Math.min(maxHealth(),hp+5);
   attackFx.push({kind:"ring",x:e.x,z:e.z,r:4,life:.45,max:.45,c:gold});
   tone(700,.18,"triangle",.04,1000)
  }
@@ -923,10 +938,10 @@ function jumpHeight(){
  return airBase*t+4*t*(1-t)*(reality?.event==="gravity"?4.2:zoneAt(player.x,player.z)?.type==="low"?2.8:zoneAt(player.x,player.z)?.type==="heavy"?.85:1.5)
 }
 function playerSlide(){
- if(slideCooldown>0){setCue("Slide recharging · "+Math.ceil(slideCooldown)+"s");return}
- slideT=.48;slideCooldown=1;inv=Math.max(inv,.28);markPowerLessonUsed("slide");practiceMark("slide");setCue("Slide");sfx("dash");burst(player.x,player.z,cyan,9)
+ if(!isEndlessRun()&&slideCooldown>0){setCue("Slide recharging · "+Math.ceil(slideCooldown)+"s");return}
+ slideT=.48;slideCooldown=isEndlessRun()?0:1;inv=Math.max(inv,.28);markPowerLessonUsed("slide");practiceMark("slide");setCue("Slide");sfx("dash");burst(player.x,player.z,cyan,9)
 }
-function action(code){if(mode!=="playing")return;
+function action(code){if(mode!=="playing"||endlessBreakUntil>Date.now())return;
  if(/^Digit[1-4]$/.test(code)){let option=supportPowerChoices.find(v=>v.id===selectedSupportPowers[Number(code.slice(5))-1]);if(option)action(option.code);return}
  if(/^Digit[5-8]$/.test(code))return;
  let supportOption=supportPowerChoices.find(v=>v.code===code);
@@ -938,30 +953,30 @@ function action(code){if(mode!=="playing")return;
  if(code==="KeyE")adv.usage.pulse++;
  if(code==="KeyR")adv.usage.nova++;
  let skill=({ShiftLeft:"dash",ShiftRight:"dash",Space:"jump",KeyE:"pulse",KeyQ:"slow",KeyF:"arc",KeyR:"nova",KeyB:"gravity"})[code];
- if(skill&&cool[skill]>0&&!(code==="Space"&&jumpT>0&&!doubleUsed)){setCue(skill[0].toUpperCase()+skill.slice(1)+" recharging · "+Math.ceil(cool[skill])+"s");return}
+ if(!isEndlessRun()&&skill&&cool[skill]>0&&!(code==="Space"&&jumpT>0&&!doubleUsed)){setCue(skill[0].toUpperCase()+skill.slice(1)+" recharging · "+Math.ceil(cool[skill])+"s");return}
  realityAction(code);
  if(code==="Space"&&reality?.event==="gravity"&&!practiceActive)return;
- if(code==="KeyX"&&charge<100){setCue("Timeline charge · "+Math.floor(charge)+"%");return}
+ if(code==="KeyX"&&!isEndlessRun()&&charge<100){setCue("Timeline charge · "+Math.floor(charge)+"%");return}
  if(practiceActive){
   let goal=({ShiftLeft:"dash",ShiftRight:"dash",Space:"jump",KeyF:"arc",KeyE:"pulse",KeyR:"nova",KeyQ:"slow",KeyB:"gravity",KeyX:"ultimate"})[code];
   if(goal)practiceMark(goal)
  }
  let dx=facing.x,dz=facing.z;
- if((code==="ShiftLeft"||code==="ShiftRight")&&cool.dash<=0){cool.dash=Math.max(.75,1*Math.pow(.8,mods.dash));dashT=.25;markPowerLessonUsed("dash");if(reality?.event==="gravity"&&jumpT<=0){reality.floatV=14}dashHits.clear();for(let w of expState?.arena?.walls||expState?.main?.walls||[])w.dashHit=false;dashDir={x:dx,z:dz};inv=Math.max(inv,.4);setCue("Dash");sfx("dash");burst(player.x,player.z,cyan,6)}
+ if((code==="ShiftLeft"||code==="ShiftRight")&&(isEndlessRun()||cool.dash<=0)){cool.dash=isEndlessRun()?0:Math.max(.75,1*Math.pow(.8,mods.dash));dashT=.25;markPowerLessonUsed("dash");if(reality?.event==="gravity"&&jumpT<=0){reality.floatV=14}dashHits.clear();for(let w of expState?.arena?.walls||expState?.main?.walls||[])w.dashHit=false;dashDir={x:dx,z:dz};inv=Math.max(inv,.4);setCue("Dash");sfx("dash");burst(player.x,player.z,cyan,6)}
 if(code==="Space"){
  if(adv.wallT>0&&!adv.wallKick){
   airBase=jumpHeight()+adv.wallY;jumpDuration=.85;jumpT=.85;doubleUsed=false;adv.wallKick=true;adv.wallT=0;adv.wallY=0;
   comboPower("WALL KICK");setCue("Wall kick");sfx("jump");return
  }
   if(jumpT>0&&!doubleUsed){airBase=jumpHeight();jumpDuration=.75;jumpT=.75;doubleUsed=true;markPowerLessonUsed("jump");setCue("Double jump");sfx("jump");burst(player.x,player.z,cyan,8)}
-  else if(jumpT<=0&&cool.jump<=0){airBase=0;jumpDuration=zoneAt(player.x,player.z)?.type==="low"?1.25:.9;jumpT=jumpDuration;doubleUsed=false;cool.jump=.75;markPowerLessonUsed("jump");setCue("Jump");sfx("jump")}
+  else if(jumpT<=0&&(isEndlessRun()||cool.jump<=0)){airBase=0;jumpDuration=zoneAt(player.x,player.z)?.type==="low"?1.25:.9;jumpT=jumpDuration;doubleUsed=false;cool.jump=isEndlessRun()?0:.75;markPowerLessonUsed("jump");setCue("Jump");sfx("jump")}
 }
- if(code==="KeyE"&&cool.pulse<=0){if(reality&&jumpHeight()>.4)reality.landingPulse=true;cool.pulse=1;let r=6+mods.pulse*1.5,wallHit=hitTaskWalls("pulse",r,30),enemyHit=false,blockedPulse=false;for(let e of enemies)if(dist(e,player)<r){
+ if(code==="KeyE"&&(isEndlessRun()||cool.pulse<=0)){if(reality&&jumpHeight()>.4)reality.landingPulse=true;cool.pulse=isEndlessRun()?0:1;let r=6+mods.pulse*1.5,wallHit=hitTaskWalls("pulse",r,30),enemyHit=false,blockedPulse=false;for(let e of enemies)if(dist(e,player)<r){
  if(coverBetween(player,e)){blockedPulse=true;continue}if(e.dead)continue;if(damageEcho(e,45,"pulse")){e.stun=e.boss?1.2:2.5;enemyHit=true}burst(e.x,e.z,violet)}let required=expState?.main?.requiredTaskPower;if(wallHit||enemyHit&&!required)markPowerLessonUsed("pulse");particles.push({x:player.x,z:player.z,y:.2,vx:0,vz:0,vy:0,life:.4,c:cyan,ring:r});setCue(required==="pulse"&&!wallHit?"Stun Pulse · get close to an orange barrier":"Stun pulse"+(blockedPulse?" blocked by cover":""));sfx("pulse");clearDefeated()}
  if(code==="KeyF"){cool.arc=0;arcStrike()}
- if(code==="KeyR"&&cool.nova<=0){cool.nova=1;novaBurst()}
- if(code==="KeyQ"&&cool.slow<=0){cool.slow=1;slowT=4+mods.field;if(enemies.some(e=>!e.dead&&dist(e,player)<14))markPowerLessonUsed("slow");setCue("Time field");sfx("slow");banner("TIME FIELD ACTIVE")}
-if(code==="KeyB"&&cool.gravity<=0){
+ if(code==="KeyR"&&(isEndlessRun()||cool.nova<=0)){cool.nova=isEndlessRun()?0:1;novaBurst()}
+ if(code==="KeyQ"&&(isEndlessRun()||cool.slow<=0)){cool.slow=isEndlessRun()?0:1;slowT=4+mods.field;if(enemies.some(e=>!e.dead&&dist(e,player)<14))markPowerLessonUsed("slow");setCue("Time field");sfx("slow");banner("TIME FIELD ACTIVE")}
+if(code==="KeyB"&&(isEndlessRun()||cool.gravity<=0)){
  let targets=enemies.filter(e=>!e.dead&&dist(e,player)<12&&!coverBetween(player,e));
  if(!targets.length){setCue("No visible Echo within 12m · power not spent");return}
  let pulledMissionTargets=0;
@@ -972,11 +987,11 @@ if(code==="KeyB"&&cool.gravity<=0){
   if(isMissionTarget){e.gravityPulled=true;pulledMissionTargets++}
   burst(e.x,e.z,violet,5)
  }
-  cool.gravity=1;markPowerLessonUsed("gravity");
+  cool.gravity=isEndlessRun()?0:1;markPowerLessonUsed("gravity");
   if(pulledMissionTargets){flowNotice("GRAVITY LATCH · STRIKE THE MARKED ECHOES",1.8);setCue("Echoes pulled · strike each marked target")}
   else setCue("Gravity pull · Echoes interrupted");sfx("slow");clearDefeated()
 }
- if(code==="KeyX"&&charge>=100){let evolved=evolution;evolution=false;charge=98;let wallHit=hitTaskWalls("ultimate",evolved?24:16,200),enemyHit=false;for(let e of enemies)if(!e.dead&&dist(e,player)<(evolved?24:16)&&!coverBetween(player,e)){e.stun=4;if(damageEcho(e,evolved?300:180,"ultimate"))enemyHit=true}
+ if(code==="KeyX"&&(isEndlessRun()||charge>=100)){let evolved=evolution;evolution=false;charge=isEndlessRun()?100:98;let wallHit=hitTaskWalls("ultimate",evolved?24:16,200),enemyHit=false;for(let e of enemies)if(!e.dead&&dist(e,player)<(evolved?24:16)&&!coverBetween(player,e)){e.stun=4;if(damageEcho(e,evolved?300:180,"ultimate"))enemyHit=true}
  if((wallHit||enemyHit)&&!expState?.main?.cloneLesson)markPowerLessonUsed("ultimateSkill");
  clearDefeated();attackFx.push({kind:"ring",x:player.x,z:player.z,r:16,life:.5,max:.5});hazards=[];inv=1.5;burst(player.x,player.z,cyan,28);setCue("Timeline break");sfx("nova");banner("TIMELINE BREAK")}}
 document.addEventListener("keydown",e=>{
@@ -1102,11 +1117,11 @@ function updateMilestones(dt){
   let m=milestones[i];m.life-=dt;
   if(dist(player,m)<1.15&&jumpT<.65){
    collected++;setCue("Milestone collected");score+=250*(1+mods.score*.2);charge=Math.min(100,charge+20);
-   hp=Math.min(100+mods.armor*20,hp+5+(m.type===1?20:0));
+   hp=Math.min(maxHealth(),hp+5+(m.type===1?(isEndlessRun()?Math.ceil(maxHealth()*.15):20):0));
    if(m.type===2){cool.dash=0;cool.pulse=0}
    burst(m.x,m.z,gold,14);tone(620,.14,"triangle",.05,1050);
    banner("MILESTONE +250"+(m.type===1?" · HEAL":m.type===2?" · COOLDOWNS READY":" · CHARGE"));
-   if(collected%3===0){score+=500;hp=Math.min(100+mods.armor*20,hp+15);charge=Math.min(100,charge+25);sfx("stage");banner("TRIPLE MILESTONE · BONUS +500")}
+   if(collected%3===0){score+=500;hp=Math.min(maxHealth(),hp+15);charge=Math.min(100,charge+25);sfx("stage");banner("TRIPLE MILESTONE · BONUS +500")}
    milestones.splice(i,1)
   }else if(m.life<=0)milestones.splice(i,1)
  }
@@ -1396,6 +1411,7 @@ if(expState)expState.hurt=true;amount*=([.8,1,1.2][meta.modifier]||1);adv.kills=
 function reward(perfect=false){if(perfect&&reality){reality.perfect++;if(reality.perfect>=3){reality.perfect=0;slowT=Math.max(slowT,3);flowNotice("PERFECT FOCUS - TIME SLOW",3)}}if(perfect){score+=150;charge=Math.min(100,charge+15);banner("PERFECT DODGE · +150");sfx("near")}combo=Math.min(8,combo+1);comboTime=4;score+=100*combo*(1+mods.score*.2);charge=Math.min(100,charge+9);sfx("near");if(!perfect)banner("NEAR MISS · ×"+combo)}
 function tick(dt){
  if(mode!=="playing"||hudPanel||(touchDevice&&innerHeight>innerWidth)||document.querySelector("dialog[open]"))return;
+ if(endlessBreakUntil){if(Date.now()<endlessBreakUntil)return;cancelEndlessTaskBreak()}
  if(pressed("KeyF")||arcHeld){
   arcRepeat-=dt;if(arcRepeat<=0){arcStrike(arcFiring);arcFiring=true;arcRepeat=.18}
  }else{arcRepeat=0;arcFiring=false}
@@ -1403,8 +1419,8 @@ function tick(dt){
  flowTick(dt);cameraDt=dt;cueT=Math.max(0,cueT-dt);total+=dt;stageTime-=dt;inv=Math.max(0,inv-dt);slowT=Math.max(0,slowT-dt);jumpT=Math.max(0,jumpT-dt);if(jumpT===0){airBase=0;doubleUsed=false}dashT=Math.max(0,dashT-dt);slideT=Math.max(0,slideT-dt);slideCooldown=Math.max(0,slideCooldown-dt);
  for(let k in cool)cool[k]=Math.max(0,cool[k]-dt);
  comboTime-=dt;if(comboTime<=0)combo=1;
- charge=Math.min(100,charge+dt*1.25);
- if(inv<=0)hp=Math.min(100+mods.armor*20,hp+dt*1.2);
+ charge=isEndlessRun()?100:Math.min(100,charge+dt*1.25);
+ if(inv<=0)hp=Math.min(maxHealth(),hp+dt*(isEndlessRun()?2.1:1.2));
  lookInputT=Math.max(0,lookInputT-dt);
  if(touchDevice&&controlStyle==="buttons"){
   let smooth=1-Math.exp(-12*dt),lookBlend=1-Math.exp(-18*dt);
@@ -1614,12 +1630,12 @@ function hud(){
  $("stage").textContent=practiceActive?"PRACTICE":mirrorRun?String(mirrorRun.phase+1).padStart(2,"0"):String(stage).padStart(2,"0");$("score").textContent=String(Math.floor(score)).padStart(6,"0");$("clock").textContent=practiceActive?"∞":mirrorRun?Math.floor(mirrorRun.time)+"s":runType==="staged"&&expState?.main?Math.floor(expState.main.time)+"s":expState?.arena?Math.floor(total)+"s":runType==="endless"?Math.floor(total)+"s":String(Math.max(0,Math.ceil(stageTime))).padStart(2,"0");
   $("clockLabel").textContent=mirrorRun?"RUN TIME":runType==="endless"?"RUN TIME":"MISSION TIME";$("stageLabel").textContent=mirrorRun?"SECTION":"LEVEL";
  let state=playerState();$("coverStatus").hidden=!playerInCover();$("activity").textContent=state;$("tagAction").textContent=state;$("coachHint").textContent=coaching();
- let max=100+mods.armor*20;$("hp").textContent=Math.ceil(hp)+" / "+max;$("hpbar").style.width=(hp/max*100)+"%";
+ let max=maxHealth();$("hp").textContent=Math.ceil(hp)+" / "+max;$("hpbar").style.width=(hp/max*100)+"%";
  $("echoCount").textContent=enemies.length;$("milestoneCount").textContent=collected;
  $("cycle").textContent=practiceActive||!Number.isFinite(cycleT)?"LOCKED":Math.ceil(cycleT)+"s";$("pressure").textContent=runType==="endless"?"REALITY LEVEL "+stage:"LEVEL "+threatLevel();drawMap();$("combo").textContent="×"+combo+" COMBO";$("threat").textContent=threatName();$("novacd").textContent=Math.floor(charge)+"%";
  for(let k of ["dash","jump","pulse","slow","gravity","arc","novaPower"]){let id=k==="novaPower"?"nova":k,v=k==="novaPower"?cool.nova:cool[k];$(id+"cd").textContent=v>0?Math.ceil(v)+"s":"READY";$(id).classList.toggle("cool",v>0)}
  $("advancedStatus").textContent=advancedStatus();
- $("ultimateSkill").classList.toggle("cool",charge<100);$("ultimated").textContent=Math.floor(charge)+"%";$("slidecd").textContent=slideCooldown>0?Math.ceil(slideCooldown)+"s":"READY";$("slide").classList.toggle("cool",slideCooldown>0);$("defeated").textContent=defeated;demoHud();
+ $("ultimateSkill").classList.toggle("cool",!isEndlessRun()&&charge<100);$("ultimated").textContent=isEndlessRun()?"∞":Math.floor(charge)+"%";$("slidecd").textContent=!isEndlessRun()&&slideCooldown>0?Math.ceil(slideCooldown)+"s":"READY";$("slide").classList.toggle("cool",!isEndlessRun()&&slideCooldown>0);$("defeated").textContent=defeated;demoHud();
 }
 
 function syncTaskCard(){
@@ -1970,7 +1986,7 @@ function campaignRecordedGateCount(frames,gates){
  return index
 }
 function rewindTime(){
- if(cool.rewind>0){setCue("Rewind recharging");return}
+ if(!isEndlessRun()&&cool.rewind>0){setCue("Rewind recharging");return}
  let mission=!practiceActive&&["staged","endless"].includes(runType)?(expState?.risk||expState?.main):null;
  let lessonActive=!!mission?.cloneLesson&&!mission.replayTriggered;
  let echoLink=mission?.type==="echoLink"&&(!mission.cloneLesson||lessonActive),seconds=runType==="staged"?Math.max(campaignRewindSeconds(stage),echoLink&&!lessonActive?4:3):echoLink&&!lessonActive?4:3,distance=seconds*10;
@@ -2014,7 +2030,7 @@ function rewindTime(){
   if(!routeTrial)markPowerLessonUsed("rewind");
  if(expState?.stats)expState.stats.rewinds++;
  player.x=h.x;player.z=h.z;moveVelocity={x:0,z:0};hp=h.hp;jumpT=0;airBase=0;adv.wallY=0;adv.wallT=0;
- cool.rewind=1;inv=Math.max(inv,.7);adv.rewindFx=1;
+ cool.rewind=isEndlessRun()?0:1;inv=Math.max(inv,.7);adv.rewindFx=1;
  burst(player.x,player.z,violet,24);setCue("Clone sent");sfx("clone")
 }
 function updateAdvanced(dt,moved){
@@ -2042,7 +2058,7 @@ function updateAdvanced(dt,moved){
    if(d.type==="over")adv.over=9;
    if(d.type==="shield")adv.shieldT=7;
    if(d.type==="charge")charge=100;
-   if(d.type==="rewind"){hp=Math.min(100+(mods.armor||0)*20,hp+35);cool.rewind=0}
+   if(d.type==="rewind"){hp=Math.min(maxHealth(),hp+35);cool.rewind=0}
    if(d.type==="fury")adv.rare=8;
    if(d.type==="legacy"){evolution=true;charge=100;setCue("Legacy power ready")}
    burst(d.x,d.z,gold,18);banner("RARE POWER · "+d.type.toUpperCase());sfx("stage");adv.drops.splice(i,1)
@@ -2877,14 +2893,14 @@ function expTick(dt){
    campaignOnComplete(stage,e.stars);
    stageTime=0
   }else{
-   score+=500+(o.difficulty||1)*100;charge=Math.min(100,charge+30);e.breather=8;hp=Math.min(100+mods.armor*20,hp+12);
-   endlessDirector.completed++;advanceEndlessTask();
+   score+=500+(o.difficulty||1)*100;charge=isEndlessRun()?100:Math.min(100,charge+30);e.breather=8;
+   endlessDirector.completed++;advanceEndlessTask();let taskHeal=isEndlessRun()?Math.min(Math.max(0,maxHealth()-hp),Math.ceil(maxHealth()*.18)):0;hp+=taskHeal;
     e.main=nextEndlessObjective();setTaskSupportPowers(e.main,stage);
    e.portal=fieldSite(player,[e.main.p]);
    
    e.hurt=false;e.completed=false;e.stars=0;
    checkpointMark=0;captureCheckpoint();
-   if(meta.briefings!==false)showBriefing(e.main)
+   if(isEndlessRun())startEndlessTaskBreak(taskHeal)
   }
   saveMeta();banner((runType==="endless"?"TASK CLEARED · LEVEL "+stage+" · NEW TASK":"OBJECTIVE COMPLETE")+" · +"+reward+" XP");sfx("stage")
  }
@@ -2929,10 +2945,10 @@ function periodKeys(){
 function usePower(slot){
  if(mode!=="playing"||practiceActive||!expState)return;
  let id=meta.equipped[slot];if(id!==undefined&&meta.xp<powerXP[id]){setCue("Power unlocks at "+powerXP[id]+" XP");return}
- if(id===undefined||expCooldowns[id]>0){setCue("Power recharging · "+Math.ceil(expCooldowns[id]||0)+"s");return}
+ if(id===undefined||(!isEndlessRun()&&expCooldowns[id]>0)){setCue("Power recharging · "+Math.ceil(expCooldowns[id]||0)+"s");return}
  let near=enemies.filter(e=>!e.dead&&dist(e,player)<12&&!coverBetween(player,e)).sort((a,b)=>dist(a,player)-dist(b,player));
  if([0,3,5].includes(id)&&!near.length){setCue("No visible Echo within 12m · power not spent");return}
- expCooldowns[id]=1;
+ expCooldowns[id]=isEndlessRun()?0:1;
  if(id===0){for(let e of near){let d=dist(e,player)||1;move(e,(player.x-e.x)/d*2,(player.z-e.z)/d*2,.42);e.stun=1.5}}
  if(id===1)phaseT=2.5;
  if(id===2){cloneT=8;expState.clone={x:player.x,z:player.z,t:0}}

@@ -2531,7 +2531,21 @@ body.touchDevice #captureLook {display:none!important}
 #resultInterstitial.resultFail .resultCard{border-color:rgba(255,110,142,.5);animation:resultCardIn .62s cubic-bezier(.2,.78,.25,1) both}
 #resultInterstitial.resultFail .resultCard>span{color:#ff819b}
 #resultInterstitial.resultFail .resultCard>i::after{background:#ff718c;box-shadow:0 0 14px #ff718c}
+#endlessTaskBreak{position:fixed;inset:0;z-index:900;display:grid;place-items:center;padding:max(18px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom));background:rgba(3,9,20,.94);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);color:#e9f7ff;text-align:center;pointer-events:auto}
+#endlessTaskBreak[hidden]{display:none}
+#endlessTaskBreak .endlessBreakCard{width:min(470px,calc(100vw - 36px));padding:clamp(20px,4vw,32px);border:1px solid rgba(105,218,245,.44);border-radius:18px;background:linear-gradient(145deg,rgba(12,30,48,.94),rgba(5,13,28,.92));box-shadow:0 18px 70px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.07);animation:endlessBreakIn .42s cubic-bezier(.2,.78,.25,1) both}
+#endlessTaskBreak .endlessBreakCard>small{display:block;color:#75eaff;font:700 10px/1.4 Consolas,monospace;letter-spacing:.16em}
+#endlessTaskBreak h2{margin:8px 0 14px;font-size:clamp(24px,4vw,34px);line-height:1.05}
+#endlessTaskBreak .endlessNextLabel{margin:0 0 3px;color:#8eafc2;font:700 10px/1.4 Consolas,monospace;letter-spacing:.12em;text-transform:uppercase}
+#endlessTaskBreak h3{margin:0;color:#c8f7ff;font-size:clamp(17px,3vw,22px);line-height:1.2}
+#endlessTaskBreak #endlessNextAction{margin:8px 0 16px;color:#c2d6e4;font-size:clamp(13px,2vw,16px);line-height:1.4}
+#endlessTaskBreak #endlessBreakHeal{margin:-5px 0 14px;color:#7ff0c0;font:700 10px/1.4 Consolas,monospace;letter-spacing:.08em}
+#endlessTaskBreak .endlessBreakTrack{height:4px;margin:0 0 9px;overflow:hidden;border-radius:5px;background:rgba(120,190,218,.17)}
+#endlessTaskBreak .endlessBreakTrack i{display:block;width:100%;height:100%;transform:scaleX(0);transform-origin:left;background:#66eaff;box-shadow:0 0 14px #51e9ff;animation:endlessBreakFill 4s linear both}
+#endlessTaskBreak #endlessBreakCountdown{color:#92bfd0;font:700 11px/1.4 Consolas,monospace;letter-spacing:.04em}
+@keyframes endlessBreakIn{0%{opacity:0;transform:translateY(10px) scale(.96)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes endlessBreakFill{to{transform:scaleX(1)}}
 @keyframes resultCardIn{0%{opacity:0;transform:translateY(18px) scale(.9);filter:brightness(1.5)}65%{opacity:1;transform:translateY(-2px) scale(1.02);filter:brightness(1.18)}100%{opacity:1;transform:translateY(0) scale(1);filter:brightness(1)}}
 @keyframes resultSweep{0%{transform:translateX(-120%)}100%{transform:translateX(300%)}}
 @media(max-width:600px){#resultInterstitial .resultCard{border-radius:17px}#resultInterstitial .resultCard>i{margin-top:17px}}
-@media(prefers-reduced-motion:reduce){#resultInterstitial .resultCard,#resultInterstitial .resultCard>i::after{animation-duration:.01ms;animation-iteration-count:1}}
+@media(prefers-reduced-motion:reduce){#resultInterstitial .resultCard,#resultInterstitial .resultCard>i::after,#endlessTaskBreak .endlessBreakCard,#endlessTaskBreak .endlessBreakTrack i{animation-duration:.01ms;animation-iteration-count:1}}
