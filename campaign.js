@@ -1,9 +1,9 @@
 // Staged campaign progression, chapter maps, level selection and saved resume.
 let campaignSelected=1;
 let campaignCheckpointT=0;
-const campaignMapVersion=8;
+const campaignMapVersion=10;
 const campaignBasicLevels=10;
-const campaignPowerLessonVersion=4;
+const campaignPowerLessonVersion=5;
 const campaignChapterRules=[
  {type:"echoLink",name:"Echo trap",detail:"Lead an Echo across the pink trap, rewind your route, then strike while it is stunned."},
  {type:"evade",name:"Precision dodge",detail:"Read each warning and dodge at the last safe moment."},
@@ -13,7 +13,7 @@ const campaignChapterRules=[
  {type:"powerhunt",name:"Power rotation",detail:"Defeat Echoes with different attacks; a repeated attack does not count twice."},
  {type:"counterhunt",name:"Shield counter",detail:"Read the shield label above each Echo. Get within 6m, use that same power to break the shield, then attack to defeat it."},
  {type:"streak",name:"Kill chain",detail:"Defeat each Echo before the chain timer expires."},
- {type:"ambush",name:"Staggered ambush",detail:"Clear the marked Echoes one at a time as they arrive."},
+ {type:"ambush",name:"Echo ambush",detail:"Follow the marker. Clear each marked Echo wave, then move to the next arena sector."},
  {type:"eliminate",name:"Marked eliminations",detail:"Defeat the required Echo count while the threat director sends one attacker at a time."}
 ];
 const campaignTaskPatterns=[
@@ -42,6 +42,9 @@ const campaignMissionTitles=[
 ];
 function campaignMissionTitle(level){return campaignMissionTitles[campaignChapter(level)][(level-1)%10]}
 function campaignRewindSeconds(level){return Math.min(6,3+Math.floor(Math.max(0,level-1)/25))}
+function campaignRewindGateCount(level){return Math.min(5,1+Math.floor(Math.max(0,level-1)/10))}
+function campaignRewindPower(level){return level<=10?null:["dash","jump","slide","arc"][Math.floor((level-11)/10)%4]}
+function campaignRewindPowerName(id){return ({dash:"Dash",jump:"Jump",slide:"Slide",arc:"Arc Strike"})[id]||""}
 function campaignPowerLessons(level){
  let lessons={
   1:["rewind","arc"],2:["rewind","dash"],3:["rewind","jump","slide"],4:["rewind","pulse"],5:["rewind","slow"],
@@ -71,10 +74,10 @@ function campaignChapter(level){return Math.floor((level-1)/10)}
 function campaignLevelUnlocked(level){return level<=meta.unlocked}
 function campaignEndlessUnlocked(){campaignNormalize();return meta.unlocked>campaignBasicLevels}
 function campaignThreatGap(level,o){
- let base=Math.max(8,12-Math.floor((level-1)/20));
- if(o?.type==="streak")return Math.max(5.5,base-3);
- if(o?.requiredTaskPower==="nova"||o?.type==="powerhunt")return Math.max(2.5,base-9);
- if(["eliminate","counterhunt"].includes(o?.type))return Math.max(6.5,base-2);
+ let base=Math.max(4.6,7-Math.floor((level-1)/20)*.6);
+ if(o?.type==="streak")return Math.max(3.8,base-2.2);
+ if(o?.requiredTaskPower==="nova"||o?.type==="powerhunt")return Math.max(2.4,base-4.2);
+ if(["eliminate","counterhunt"].includes(o?.type))return Math.max(3.5,base-1.8);
  return base
 }
 function campaignBuildMap(chapter,origin=player){
@@ -205,7 +208,9 @@ function campaignObjectiveReady(o){
  if(!o||!Number.isFinite(Number(o.goal))||Number(o.goal)<=0||Number(o.progress||0)+1e-6<Number(o.goal))return false;
  if(runType==="staged"){
   campaignSyncPowerLessons(o,Number(o.campaignLevel)||stage);
-  if(o.powerLessons.some(id=>!o.powerLessonUsed?.[id]))return false;
+  if(o.powerLessons.includes("rewind")&&o.type!=="echoLink"&&!o.rewindMission?.done)return false;
+  if(o.powerLessons.includes("rewind")&&o.type==="echoLink"&&!o.powerLessonUsed?.rewind)return false;
+  if(o.powerLessons.some(id=>id!=="rewind"&&!o.powerLessonUsed?.[id]))return false;
  }
  if(o.type==="gates"&&Number(o.step||0)<o.goal)return false;
  if(o.type==="breach"&&(!Array.isArray(o.walls)||o.walls.length===0||o.walls.length<o.goal||o.walls.some(w=>!w.broken)))return false;
@@ -326,10 +331,11 @@ function campaignMigrateCheckpointMap(state,level){
  state.layout=layout;state.mapVersion=campaignMapVersion;campaignRelinkCheckpoint(state)
 }
 function campaignBeginLevel(level){
+ document.body.classList.remove("campaignFailResult","campaignWinResult");
  campaignNormalize();
  configureWorld();expStartStage();expState.arena=null;
  expState.stats={rewinds:0,distractions:0,arcHits:0,startingKills:defeated};
- expState.campaignOpeningT=level===1?12:8;expState.campaignThreatWait=3;expState.campaignThreatIndex=0;
+ expState.campaignOpeningT=level===1?12:8;expState.campaignThreatWait=3;expState.campaignThreatIndex=0;expState.campaignHazardWait=15;
  expState.campaignThreatSerial=0;expState.campaignThreatActive=null;expState.campaignThreatWarned=false;
  // Staged threats come from the campaign director, not independent reality timers.
  reality.eventT=Infinity;reality.spawnT=Infinity;reality.memoryT=Infinity;
@@ -357,9 +363,9 @@ function campaignBeginLevel(level){
  }else if(type==="evade"){
   o.goal=2+Math.floor(within/3);o.progress=0
  }else if(type==="ambush"){
-  o.goal=3+Math.floor(within/2);o.progress=0
+  o.goal=3+Math.floor(within/2);o.progress=0;o.ambushWave=0;o.ambushWait=.8;o.ambushSpawnFailures=0;o.group=[]
  }else if(type==="counterhunt"){
-  o.goal=2+Math.floor(within/2);o.progress=0;o.kinds=[]
+  o.goal=2+Math.floor(within/2);o.progress=0;o.kinds=[];o.shieldIssued=0
  }else if(type==="streak"){
   o.goal=3+Math.floor(within/2);o.progress=0
  }else if(type==="echoLink"){
@@ -383,7 +389,7 @@ function campaignBeginLevel(level){
   // Echo Link bosses still need a separate bait target for their objective.
   if(o.type==="echoLink")spawnEchoBaitTarget(o,true);
  }else if(o.type==="echoLink")spawnEchoBaitTarget(o,true);
- else if(!["evade","hunt","ambush"].includes(o.type))campaignSpawnEcho(true);
+ else if(!["evade","hunt","ambush"].includes(o.type))campaignSpawnEcho(true,o.p);
  if(o.type==="evade")o.hazardT=12;
  campaignDecorateLayout();campaignCheckpointT=9;
   banner(o.bossGate?"BOSS · "+campaignLevelName(level).toUpperCase()+" · "+reality.boss.toUpperCase():campaignLevelName(level).toUpperCase()+" · "+objectiveText(o).toUpperCase());sfx("stage");
@@ -419,6 +425,8 @@ function campaignCheckpointTick(dt){
  if(runType!=="staged"||mode!=="playing")return;
  campaignLessonTick(dt);
  campaignDifficultyTick(dt);
+ campaignRewindMissionTick(dt);
+ campaignAmbientHazardTick(dt);
  if(stage!==meta.campaignResume)return;
  campaignCheckpointT-=dt;
  if(campaignCheckpointT<=0){captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);campaignCheckpointT=9}
@@ -426,8 +434,12 @@ function campaignCheckpointTick(dt){
 function campaignLessonTick(dt){
  let o=expState?.main;
  if(!o||o.cloneLesson||o.done||o.progress<o.goal||!(o.powerLessons||[]).some(id=>!o.powerLessonUsed?.[id]))return;
- // A completed objective must still provide a target for an unfinished power lesson.
  if(enemies.some(e=>!e.dead))return;
+ if(o.powerLessons.includes("rewind")&&!o.powerLessonUsed?.rewind&&o.type!=="echoLink"){
+  if(!o.rewindMission?.active&&!o.rewindMission?.done)campaignStartRewindMission(o,stage);
+  return
+ }
+ // A completed objective must still provide a target for an unfinished power lesson.
  o.lessonSpawnT=Math.max(0,(o.lessonSpawnT??3)-dt);
  if(o.lessonSpawnT>0)return;
  let e=campaignSpawnEcho(false);if(!e)return;
@@ -435,6 +447,56 @@ function campaignLessonTick(dt){
  e.lessonPower=(o.powerLessons||[]).find(id=>!o.powerLessonUsed?.[id])||null;
  e.stun=5;e.attackCD=9;o.lessonSpawnT=3;
  banner("PRACTICE ECHO · USE THE HIGHLIGHTED POWER")
+}
+function campaignAmbientHazardTick(dt){
+ let e=expState,o=e?.main;
+ if(!o||o.done||e.campaignOpeningT>0||o.type==="evade"||o.rewindMission?.active)return;
+ if(hazards.length)return;
+ e.campaignHazardWait=Math.max(0,(e.campaignHazardWait??15)-dt);
+ if(e.campaignHazardWait>0)return;
+ let count=1+Math.min(2,Math.floor((stage-1)/35)),made=0,target=campaignTaskTarget(o);
+ let hazardType=stage<=10?"burst":stage<=20?"ring":stage<=30?"sweep":stage<=50?(Math.random()<.5?"burst":"ring"):stage<=75?(Math.random()<.5?"ring":"sweep"):["burst","ring","sweep"][Math.floor(rand(0,3))];
+ for(let i=0;i<count;i++){
+  let p=null;
+  for(let attempt=0;attempt<24;attempt++){
+   let a=rand(0,Math.PI*2),r=rand(7,12),q=safePoint(player.x+Math.cos(a)*r,player.z+Math.sin(a)*r);
+   if(dist(player,q)<6||target&&dist(target,q)<3.2||hazards.some(h=>dist(h,q)<4))continue;
+   p=q;break
+  }
+  if(p){
+   let hazard={type:hazardType,age:0,warn:3.2,life:6,hit:false,near:false,campaignAmbient:true};
+   if(hazardType==="burst"){hazard.x=p.x;hazard.z=p.z;hazard.r=2.15+Math.min(.9,stage*.009);hazard.life=hazard.warn+1.4}
+   else if(hazardType==="ring"){hazard.x=p.x;hazard.z=p.z;hazard.speed=4.5+Math.min(2.5,stage*.025);hazard.life=hazard.warn+45/hazard.speed}
+   else{hazard.axis=stage%2?"x":"z";hazard.dir=stage%4<2?1:-1;hazard.speed=7+Math.min(3,stage*.025);hazard.life=hazard.warn+(2*limit+2)/hazard.speed}
+   hazards.push(hazard);made++
+  }
+ }
+ e.campaignHazardWait=Math.max(9,17-Math.floor((stage-1)/12));
+ if(made){let name=hazardType==="burst"?"BLAST ZONE":hazardType==="ring"?"SHOCKWAVE":"SWEEP BEAM";banner(made>1?name+"S · FIND A CLEAR LANE":name+" · WATCH THE WARNING, THEN DODGE");sfx("warn")}
+}
+function campaignStartRewindMission(o,level){
+ let count=campaignRewindGateCount(level),home={x:player.x,z:player.z},gates=[],last=home;
+ let turn=(level%2?1:-1),base=playerFace;
+ for(let i=0;i<count;i++){
+  let step=i===0?4.2:2.75,preferred=base+(i===0?0:turn*(.5+.12*(i%2))),chosen=null;
+  for(let offset of [0,.35,-.35,.7,-.7,1.05,-1.05,Math.PI]){
+   let a=preferred+offset,q=safePoint(last.x+Math.cos(a)*step,last.z+Math.sin(a)*step);
+   if(dist(last,q)>1.65&&(!gates.length||gates.every(g=>dist(g,q)>1.45))&&guideSegmentClear(last,q)){chosen=q;break}
+  }
+  chosen||=safePoint(last.x+Math.cos(preferred)*step,last.z+Math.sin(preferred)*step);
+  gates.push(chosen);last=chosen
+ }
+ let tier=Math.floor((level-1)/20),names=["Echo Gate","Echo Slalom","Echo Circuit","Echo Gauntlet","Echo Mastery"],power=campaignRewindPower(level);
+ o.rewindMission={active:true,done:false,kind:names[tier]||"Echo Mastery",level,home,gates,playerProgress:0,echoProgress:0,awaitingEcho:false,startedAt:total,power,powerUsedAt:0};
+ let instruction=power?" · USE "+campaignRewindPowerName(power).toUpperCase()+" ON THE ROUTE":"";
+ flowNotice("REWIND MISSION · CROSS "+count+" GATE"+(count===1?"":"S")+", RETURN, REWIND"+instruction,3);banner(o.rewindMission.kind.toUpperCase()+" · ECHO ROUTE")
+}
+function campaignRewindMissionTick(dt){
+ if(runType!=="staged"||mode!=="playing")return;
+ let mission=expState?.main?.rewindMission;
+ if(!mission?.active||mission.done||mission.awaitingEcho)return;
+ let gate=mission.gates[mission.playerProgress];
+ if(gate&&dist(player,gate)<1.65){mission.playerProgress++;flowNotice("ROUTE GATE "+mission.playerProgress+" / "+mission.gates.length,1.2);sfx("near")}
 }
 function campaignDifficultyTick(dt){
  let e=expState;if(!e||e.arena)return;
@@ -460,8 +522,10 @@ function campaignDifficultyTick(dt){
  let spawnEcho=needsCombatEcho||e.campaignThreatIndex%3!==2;
  e.campaignThreatIndex++;
  if(spawnEcho){
-  let waveSize=o.type==="powerhunt"||o.requiredTaskPower==="nova"?2:1;
-  for(let i=0;i<waveSize;i++)campaignSpawnEcho(false);
+  let remaining=Math.max(1,o.goal-o.progress),groupSize=stage<11?1:stage<41?2:3;
+  let waveSize=Math.min(remaining,o.type==="powerhunt"||o.requiredTaskPower==="nova"?Math.min(2,groupSize):groupSize);
+  let taskSite=["eliminate","powerhunt","streak","counterhunt"].includes(o.type)?o.p:null;
+  for(let i=0;i<waveSize;i++)campaignSpawnEcho(false,taskSite,i);
   banner(waveSize>1?"ECHO PAIR APPROACHING":"ONE ECHO APPROACHING");sfx("danger")
  }else{
   let p=null;
@@ -471,14 +535,31 @@ function campaignDifficultyTick(dt){
   }
   p=p||safePoint(player.x+8,player.z);
   let id=++e.campaignThreatSerial;
-  hazards.push({type:"burst",x:p.x,z:p.z,r:2.35+Math.min(.65,stage*.01),age:0,warn:3,life:3.7,hit:false,near:false,campaignThreatId:id});
-  e.campaignThreatActive={kind:"hazard",id};banner("SINGLE HAZARD · 3 SECONDS TO MOVE");sfx("warn")
+  let kind=stage<=10?"burst":stage<=20?"ring":stage<=30?"sweep":stage<=50?(stage%2?"burst":"ring"):stage<=75?(stage%2?"ring":"sweep"):(["burst","ring","sweep"][Math.floor(rand(0,3))]);
+  let hazard={type:kind,age:0,warn:3.2,life:6,hit:false,near:false,campaignThreatId:id};
+  if(kind==="burst"){hazard.x=p.x;hazard.z=p.z;hazard.r=2.35+Math.min(.65,stage*.01);hazard.life=4.6}
+  else if(kind==="ring"){hazard.x=p.x;hazard.z=p.z;hazard.speed=4.5+Math.min(2.5,stage*.025);hazard.life=hazard.warn+45/hazard.speed}
+  else{hazard.axis=stage%2?"x":"z";hazard.dir=stage%4<2?1:-1;hazard.speed=7+Math.min(3,stage*.025);hazard.life=hazard.warn+(2*limit+2)/hazard.speed}
+  hazards.push(hazard);e.campaignThreatActive={kind:"hazard",id};
+  banner((kind==="burst"?"BLAST ZONE":kind==="ring"?"SHOCKWAVE":"SWEEP BEAM")+" · WATCH THE WARNING, THEN DODGE");sfx("warn")
  }
  e.campaignThreatWait=campaignThreatGap(stage,o);e.campaignThreatWarned=false
 }
-function campaignSpawnEcho(opening=false){
- if(!expState||enemies.length>=24)return null;
+function campaignSpawnEcho(opening=false,site=null,slot=0){
+ if(!expState)return null;
+ // Prune defeated actors before the safety cap so stale array entries never
+ // leave a Campaign wave waiting for an Echo that cannot be spawned.
+ if(enemies.some(e=>e.dead))enemies=enemies.filter(e=>!e.dead);
+ if(enemies.length>=24){
+  let recycle=enemies.findIndex(e=>!e.boss&&!e.rival&&!e.taskGroup&&!e.lessonEcho&&!e.taskEchoId&&!e.taskExpectedPower&&e!==expState.main?.target);
+  if(recycle<0)return null;
+  enemies.splice(recycle,1)
+ }
  addEnemy(enemies.length);let e=enemies[enemies.length-1];
+ if(site&&Number.isFinite(site.x)&&Number.isFinite(site.z)){
+  let angle=slot*Math.PI*2/Math.max(2,slot+1),radius=slot?1.8+slot*.45:0,p=safePoint(site.x+Math.cos(angle)*radius,site.z+Math.sin(angle)*radius);
+  e.x=p.x;e.z=p.z
+ }
  e.role=0;
  // Campaign often has one enemy at a time, so the array index alone repeats Hunters.
  let types=stage<5?["hunter"]:stage<11?["hunter","tank"]:stage<21?["hunter","tank","blink"]:["hunter","tank","blink","ranged"];
@@ -489,7 +570,8 @@ function campaignSpawnEcho(opening=false){
   e.kind="hunter";e.shield=null;e.maxHp=60;e.hp=e.maxHp
  }
  if(expState.main?.type==="counterhunt"){
-  e.shield=["arc","pulse","nova"][expState.main.progress%3];e.taskExpectedPower=e.shield;
+  let objective=expState.main,shieldIndex=(objective.shieldIssued??objective.progress??0)%3;
+  e.shield=["arc","pulse","nova"][shieldIndex];objective.shieldIssued=shieldIndex+1;e.taskExpectedPower=e.shield;
   e.taskPowerBroken=false;e.marked=true
  }
  let id=++expState.campaignThreatSerial;e.campaignThreatId=id;
@@ -498,24 +580,27 @@ function campaignSpawnEcho(opening=false){
 }
 function campaignTaskTarget(){
  let o=expState?.main;
+ if(o?.rewindMission?.active&&!o.rewindMission.done){let m=o.rewindMission;return m.playerProgress<m.gates.length?m.gates[m.playerProgress]:m.home}
+ if(o?.type==="ambush"&&o.started){let target=enemies.filter(e=>e.taskGroup===o.taskId&&!e.dead).sort((a,b)=>dist(a,player)-dist(b,player))[0];if(target)return target}
  return o?(isFieldTask(o)?taskPoint(o):o.p):null
 }
 function campaignRender(){
  if(runType!=="staged"||!expState||mode!=="playing")return;
  let o=expState.main,p=campaignTaskTarget(),chapter=campaignChapter(stage);
- $("expHud").hidden=false;$("expObjective").textContent=objectiveText(o).toUpperCase();
+ $("expHud").hidden=false;$("expObjective").textContent=o.rewindMission?.active&&!o.rewindMission.done?("REWIND MISSION · "+o.rewindMission.kind).toUpperCase():objectiveText(o).toUpperCase();
  $("clock").textContent=Math.floor(o.time)+"s";$("clockLabel").textContent="MISSION TIME";
  $("expDetail").textContent=quickObjectiveAction(o);
  let event=expState.campaignThreatActive;
  let pace=expState.campaignOpeningT>0?"SAFE START · "+Math.ceil(expState.campaignOpeningT)+"s":
-  o.type==="ambush"?"AMBUSH · ONE ECHO AT A TIME":o.type==="evade"?"NEXT DODGE MARK IN "+Math.ceil(Math.max(0,o.hazardT||0))+"s":
+  o.rewindMission?.active?"REWIND TRIAL · ECHO MUST COPY EVERY GATE":o.type==="ambush"?(!o.started?"FOLLOW THE MARKER TO START THE AMBUSH":enemies.some(e=>e.taskGroup===o.taskId&&!e.dead)?"AMBUSH WAVE · CLEAR THE MARKED ECHOES":"NEXT WAVE IN "+Math.max(1,Math.ceil(o.ambushWait??.85))+"s"):o.type==="evade"?"NEXT DODGE MARK IN "+Math.ceil(Math.max(0,o.hazardT||0))+"s":
   o.type==="hunt"?(o.progress>0&&o.progress<o.goal?"NEXT TARGET IN "+Math.ceil(o.nextTargetT||0)+"s":o.target?"HUNT · DEFEAT THE GOLD MARKED ECHO":"TARGET ARRIVES AFTER SAFE START"):
   o.type==="echoLink"?(o.replayTriggered?"ECHO TRAPPED · ARC STRIKE NOW":o.linkArmed?"ECHO COPY IS PLAYING · WAIT FOR VIOLET":"CROSS PINK · RETURN CYAN · REWIND"):
   event?.kind==="hazard"?"DODGE THE SINGLE HAZARD":event?.kind==="enemy"?"ONE ECHO · NEXT EVENT AFTER CLEAR":
   expState.campaignThreatWait>0?"NEXT EVENT IN "+Math.ceil(expState.campaignThreatWait)+"s":"CLEAR THE CURRENT THREAT";
- let progress=hudObjectiveProgress(o);
- if(o.powerLessons?.includes("rewind")){
-  let rewind=o.powerLessonUsed?.rewind?"REWIND ✓":(touchDevice?"REWIND 0/1 · MOVE "+campaignRewindSeconds(stage)+"s":"REWIND C · 0/1 · MOVE "+campaignRewindSeconds(stage)+"s");
+ let progress=o.rewindMission?.active?"ECHO GATES "+o.rewindMission.echoProgress+" / "+o.rewindMission.gates.length+" · "+(o.rewindMission.playerProgress<o.rewindMission.gates.length?"MOVE THROUGH GATE "+(o.rewindMission.playerProgress+1):"RETURN TO START · REWIND"):hudObjectiveProgress(o);
+ if(o.powerLessons?.includes("rewind")&&!o.rewindMission?.active){
+  let rewind=o.type==="echoLink"?(o.powerLessonUsed?.rewind?"REWIND ✓":"REWIND · PART OF THIS TASK"):
+   o.rewindMission?.done?"REWIND MISSION ✓":"REWIND MISSION AFTER THIS TASK";
   progress=[progress,rewind].filter(Boolean).join(" · ")
  }
  $("expProgress").textContent=progress;
@@ -532,13 +617,15 @@ function campaignDecorateLayout(){
  let within=(stage-1)%10,chapter=campaignChapter(stage);
  // Each level gets a deterministic arrangement of additional route blockers.
  let o=expState?.main,avoid=[player,o?.p,o?.q,o?.r,...(o?.sites||[]),...(o?.walls||[])].filter(Boolean);
- for(let i=0;i<3+chapter%3;i++){
+ let obstacleCount=3+Math.min(6,Math.floor((stage-1)/16)),placed=0;
+ for(let i=0;i<obstacleCount*4&&placed<obstacleCount;i++){
   let a=(stage*1.731+i*2.39996),r=13+((stage*7+i*11)%17);
   let x=clamp(Math.cos(a)*r,-39,39),z=clamp(Math.sin(a)*r,-39,39);
   if(Math.hypot(x,z)<10)continue;
   let w=1.8+((stage+i)%3)*.55,d=1.8+((stage*2+i)%3)*.55;
-  if(avoid.every(p=>Math.hypot((p.x??p[0])-x,(p.z??p[1])-z)>4)&&!blocks.some(b=>Math.abs(b[0]-x)<b[2]/2+w/2+1&&Math.abs(b[1]-z)<b[4]/2+d/2+1))
-   blocks.push([x,z,w,1.8+(within%4)*.2,d])
+  if(avoid.every(p=>Math.hypot((p.x??p[0])-x,(p.z??p[1])-z)>4)&&!blocks.some(b=>Math.abs(b[0]-x)<b[2]/2+w/2+1&&Math.abs(b[1]-z)<b[4]/2+d/2+1)){
+   blocks.push([x,z,w,1.8+Math.min(1.2,(stage-1)*.012)+(within%3)*.12,d]);placed++
+  }
  }
  for(let e of enemies)if(blocked(e.x,e.z,.55)){let p=safePoint(e.x,e.z);e.x=p.x;e.z=p.z}
  navDirty=true;

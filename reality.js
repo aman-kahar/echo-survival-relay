@@ -133,7 +133,7 @@ function realityTick(dt){
   charge=Math.min(100,charge+15);flowNotice("REALITY LEVEL "+stage,3);
  }
  if(r.sampleT<=0){
-  r.record.push({x:player.x,z:player.z,face:playerFace,y:jumpHeight(),action:r.lastAction});
+  r.record.push({x:player.x,z:player.z,face:playerFace,y:jumpHeight(),action:r.lastAction,t:total});
   r.lastAction=null;
   if(r.record.length>320)r.record.shift();r.sampleT=.1;
  }
@@ -179,6 +179,13 @@ function realityTick(dt){
   let friend=r.friend;friend.life-=dt;friend.t+=dt;
   if(friend.t>=.1){friend.t=0;friend.index=(friend.index+1)%friend.frames.length}
    let p=friend.frames[friend.index];
+   let rewindTrial=runType==="staged"?expState?.main?.rewindMission:null;
+   if(rewindTrial?.active&&rewindTrial.awaitingEcho){
+    let gate=rewindTrial.gates[rewindTrial.echoProgress];
+    if(gate&&Math.hypot(p.x-gate.x,p.z-gate.z)<1.9){
+     rewindTrial.echoProgress++;flowNotice("YOUR ECHO COPIED GATE "+rewindTrial.echoProgress+" / "+rewindTrial.gates.length,1.1);sfx("near")
+    }
+   }
    let task=["staged","endless"].includes(runType)&&expState?.main?.type==="echoLink"?expState.main:null;
    let baitTarget=task?echoBaitTarget(task):null;
    if(task?.cloneLesson&&task.linkArmed&&baitTarget){
@@ -212,6 +219,17 @@ function realityTick(dt){
    }
   if(r.friend&&r.friend.life<=0){
     if(task?.linkArmed){task.linkArmed=false;task.linkHold=0;banner(task.cloneLesson?"CLONE LOST THE HUNTER · REWIND AGAIN":"ECHO MISSED THE TRAP · RECORD THE ROUTE AGAIN")}
+   if(rewindTrial?.active&&rewindTrial.awaitingEcho){
+    rewindTrial.awaitingEcho=false;
+    if(rewindTrial.echoProgress>=rewindTrial.gates.length){
+     rewindTrial.done=true;rewindTrial.active=false;markPowerLessonUsed("rewind");
+     banner(rewindTrial.kind.toUpperCase()+" COMPLETE · ECHO COPIED THE ROUTE");flowNotice("REWIND MISSION COMPLETE",2);sfx("stage")
+    }else{
+     rewindTrial.playerProgress=0;rewindTrial.echoProgress=0;rewindTrial.startedAt=total;
+     rewindTrial.powerUsedAt=0;
+     banner("ECHO MISSED THE GATES · RECORD THE ROUTE AGAIN");flowNotice("CROSS EVERY CYAN GATE, RETURN TO START, THEN REWIND",2)
+    }
+   }
    r.friend=null
   }
  }

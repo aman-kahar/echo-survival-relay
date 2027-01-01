@@ -2513,3 +2513,10 @@ body:not(.uiCursor) canvas {cursor:none}
 body.touchDevice #captureLook {display:none!important}
 .choice.locked{border-style:dashed;cursor:not-allowed;opacity:.68}
 .choice.locked .lockNote{display:block;margin-top:6px;color:#ffd88a;font:700 10px/1.3 Consolas,monospace;letter-spacing:.02em}
+
+/* Campaign results get a brief, calm transition before the next choice. */
+@keyframes campaignWinIn{from{opacity:0;transform:translateY(14px) scale(.965);filter:brightness(1.35)}to{opacity:1;transform:translateY(0) scale(1);filter:brightness(1)}}
+@keyframes campaignFailIn{from{opacity:0;transform:translateY(-10px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+body.campaignWinResult #overlay:not([hidden]) .panel{animation:campaignWinIn .48s cubic-bezier(.2,.75,.25,1) both}
+body.campaignFailResult #overlay:not([hidden]) .panel{animation:campaignFailIn .36s ease-out both}
+@media(prefers-reduced-motion:reduce){body.campaignWinResult #overlay:not([hidden]) .panel,body.campaignFailResult #overlay:not([hidden]) .panel{animation:none}}

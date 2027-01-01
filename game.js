@@ -366,9 +366,17 @@ function supportPowerIdsForTask(o,level=stage){
 function setTaskSupportPowers(o,level=stage){selectedSupportPowers=supportPowerIdsForTask(o,level);applySelectedSupportPowers()}
 function markPowerLessonUsed(id){
  let o=expState?.main;
+ let rewindMission=runType==="staged"?o?.rewindMission:null;
+ if(rewindMission?.active&&!rewindMission.done&&rewindMission.power===id&&total>=rewindMission.startedAt){
+  rewindMission.powerUsedAt=total;
+  flowNotice("REWIND ROUTE · "+campaignRewindPowerName(id).toUpperCase()+" RECORDED",1.5)
+ }
+ let actionCode=({arc:"KeyF",dash:"ShiftLeft",jump:"Space",slide:"KeyZ"})[id];
+ if(actionCode&&reality&&!practiceActive)reality.lastAction=actionCode;
  if(runType!=="staged"||!o)return;
  campaignSyncPowerLessons(o,stage);
  if(!o.powerLessons.includes(id))return;
+ if(id==="rewind"&&o.type!=="echoLink"&&!o.rewindMission?.done)return;
  o.powerLessonUsed||={};if(o.powerLessonUsed[id])return;
  o.powerLessonUsed[id]=true;
  let name=({rewind:"Rewind + Echo",arc:"Arc Strike",dash:"Dash",jump:"Jump",slide:"Slide",pulse:"Stun Pulse",slow:"Time Field",nova:"Nova Burst",gravity:"Gravity Pull",ultimateSkill:"Timeline Break"})[id]||id;
@@ -414,7 +422,7 @@ function endRun(win){if(demoRun||relayMode){returnToMenu();$("desc").textContent
   let retry=document.createElement("button");retry.className="choice";retry.textContent="Retry Mirror Run";retry.onclick=()=>{startRun();captureMouse()};
   $("upgrade").hidden=false;$("upgrade").append(retry);
   $("modes").hidden=true;$("controlSelect").hidden=true;return
- }saveRun();mode="end";seedMenuPreviewEnemies();releaseMouse();best=Math.max(best,Math.floor(score));save();sfx(win?"stage":"hit");panel("end","Echo<br><em>Survival</em>","RUN "+(win?"COMPLETE":"ENDED")+" · Level "+stage+" · Score "+Math.floor(score)+". "+(win?"You cleared the entire campaign.":"Choose a mode to play again."),"");$("record").textContent="PERSONAL BEST · "+best;$("modes").hidden=false;$("controlSelect").hidden=false;updateStartButton();
+ }document.body.classList.remove("campaignFailResult","campaignWinResult");if(win)document.body.classList.add("campaignWinResult");saveRun();mode="end";seedMenuPreviewEnemies();releaseMouse();best=Math.max(best,Math.floor(score));save();sfx(win?"stage":"hit");panel("end","Echo<br><em>Survival</em>",win?"YOU WIN · CAMPAIGN COMPLETE · Level "+stage+" · Score "+Math.floor(score)+".":"RUN ENDED · Level "+stage+" · Score "+Math.floor(score)+". Choose a mode to play again.","");$("record").textContent="PERSONAL BEST · "+best;$("modes").hidden=false;$("controlSelect").hidden=false;updateStartButton();
  if(runType==="staged"){
   $("modes").hidden=true;$("controlSelect").hidden=true;
   $("primary").textContent="Choose level →";$("primary").onclick=endCampaignToChooser;
@@ -436,6 +444,7 @@ function endCampaignToChooser(){
  if(campaignLevelUnlocked(level)){campaignSelected=level;campaignRenderSelect()}
 }
 function returnToMenu(){
+ document.body.classList.remove("campaignFailResult","campaignWinResult");
  cancelRunEntry();
  if($("demoIntro").open)$("demoIntro").close();
  if($("relayDialog").open)$("relayDialog").close();
@@ -453,10 +462,11 @@ function returnToMenu(){
 }
 function chooseUpgrade(){
  mode="upgrade";releaseMouse();keys={};arcHeld=false;arcFiring=false;
+ document.body.classList.remove("campaignFailResult");document.body.classList.add("campaignWinResult");
  best=Math.max(best,Math.floor(score));save();
  let stats=expState?.stats,summary=stats?" · "+(defeated-stats.startingKills)+" Echoes defeated · "+stats.distractions+" distractions · "+Math.floor(expState.main.time)+"s":"";
  let nextLevel=Math.min(100,stage+1);
- panel("upgrade",runType==="staged"?"Level<br><em>cleared</em>":"Wave<br><em>cleared</em>",runType==="staged"?"Level "+stage+summary+". Choose an upgrade to continue to level "+nextLevel+".":"Choose a permanent upgrade for this run. The next arena is ready.","");
+ panel("upgrade",runType==="staged"?"Level<br><em>complete</em>":"Wave<br><em>cleared</em>",runType==="staged"?"YOU WIN · LEVEL "+String(stage).padStart(2,"0")+summary+". Choose an upgrade, then continue to level "+nextLevel+".":"YOU WIN · WAVE "+stage+". Choose a permanent upgrade for the next arena.","");
  $("primary").hidden=runType!=="staged";$("upgrade").hidden=false;
  if(runType==="staged"){$("primary").textContent="Replay level";$("primary").onclick=()=>campaignLaunchLevel(stage)}
  let pool=shuffleTasks(upgrades.slice()).slice(0,3);
@@ -597,6 +607,7 @@ function shieldPowerLabel(id){
   {arc:"Arc Strike (F / click)",pulse:"Stun Pulse (E)",nova:"Nova Burst (R)",ultimate:"Timeline Break (X)"};
  return labels[id]||String(id||"matching power").toUpperCase()
 }
+function taskShieldBlocksPower(e,kind){return !!(e.taskExpectedPower&&!e.taskPowerBroken&&kind!==e.taskExpectedPower)}
 function damageEcho(e,amount,kind){
  if(e.dead)return false;
  if(e.taskEchoId&&e.echoWaiting&&!e.echoBaitHit){
@@ -607,7 +618,7 @@ function damageEcho(e,amount,kind){
  if(lesson&&e.echoBaitHit&&kind==="arc")markPowerLessonUsed("arc");
  let resisted=false;
  if(e.shield){
-  if(kind!==e.shield&&kind!=="ultimate"){
+  if(taskShieldBlocksPower(e,kind)||(!e.taskPowerBroken&&kind!==e.shield&&kind!=="ultimate")){
    amount*=.4;resisted=true;
    if(total-(e.shieldNoticeT??-10)>1.2){e.shieldNoticeT=total;let match=shieldPowerLabel(e.shield);flowNotice("SHIELD HOLDS · USE "+match+" TO BREAK IT",1.8);setCue(match+" breaks this shield")}
   }else{
@@ -660,6 +671,7 @@ function attackDirection(){
 }
 function arcStrike(sustained=false){
  if(reality&&!practiceActive)reality.lastAction="KeyF";
+ if(expState?.main?.rewindMission?.active&&expState.main.rewindMission.power==="arc")markPowerLessonUsed("arc");
  let aim=attackDirection();adv.usage.arc++;let wallHit=hitTaskWalls("arc",12,sustained?24:40,true,aim);
  let fx=aim.x,fz=aim.z,hits=0;
  for(let e of enemies){
@@ -1864,6 +1876,11 @@ function comboPower(label){
  adv.combos++;adv.comboT=.35;banner(label+" · COMBO");
  if(adv.combos>=3){adv.combos=0;charge=Math.min(100,charge+25);banner("TRIPLE COMBO · +25% CHARGE")}
 }
+function campaignRecordedGateCount(frames,gates){
+ let index=0;
+ for(let frame of frames){let gate=gates[index];if(gate&&Math.hypot(frame.x-gate.x,frame.z-gate.z)<1.9)index++}
+ return index
+}
 function rewindTime(){
  if(cool.rewind>0){setCue("Rewind recharging");return}
  let mission=["staged","endless"].includes(runType)?(expState?.risk||expState?.main):null;
@@ -1876,8 +1893,25 @@ function rewindTime(){
  if(echoLink&&!mission.cloneLesson&&!frames.some(p=>Math.hypot(p.x-mission.q.x,p.z-mission.q.z)<1.9)){
   setCue("The last 4 seconds missed the pink trap");flowNotice("CROSS PINK, RETURN CYAN, THEN REWIND",2);return
  }
+ let rewindTrial=runType==="staged"&&mission?.rewindMission?.active&&!mission.rewindMission.done?mission.rewindMission:null;
+ if(rewindTrial){
+  if(rewindTrial.playerProgress<rewindTrial.gates.length){setCue("Cross gate "+(rewindTrial.playerProgress+1)+" before rewinding");return}
+  if(rewindTrial.power&&!rewindTrial.powerUsedAt){setCue("Use "+campaignRewindPowerName(rewindTrial.power)+" during the route first");return}
+  if(dist(player,rewindTrial.home)>2.6){setCue("Return to the cyan start ring before rewinding");return}
+  if(frames.some(p=>!Number.isFinite(p.t)||p.t<rewindTrial.startedAt)){
+   setCue("Record a fresh route through every cyan gate");rewindTrial.playerProgress=0;rewindTrial.startedAt=total;return
+  }
+  let crossed=campaignRecordedGateCount(frames,rewindTrial.gates);
+  if(crossed<rewindTrial.gates.length){setCue("Your Echo missed gate "+(crossed+1)+" · record the route again");rewindTrial.playerProgress=0;rewindTrial.startedAt=total;return}
+  let powerCode=({dash:"ShiftLeft",jump:"Space",slide:"KeyZ",arc:"KeyF"})[rewindTrial.power];
+  if(powerCode&&!frames.some(frame=>frame.action===powerCode&&frame.t>=rewindTrial.startedAt)){
+   setCue("Echo missed "+campaignRewindPowerName(rewindTrial.power)+" · use it and record the route again");
+   rewindTrial.playerProgress=0;rewindTrial.powerUsedAt=0;rewindTrial.startedAt=total;return
+  }
+ }
  let h=adv.history[Math.max(0,adv.history.length-distance)];
  if(blocked(h.x,h.z)){setCue("Rewind path blocked");return}
+ if(rewindTrial){rewindTrial.awaitingEcho=true;rewindTrial.echoProgress=0}
  reality.friend={frames,index:0,t:0,life:frames.length*.1+.6,hitT:0};
  practiceMark("rewind");
  if(echoLink){
@@ -1885,7 +1919,7 @@ function rewindTime(){
   let target=echoBaitTarget(mission);if(target){target.echoWaiting=true;target.echoBaitHit=false}
   banner(mission.cloneLesson?"CLONE SENT · WATCH THE HUNTER TURN":"ECHO COPY SENT · WATCH IT CROSS THE PINK TRAP")
  }
-  markPowerLessonUsed("rewind");
+  if(!rewindTrial)markPowerLessonUsed("rewind");
  if(expState?.stats)expState.stats.rewinds++;
  player.x=h.x;player.z=h.z;moveVelocity={x:0,z:0};hp=h.hp;jumpT=0;airBase=0;adv.wallY=0;adv.wallT=0;
  cool.rewind=1;inv=Math.max(inv,.7);adv.rewindFx=1;
@@ -2052,7 +2086,8 @@ const taskTypes=["sequence","salvage","scan","hunt","sync","surge","survey","sup
 const taskGoals={sequence:3,salvage:2,scan:7,hunt:1,sync:2,surge:8};
 function isFieldTask(o){return !!o&&taskTypes.includes(o.type)}
 function taskPoint(o){
- if(["eliminate","powerhunt","streak","evade"].includes(o.type))return null;
+ if(["eliminate","powerhunt","streak"].includes(o.type))return enemies.filter(e=>!e.dead&&!e.boss&&!e.dummy&&!e.rival).sort((a,b)=>dist(a,player)-dist(b,player))[0]||null;
+ if(o.type==="evade")return null;
  if(o.type==="counterhunt")return enemies.find(e=>!e.dead&&(e.taskExpectedPower||o.bossGate&&e.boss))||null;
  if(o.type==="echoLink")return o.replayTriggered?(echoBaitTarget(o)||o.q):o.q;
  if(o.type==="gates")return o.sites[Math.min(o.step,o.sites.length-1)];
@@ -2146,6 +2181,7 @@ function tickFieldTask(o,dt){
  }
 }
 function taskHint(o){
+ if(o.rewindMission?.active&&!o.rewindMission.done)return campaignRewindAction(o);
  if(o.cloneLesson)return cloneLessonAction(o);
  if(o.type==="echoLink")return o.replayTriggered?"The copied route trapped the Echo. Face the violet Echo and use Arc Strike now.":o.linkArmed?"Your Echo is replaying. When it crosses the pink trap, Arc Strike the violet target.":"Move through the pink trap, return to cyan, and press C to rewind. Your Echo copies the last 4 seconds.";
  if(o.type==="counterhunt")return counterhuntAction(o);
@@ -2161,7 +2197,7 @@ function taskHint(o){
   return "Get a kill with different attacks: "+available.map(id=>labels[id]).join(", ")+". Each attack type counts once."
  }
  if(o.type==="streak")return "Defeat the next Echo before the 9-second chain timer runs out.";
- if(o.type==="ambush")return o.started?"Defeat the Echoes marked in gold.":"Follow the arrow into the marked area to start the ambush.";
+ if(o.type==="ambush")return o.started?"Defeat the whole gold-marked group. After each wave, follow the new marker to a different arena sector.":"Follow the marker to the ambush area. Several gold-marked Echoes attack together.";
  if(o.type==="breach")return "Follow the arrow to an orange barrier. Face it and use F/click, E, or R; SHIFT dash also damages it.";
  if(o.type==="survey")return "Stand still inside each marked ring until its scan completes.";
  if(o.type==="patrol")return "Visit each marked relay and clear nearby Echoes before moving on.";
@@ -2175,9 +2211,16 @@ function taskHint(o){
  if(o.type==="surge")return o.started?"Stay inside the ring until it stabilizes.":"Reach the ring and press G when you have at least 25% charge.";
  return ""
 }
+function campaignRewindAction(o){
+ let m=o?.rewindMission;if(!m?.active||m.done)return "";
+ if(m.playerProgress<m.gates.length)return "Move through cyan gate "+(m.playerProgress+1)+" of "+m.gates.length+(m.power&&!m.powerUsedAt?". Also use "+campaignRewindPowerName(m.power)+" during this recorded run":"")+". Then return to the cyan start ring.";
+ if(m.power&&!m.powerUsedAt)return "Use "+campaignRewindPowerName(m.power)+" during this recorded run, then return to the cyan start ring.";
+ if(dist(player,m.home)>2.6)return "All gates recorded. Return to the cyan start ring, then rewind.";
+ return touchDevice?"Tap Rewind. Your Echo must replay through all "+m.gates.length+" gates in order.":"Press C. Your Echo must replay through all "+m.gates.length+" gates in order."
+}
 function counterhuntAction(o){
  let target=enemies.find(e=>!e.dead&&e.taskExpectedPower),key=target?.taskExpectedPower;
- if(!target)return touchDevice?"Wait for the next shielded Echo. Rewind once to send your clone.":"Wait for the next shielded Echo. Press C once to rewind and send your clone.";
+ if(!target)return "Wait for the next Echo. Read the power shown on its shield, use that same power to break it, then strike to defeat it.";
  if(target.taskPowerBroken)return touchDevice?"Shield broken. Tap Arc Strike or another attack to defeat this Echo.":"Shield broken. Use Arc Strike (F / click) or another attack to defeat this Echo.";
  let power=shieldPowerLabel(key);
  let shield=String(key||"").toUpperCase()+" SHIELD";
@@ -2212,6 +2255,7 @@ function objectiveInstruction(o){
 }
 function quickObjectiveAction(o){
  if(!o)return "Follow the cyan marker.";
+ if(o.rewindMission?.active&&!o.rewindMission.done)return campaignRewindAction(o);
  if(o.cloneLesson)return cloneLessonAction(o);
  // Campaign selection previews contain task type and goal data, but not live
  // route coordinates. Keep Echo Link hints valid while the chooser refreshes.
@@ -2228,7 +2272,7 @@ function quickObjectiveAction(o){
   surge:o.started?"Stay in the ring until it fills.":"Go to the ring. Charge 25%, then tap G.",
   eliminate:"Defeat marked Echoes. Use Arc, Pulse, or Dash.",powerhunt:"Defeat Echoes with different powers.",
   streak:"Defeat the next Echo before the timer ends.",
-  ambush:o.started?"Defeat the gold marked Echoes.":"Follow the arrow to start the ambush.",
+  ambush:o.started?"Defeat the gold-marked Echo group, then follow the next marker across the arena.":"Follow the marker to the ambush area. Several gold-marked Echoes attack together.",
   breach:"Follow orange marks. Break each wall with a power.",
   survey:"Stand in each marked ring until it scans.",supply:"Follow the arrow. Tap G at each cache.",
   patrol:"Reach each relay. Clear nearby Echoes.",intercept:"Chase the beacon. Tap G when close.",
@@ -2241,6 +2285,7 @@ function quickObjectiveAction(o){
  return touchDevice?line.replace(/tap G/gi,"tap the prompt"):line.replace(/tap G/gi,"press G");
 }
 function objectiveProgressText(o){
+ if(o.rewindMission?.active&&!o.rewindMission.done)return "ECHO GATES: "+o.rewindMission.echoProgress+" / "+o.rewindMission.gates.length;
  if(o.cloneLesson)return o.replayTriggered?"HUNTER DISTRACTED · STRIKE NOW":o.linkArmed?"CLONE REPLAYING":"MOVE → REWIND → STRIKE";
  if(o.type==="challenge")return "Echoes defeated: "+Math.max(0,defeated-o.kills)+" / "+o.goal;
  if(o.type==="defense")return "Relay integrity: "+Math.ceil(o.integrity)+"% · progress "+Math.floor(o.progress)+" / "+Math.floor(o.goal);
@@ -2261,7 +2306,7 @@ function objectiveProgressText(o){
  if(o.type==="evade")return "Perfect dodges: "+Math.floor(o.progress)+" / "+o.goal;
  if(o.type==="gates")return "Gates passed: "+Math.floor(o.progress)+" / "+o.goal;
  if(o.type==="breach")return "Barriers broken: "+Math.floor(o.progress)+" / "+o.goal;
- if(o.type==="ambush")return o.started?"Marked Echoes defeated: "+Math.floor(o.progress)+" / "+o.goal:"Ambush starts when you reach the marked area.";
+ if(o.type==="ambush")return o.started?"Wave "+(o.ambushWave||0)+" · marked Echoes defeated: "+Math.floor(o.progress)+" / "+o.goal:"Ambush starts when you reach the marked area.";
  if(o.type==="sync")return "Switches linked: "+Math.floor(o.progress)+" / "+o.goal+(o.step===1?" · "+Math.ceil(Math.max(0,o.deadline))+"s left":"");
  if(o.type==="salvage")return "Core steps: "+Math.floor(o.progress)+" / "+o.goal;
  if(o.type==="hunt")return "Marked Echoes defeated: "+Math.floor(o.progress||0)+" / "+Math.floor(o.goal||1);
@@ -2273,6 +2318,7 @@ function objectiveProgressText(o){
 }
 function hudObjectiveProgress(o){
  if(!touchDevice)return objectiveProgressText(o);
+ if(o.rewindMission?.active&&!o.rewindMission.done)return "ECHO GATES "+o.rewindMission.echoProgress+" / "+o.rewindMission.gates.length;
  if(o.cloneLesson||o.type==="ambush"&&!o.started)return "";
  if(o.type==="counterhunt"){
   let key=enemies.find(e=>!e.dead&&e.taskExpectedPower)?.taskExpectedPower;
@@ -2358,6 +2404,9 @@ function recordTaskKill(kind,e){
  if(o.type==="counterhunt"&&e.taskPowerBroken)o.progress++;
  if(o.type==="streak"){o.progress++;o.streakT=9}
  if(o.type==="ambush"&&e.taskGroup===o.taskId)o.progress++
+ if(runType==="staged"&&o.progress>before&&o.progress<o.goal&&["eliminate","hunt","powerhunt","streak","counterhunt"].includes(o.type)){
+  let last={x:e.x,z:e.z};o.p=fieldSite(last,[last,player])
+ }
  if(o.progress>before)flowNotice(objectiveText(o).toUpperCase()+" · "+Math.floor(o.progress)+" / "+Math.floor(o.goal),1.5)
 }
 function tickCombatTask(o,dt){
@@ -2369,7 +2418,7 @@ function tickCombatTask(o,dt){
   if(runType==="staged"&&(expState?.campaignOpeningT||0)>0)return;
   if(dist(player,o.p)>6)return;
   o.started=true;banner("AMBUSH · CLEAR THE MARKED GROUP");
-  if(runType==="staged"){o.ambushWait=0;o.ambushCurrent=null;o.group=[];return}
+  if(runType==="staged"){o.ambushWait=.35;o.ambushCurrent=null;o.group=[];o.ambushWave=0;o.ambushSpawnFailures=0;return}
   let group=[];
   for(let i=0;i<o.goal;i++){
    if(enemies.length<24){addEnemy(enemies.length);group.push(enemies[enemies.length-1])}
@@ -2380,17 +2429,26 @@ function tickCombatTask(o,dt){
  }
  if(runType==="staged"&&o.type==="ambush"&&o.started&&o.progress<o.goal){
   if(expState?.campaignOpeningT>0)return;
-  if(o.ambushCurrent&&!o.ambushCurrent.dead)return;
-  if(o.ambushCurrent&&o.ambushWait==null)o.ambushWait=4;
-  if(!o.ambushCurrent)o.ambushWait=0;
+  let active=enemies.some(e=>e.taskGroup===o.taskId&&!e.dead);
+  if(active)return;
+  if(o.ambushWait==null){o.ambushWait=o.ambushWave ? .85 : .5;if(o.ambushWave)o.p=fieldSite(o.p||player,[player,o.p||player])}
   o.ambushWait=Math.max(0,(o.ambushWait??0)-dt);
-  if(o.ambushWait<=0&&enemies.length<24){
-   addEnemy(enemies.length);let e=enemies[enemies.length-1];
-   e.kind="hunter";e.role=0;e.shield=null;e.maxHp=100+Math.min(75,(stage-1)*.85);e.hp=e.maxHp;
-   e.marked=true;e.taskGroup=o.taskId;e.stun=2.4;e.attackCD=9;e.specialCD=14;
-   e.campaignThreatId=++expState.campaignThreatSerial;expState.campaignThreatActive={kind:"enemy",id:e.campaignThreatId};
-   o.group.push(e);o.ambushCurrent=e;o.ambushWait=null;
-   banner("MARKED ECHO "+(o.progress+1)+" / "+o.goal+" · ONE AT A TIME");sfx("danger")
+  if(o.ambushWait<=0){
+   let waveSize=Math.min(o.goal-o.progress,2+Math.floor((stage-1)/30)+Math.floor((o.campaignWithin||0)/5)),spawned=0;
+   o.group||=[];
+   for(let slot=0;slot<waveSize;slot++){
+    let e=campaignSpawnEcho(false,o.p,slot);if(!e)continue;
+    e.shield=null;e.marked=true;e.taskGroup=o.taskId;e.stun=2.4;e.attackCD=9;e.specialCD=14;o.group.push(e);spawned++
+   }
+   if(spawned){o.ambushWave++;o.ambushWait=null;o.ambushSpawnFailures=0;banner("AMBUSH WAVE "+o.ambushWave+" · "+spawned+" MARKED ECHOES");sfx("danger")}
+   else{
+    o.ambushSpawnFailures=(o.ambushSpawnFailures||0)+1;o.ambushWait=.45;
+    // A stale non-boss actor must never leave a required ambush wave waiting forever.
+    if(o.ambushSpawnFailures>=3){
+     let reusable=enemies.find(e=>!e.dead&&!e.boss&&!e.taskGroup&&!e.lessonEcho&&!e.taskEchoId);
+     if(reusable){reusable.taskGroup=o.taskId;reusable.marked=true;reusable.shield=null;o.group.push(reusable);o.ambushWave++;o.ambushWait=null;o.ambushSpawnFailures=0;banner("AMBUSH WAVE "+o.ambushWave+" · ECHOES MARKED")}
+    }
+   }
   }
   return
  }
@@ -2455,7 +2513,10 @@ function nextEndlessObjective(forcedType=null,forcedDifficulty=null,forcedCampai
   }
   return safePoint(player.x+6,player.z)
  }
- o.p=nearby(a,8+Math.min(5,diff));o.q=nearby(a+2,10,[o.p]);o.r=nearby(a+4,10,[o.p,o.q]);
+ let campaignSites=forcedCampaignWithin!=null;
+ o.p=campaignSites?fieldSite(player):nearby(a,8+Math.min(5,diff));
+ o.q=campaignSites?fieldSite(o.p,[player,o.p]):nearby(a+2,10,[o.p]);
+ o.r=campaignSites?fieldSite(o.q,[player,o.p,o.q]):nearby(a+4,10,[o.p,o.q]);
  o.difficulty=diff;o.campaignWithin=forcedCampaignWithin;o.taskId=++d.serial;o.kinds=[];o.spawnCD=0;o.modifier="standard";
  if(type==="eliminate"){o.goal=3+Math.floor(diff/2);o.started=true}
  if(type==="hunt")o.goal=1;
@@ -2465,7 +2526,7 @@ function nextEndlessObjective(forcedType=null,forcedDifficulty=null,forcedCampai
  if(type==="breach")createBreachWalls(o);
  if(type==="gates"){
   o.sites=[o.p,o.q,o.r];o.step=0;o.goal=3+Math.floor(diff/5);
-  while(o.sites.length<o.goal)o.sites.push(nearby(a+o.sites.length*1.7,12,o.sites))
+  while(o.sites.length<o.goal)o.sites.push(campaignSites?fieldSite(o.sites[o.sites.length-1],[player,...o.sites]):nearby(a+o.sites.length*1.7,12,o.sites))
  }
  if(type==="hold"){o.goal=8+Math.floor(diff/2);o.started=false}
  if(type==="evade"){o.goal=2+Math.floor(diff/4);o.hazardT=.8}
@@ -2477,7 +2538,7 @@ function nextEndlessObjective(forcedType=null,forcedDifficulty=null,forcedCampai
   let tier=forcedCampaignWithin==null?diff:forcedCampaignWithin;
   o.goal=Math.min(5,2+Math.floor(tier/3));
   o.sites=[{...o.p},{...o.q},{...o.r}];
-  while(o.sites.length<o.goal)o.sites.push(nearby(a+o.sites.length*1.7,12,o.sites));
+  while(o.sites.length<o.goal)o.sites.push(campaignSites?fieldSite(o.sites[o.sites.length-1],[player,...o.sites]):nearby(a+o.sites.length*1.7,12,o.sites));
   o.step=0;o.progress=0;
   if(type==="survey"||type==="patrol"){
    o.hold=0;o.holdGoal=type==="survey"?2+Math.min(1.2,tier*.12):1.5+Math.min(.75,tier*.08)
@@ -2580,7 +2641,7 @@ function arenaTick(dt){
 }
 function objectiveText(o){
  if(o.cloneLesson)return "Distract the Hunter with your clone";
- return ({capture:"Capture the relay",escort:"Deliver the core",defense:"Defend the relay",escape:"Reach the exit",survive:"Survive the phase",challenge:"Defeat challenge Echoes",sequence:"Activate the relays",salvage:"Recover and deliver the core",scan:"Scan the anomaly",hunt:"Hunt marked Echoes",sync:"Link the two switches",surge:"Stabilize the surge",eliminate:"Defeat Echoes",powerhunt:"Get kills with different attacks",streak:"Build an Echo defeat streak",ambush:"Defeat the ambush group",breach:"Destroy the orange barriers",survey:"Scan each location",supply:"Collect the supply caches",patrol:"Secure each relay",intercept:"Catch the moving beacon",branch:"Choose a mission route",gates:"Pass through the gates",evade:"Dodge the warning bursts",hold:"Hold the zone",counterhunt:"Break the Echo shields",echoLink:"Trap and strike the Echo"})[o.type]
+ return ({capture:"Hold the relay until it charges",escort:"Guide the core to its destination",defense:"Protect the relay",escape:"Reach the exit",survive:"Survive the wave",challenge:"Defeat the challenge Echoes",sequence:"Activate the relays in order",salvage:"Collect and deliver the core",scan:"Scan the anomaly",hunt:"Defeat the marked Echo",sync:"Link the two switches",surge:"Stabilize the surge",eliminate:"Defeat the marked Echoes",powerhunt:"Defeat Echoes with different powers",streak:"Defeat each Echo before the timer ends",ambush:"Defeat the Echo waves",breach:"Break the marked barriers",survey:"Scan each marked location",supply:"Collect the marked supplies",patrol:"Reach and secure each relay",intercept:"Catch the moving beacon",branch:"Choose a mission route",gates:"Pass through all gates",evade:"Dodge the warning bursts",hold:"Hold the marked zone",counterhunt:"Break each shield, then defeat the Echoes",echoLink:"Send your Echo through the trap, then strike"})[o.type]
 }
 function expInteract(){
  if(mode!=="playing")return;
@@ -2719,9 +2780,17 @@ function expTick(dt){
 }
 function expStageTimeout(){
  if(runType!=="staged")return;
- mode="retry";releaseMouse();keys={};
- panel("retry","Mission<br><em>retry</em>","Time expired. Retry this checkpoint to continue.","Retry checkpoint →");
- campaignStart=stage;
+ failCampaignLevel("The mission clock ran out.")
+}
+function failCampaignLevel(reason){
+ if(runType!=="staged"){mode="retry";releaseMouse();keys={};panel("retry","Mission<br><em>failed</em>",reason,"Retry checkpoint →");campaignStart=stage;return}
+ mode="checkpoint";releaseMouse();keys={};arcHeld=false;arcFiring=false;
+ document.body.classList.remove("campaignWinResult");document.body.classList.add("campaignFailResult");
+ panel("checkpoint","Level<br><em>failed</em>","LEVEL "+String(stage).padStart(2,"0")+" FAILED · "+reason+" Retry from your checkpoint or choose another level.","Retry checkpoint →");
+ $("primary").onclick=()=>restoreCheckpoint(true);
+ let choose=document.createElement("button");choose.className="choice";choose.textContent="Choose level";choose.onclick=endCampaignToChooser;
+ let home=document.createElement("button");home.className="choice";home.textContent="Main menu";home.onclick=returnToMenu;
+ $("upgrade").hidden=false;$("upgrade").append(choose,home)
 }
 function saveRun(){
  if(expRunSaved||practiceActive)return;
@@ -2976,13 +3045,19 @@ function drawRoute(key,goal,c){
 function taskNavigationTarget(o){
  if(!o)return null;
  if(expState?.arena&&reality?.open)return reality.portals.slice().sort((a,b)=>dist(a,player)-dist(b,player))[0]||null;
+ if(o.rewindMission?.active&&!o.rewindMission.done){let m=o.rewindMission;return m.playerProgress<m.gates.length?m.gates[m.playerProgress]:m.home}
+ if(o.type==="ambush"){
+  if(!o.started)return o.p;
+  let target=enemies.filter(e=>e.taskGroup===o.taskId&&!e.dead).sort((a,b)=>dist(a,player)-dist(b,player))[0];
+  return target||o.p||null
+ }
+ if(["eliminate","powerhunt","streak","counterhunt"].includes(o.type)){
+  let target=enemies.filter(e=>!e.dead&&!e.echoWaiting&&(o.type!=="counterhunt"||e.taskExpectedPower)).sort((a,b)=>dist(a,player)-dist(b,player))[0];
+  return target||null
+ }
+ if(o.type==="hunt"&&o.target&&!o.target.dead)return o.target;
  let p=isFieldTask(o)?taskPoint(o):o.p;
  if(p&&Number.isFinite(p.x)&&Number.isFinite(p.z))return p;
-  if(o.type==="counterhunt")return null;
-  if(["eliminate","powerhunt","streak"].includes(o.type)){
-  p=enemies.filter(e=>!e.dead&&!e.echoWaiting).sort((a,b)=>dist(a,player)-dist(b,player))[0];
-   return p||null
- }
   // Only timed survival and dodge tasks need a generated safe destination.
   // Combat tasks without a live target and other unfinished objectives without
   // a destination should hide navigation instead of inventing a waypoint.
@@ -3061,7 +3136,15 @@ function renderExpedition(){
   if(e.secretRoom&&e.room)circle(e.room.x,e.room.z,3,violet,.12,24);
   if(e.clone&&cloneT>0)bot(e.clone.x,e.clone.z,terrainY(e.clone.x,e.clone.z)+.03,violet,1,playerFace,0,0,false,"hologram");return
  }
- if(o.type!=="survive"){
+ if(o.rewindMission?.active&&!o.rewindMission.done){
+  let m=o.rewindMission,hy=terrainY(m.home.x,m.home.z);
+  circle(m.home.x,m.home.z,1.65,cyan,hy+.13,28);box(m.home.x,hy+1,m.home.z,.32,1.5,.32,cyan,.95);
+  for(let i=0;i<m.gates.length;i++){
+   let gate=m.gates[i],y=terrainY(gate.x,gate.z),color=i<m.echoProgress?violet:i<m.playerProgress?gold:cyan;
+   circle(gate.x,gate.z,1.2,color,y+.12,24);box(gate.x,y+.85,gate.z,.22,1.45,.22,color,.9);
+   box(gate.x,y+1.6,gate.z,.9,.14,.14,color,.85,0,visualT*.5)
+  }
+ }else if(o.type!=="survive"){
   let p=isFieldTask(o)?taskPoint(o):o.p;
   if(p){
   if(o.type==="hunt")circle(p.x,p.z,2.3,gold,terrainY(p.x,p.z)+.11,32);
@@ -3093,6 +3176,7 @@ function syncCoreRewindButton(){
  let button=$("relayRewindBtn"),active=mode==="playing"&&!practiceActive&&!mirrorRun&&!relayMode&&["staged","endless"].includes(runType)&&!!expState;
  button.hidden=!active;if(!active)return;
  let mission=expState?.risk||expState?.main,lesson=!!mission?.cloneLesson&&!mission.replayTriggered;
+ let trial=runType==="staged"&&mission?.rewindMission?.active&&!mission.rewindMission.done?mission.rewindMission:null;
  let required=mission?.type==="echoLink"&&!mission.cloneLesson,seconds=runType==="staged"?Math.max(campaignRewindSeconds(stage),required?4:3):required?4:3,distance=seconds*10;
  let ready=!!reality&&adv.history.length>=distance&&reality.record.length>=distance;
  let remaining=Math.ceil(cool.rewind||0);
@@ -3102,11 +3186,20 @@ function syncCoreRewindButton(){
   let frames=reality.record.slice(-distance),crossed=frames.some(p=>Math.hypot(p.x-mission.q.x,p.z-mission.q.z)<1.9);
   next=!crossed?"Cross pink first":dist(player,mission.p)>2.8?"Return to cyan":"Rewind + Echo"
  }
+ if(trial){
+  if(trial.playerProgress<trial.gates.length)next="Cross gate "+(trial.playerProgress+1);
+  else if(dist(player,trial.home)>2.6)next="Return to start";
+  else if(!ready)next="Record route";
+  else {
+   let frames=reality.record.slice(-distance),fresh=frames.every(p=>Number.isFinite(p.t)&&p.t>=trial.startedAt);
+   next=!fresh||campaignRecordedGateCount(frames,trial.gates)<trial.gates.length?"Record gates":"Rewind + Echo"
+  }
+ }
  let wait=Math.max(0,Math.ceil((distance-Math.min(adv.history.length,reality?.record?.length||0))/10));
  let status=remaining>0?remaining+"s":!ready?wait+"s":next==="Move farther"?"Move":next==="Cross pink first"?"Cross pink":next==="Return to cyan"?"Return cyan":"";
  button.textContent=prefix+(status?"Rewind · "+status:"Rewind + Echo");
  button.classList.toggle("cool",remaining>0);
- button.title="Rewind "+seconds+" seconds. Your Echo clone replays that route and interrupts Echoes.";
+ button.title=trial?"Cross every cyan gate, return to the start ring, then rewind. Your Echo clone must replay the gates in order.":"Rewind "+seconds+" seconds. Your Echo clone replays that route and interrupts Echoes.";
  button.setAttribute("aria-label","Rewind and send your Echo clone"+(remaining>0?"; ready in "+remaining+" seconds":next==="Rewind + Echo"?"":"; "+next));
 }
 function expHud(){
@@ -3335,10 +3428,12 @@ function offerCheckpoint(){
   $("upgrade").hidden=false;$("upgrade").append(retry);
   $("modes").hidden=true;$("controlSelect").hidden=true;return
  }
+ if(runType==="staged"){failCampaignLevel(hp<=0?"Your integrity reached zero.":"The mission ended before its goal was complete.");return}
  if(!runCheckpoint){endRun(false);return}
- mode="checkpoint";releaseMouse();keys={};arcHeld=false;arcFiring=false;
- panel("checkpoint","Checkpoint<br><em>available</em>","Retry your latest checkpoint or finish the run.","Retry checkpoint →");
- let b=document.createElement("button");b.className="choice";b.textContent="Finish run";b.onclick=()=>endRun(false);
+ let failed=hp<=0;mode="checkpoint";releaseMouse();keys={};arcHeld=false;arcFiring=false;
+ document.body.classList.remove("campaignWinResult");document.body.classList.toggle("campaignFailResult",failed);
+ panel("checkpoint",failed?"Run<br><em>failed</em>":"Checkpoint<br><em>available</em>",failed?"RUN FAILED · Your integrity reached zero. Retry the checkpoint or finish the run.":"Retry your latest checkpoint or finish the run.","Retry checkpoint →");
+ let b=document.createElement("button");b.className="choice";b.textContent=failed?"End run":"Finish run";b.onclick=()=>endRun(false);
  $("upgrade").hidden=false;$("upgrade").append(b)
 }
 function restoreCheckpoint(withEntry=false){
@@ -3357,7 +3452,7 @@ function restoreCheckpoint(withEntry=false){
  cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0,gravity:0,rewind:0,...(cool||{})};
  blocks.splice(0,blocks.length,...s.layout);navDirty=true;flow=[];flowT=0;particles=[];attackFx=[];floaters=[];
  keys={};virtualKeys.clear();moveVelocity={x:0,z:0};inputSig="";inv=3.5;jumpT=0;dashT=0;arcHeld=false;arcFiring=false;arcRepeat=0;
- resetFlowPlay();mode="playing";$("overlay").hidden=true;$("hud").hidden=false;setTaskSupportPowers(expState?.risk||expState?.main,stage);hud();
+ resetFlowPlay();mode="playing";document.body.classList.remove("campaignFailResult","campaignWinResult");$("overlay").hidden=true;$("hud").hidden=false;setTaskSupportPowers(expState?.risk||expState?.main,stage);hud();
  if(withEntry)beginRunEntry();else captureMouse();banner("CHECKPOINT RESTORED")
 }
 function showBriefing(o){
