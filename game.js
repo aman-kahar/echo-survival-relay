@@ -390,9 +390,10 @@ function markPowerLessonUsed(id){
  if(runType!=="staged"||!o)return;
  campaignSyncPowerLessons(o,stage);
  if(!o.powerLessons.includes(id))return;
+ if(o.lessonTrial?.type==="echo"&&o.lessonTrial.power===id&&!o.lessonTrial.hit)return;
  if(id==="rewind"&&o.type!=="echoLink"&&!o.rewindMission?.done)return;
  o.powerLessonUsed||={};if(o.powerLessonUsed[id])return;
- o.powerLessonUsed[id]=true;
+ o.powerLessonUsed[id]=true;if(o.lessonTrial?.power===id)o.lessonTrial.used=true;
  let name=({rewind:"Rewind + Echo",arc:"Arc Strike",dash:"Dash",jump:"Jump",slide:"Slide",pulse:"Stun Pulse",slow:"Time Field",nova:"Nova Burst",gravity:"Gravity Pull",ultimateSkill:"Timeline Break"})[id]||id;
  setCue("Power lesson complete · "+name)
 }
@@ -402,10 +403,31 @@ function powerLessonInstruction(o){
  let remaining=(o?.powerLessons||[]).filter(id=>!o.powerLessonUsed?.[id]);if(!remaining.length)return "";
  let names=({rewind:"Rewind + Echo",arc:"Arc Strike",dash:"Dash",jump:"Jump",slide:"Slide",pulse:"Stun Pulse",slow:"Time Field",nova:"Nova Burst",gravity:"Gravity Pull",ultimateSkill:"Timeline Break"});
  let keys={rewind:"C",arc:"F",dash:"Shift",jump:"Space",slide:"Z",pulse:"E",slow:"Q",nova:"R",gravity:"B",ultimateSkill:"X"};
- let id=remaining[0];
+ let id=o?.lessonTrial?.power||remaining[0],trial=o?.lessonTrial;
+ if(trial?.type==="hazard"&&trial.hit)return "Good dodge. Wait for the blast to fade before the next lesson.";
+ if(trial?.type==="echo"&&trial.hit){
+  if(id==="dash")return touchDevice?"Dash landed. Finish the stunned Echo with Arc Strike.":"Dash landed. Finish the stunned Echo with Arc Strike (F).";
+  if(id==="gravity")return touchDevice?"Gravity Pull worked. Finish the pulled Echo with Arc Strike.":"Gravity Pull worked. Finish the pulled Echo with Arc Strike (F).";
+  if(id==="slow")return "Good. You hit the Echo inside your Time Field. Finish it before the field fades.";
+  return "Power hit confirmed. Finish the marked Echo to complete this lesson.";
+ }
+ if(id==="dash")return touchDevice?"Dash into the marked Echo to interrupt it, then finish it with Arc Strike.":"Dash into the marked Echo (Shift) to interrupt it, then finish it with Arc Strike (F).";
+ if(id==="jump")return touchDevice?"Stay near the orange warning circle. Jump as it flashes to dodge the blast.":"Stay near the orange warning circle. Jump (Space) as it flashes to dodge the blast.";
+ if(id==="slide")return touchDevice?"Stay near the orange warning circle. Slide as it flashes to pass the blast safely.":"Stay near the orange warning circle. Slide (Z) as it flashes to pass the blast safely.";
+ if(id==="arc")return touchDevice?"Face the marked Echo and tap Arc Strike to hit it, then finish it.":"Face the marked Echo and use Arc Strike (F) to hit it, then finish it.";
+ if(id==="pulse")return touchDevice?"Get close to the marked Echo. Tap Stun Pulse to interrupt it, then strike.":"Get close to the marked Echo. Use Stun Pulse (E) to interrupt it, then strike.";
+ if(id==="slow")return touchDevice?"Use Time Field near the marked Echo, then hit it before the field fades.":"Use Time Field (Q) near the marked Echo, then hit it before the field fades.";
+ if(id==="nova")return touchDevice?"Get close to the marked Echo and use Nova Burst to hit it.":"Get close to the marked Echo and use Nova Burst (R) to hit it.";
+ if(id==="gravity")return touchDevice?"Pull the marked Echo toward you, then finish it with Arc Strike.":"Pull the marked Echo with Gravity Pull (B), then finish it with Arc Strike (F).";
+ if(id==="ultimateSkill")return touchDevice?"Get near the marked Echo and use Timeline Break to hit it.":"Get near the marked Echo and use Timeline Break (X) to hit it.";
  if(id==="rewind"){
   let seconds=runType==="staged"?campaignRewindSeconds(stage):3;
   return touchDevice?`Move for ${seconds} seconds, then tap Rewind to send your Echo clone.`:`Move for ${seconds} seconds, then press C to rewind and send your Echo clone.`
+ }
+ if(!trial&&o?.progress>=o?.goal){
+  if(id==="dash")return touchDevice?"Get ready. A marked Echo is coming; dash into it, then finish it with Arc Strike.":"Get ready. A marked Echo is coming; dash into it (Shift), then finish it with Arc Strike (F).";
+  if(id==="jump"||id==="slide")return "Get ready. An orange blast will appear; "+(id==="jump"?"jump":"slide")+" when it flashes.";
+  return "Get ready. A marked Echo is coming; use "+names[id]+(touchDevice?"":" ("+keys[id]+")")+" on it."
  }
  return "Use "+names[id]+(touchDevice?"":" ("+keys[id]+")")
 }
@@ -712,8 +734,18 @@ function damageEcho(e,amount,kind){
   amount=Math.min(amount,Math.max(0,e.hp-1));
   if(total-(e.rewindStrikeHintT??-10)>1.5){e.rewindStrikeHintT=total;let hint=practiceMission.echoHit?"YOUR ECHO MUST REPLAY THE ARC STRIKE":"REWIND AND LET YOUR ECHO REPLAY THE ATTACK";flowNotice(hint,1.7);setCue(hint)}
  }
+ let campaignTrial=runType==="staged"&&e.lessonEcho&&expState?.main?.lessonTrial?.id===e.lessonTrialId?expState.main.lessonTrial:null;
+ let lessonKind=kind==="ultimate"?"ultimateSkill":kind;
+ let lessonPowerHit=!!campaignTrial&&(e.lessonPower===lessonKind||e.lessonPower==="slow"&&slowT>0);
+ if(campaignTrial&&!campaignTrial.hit){
+  let allowed=lessonPowerHit&&(e.lessonPower!=="gravity"||e.gravityPulled);
+  if(!allowed){amount=Math.min(amount,Math.max(0,e.hp-1));if(!campaignTrial.hintShown){campaignTrial.hintShown=true;setCue(powerLessonInstruction(expState.main))}}
+ }
  if(amount>0&&kind==="arc"&&expState?.stats)expState.stats.arcHits++;
  e.hp=Math.max(0,(e.hp??90)-amount);e.hitT=.18;
+ if(campaignTrial&&!campaignTrial.hit&&lessonPowerHit&&amount>0&&(e.lessonPower!=="gravity"||e.gravityPulled)){
+  campaignTrial.hit=true;markPowerLessonUsed(e.lessonPower)
+ }
  if(!(e.reactionCD>0)){e.reactionCD=.55;e.reactionT=.14}
  floaters.push({x:e.x,z:e.z,y:e.boss?2.6:1.8,text:(resisted?"RESIST · ":"")+"−"+amount,life:.8,color:resisted?"#ffc879":"#b4f6ff"});
  flowHit(e,e.hp<=0);
@@ -976,7 +1008,7 @@ function jumpHeight(){
 }
 function playerSlide(){
  if(!isEndlessRun()&&slideCooldown>0){setCue("Slide recharging · "+Math.ceil(slideCooldown)+"s");return}
- slideT=.48;slideCooldown=isEndlessRun()?0:1;inv=Math.max(inv,.28);markPowerLessonUsed("slide");practiceMark("slide");setCue("Slide");sfx("dash");burst(player.x,player.z,cyan,9)
+ slideT=.48;slideCooldown=isEndlessRun()?0:1;inv=Math.max(inv,.28);practiceMark("slide");setCue("Slide");sfx("dash");burst(player.x,player.z,cyan,9)
 }
 function action(code){if(mode!=="playing"||endlessBreakUntil>Date.now())return;
  if(/^Digit[1-4]$/.test(code)){let option=supportPowerChoices.find(v=>v.id===selectedSupportPowers[Number(code.slice(5))-1]);if(option)action(option.code);return}
@@ -999,20 +1031,20 @@ function action(code){if(mode!=="playing"||endlessBreakUntil>Date.now())return;
   if(goal)practiceMark(goal)
  }
  let dx=facing.x,dz=facing.z;
- if((code==="ShiftLeft"||code==="ShiftRight")&&(isEndlessRun()||cool.dash<=0)){cool.dash=isEndlessRun()?0:Math.max(.75,1*Math.pow(.8,mods.dash));dashT=.25;markPowerLessonUsed("dash");if(reality?.event==="gravity"&&jumpT<=0){reality.floatV=14}dashHits.clear();for(let w of expState?.arena?.walls||expState?.main?.walls||[])w.dashHit=false;dashDir={x:dx,z:dz};inv=Math.max(inv,.4);setCue("Dash");sfx("dash");burst(player.x,player.z,cyan,6)}
+ if((code==="ShiftLeft"||code==="ShiftRight")&&(isEndlessRun()||cool.dash<=0)){cool.dash=isEndlessRun()?0:Math.max(.75,1*Math.pow(.8,mods.dash));dashT=.25;if(reality?.event==="gravity"&&jumpT<=0){reality.floatV=14}dashHits.clear();for(let w of expState?.arena?.walls||expState?.main?.walls||[])w.dashHit=false;dashDir={x:dx,z:dz};inv=Math.max(inv,.4);setCue("Dash");sfx("dash");burst(player.x,player.z,cyan,6)}
 if(code==="Space"){
  if(adv.wallT>0&&!adv.wallKick){
   airBase=jumpHeight()+adv.wallY;jumpDuration=.85;jumpT=.85;doubleUsed=false;adv.wallKick=true;adv.wallT=0;adv.wallY=0;
   comboPower("WALL KICK");setCue("Wall kick");sfx("jump");return
  }
-  if(jumpT>0&&!doubleUsed){airBase=jumpHeight();jumpDuration=.75;jumpT=.75;doubleUsed=true;markPowerLessonUsed("jump");setCue("Double jump");sfx("jump");burst(player.x,player.z,cyan,8)}
-  else if(jumpT<=0&&(isEndlessRun()||cool.jump<=0)){airBase=0;jumpDuration=zoneAt(player.x,player.z)?.type==="low"?1.25:.9;jumpT=jumpDuration;doubleUsed=false;cool.jump=isEndlessRun()?0:.75;markPowerLessonUsed("jump");setCue("Jump");sfx("jump")}
+  if(jumpT>0&&!doubleUsed){airBase=jumpHeight();jumpDuration=.75;jumpT=.75;doubleUsed=true;setCue("Double jump");sfx("jump");burst(player.x,player.z,cyan,8)}
+  else if(jumpT<=0&&(isEndlessRun()||cool.jump<=0)){airBase=0;jumpDuration=zoneAt(player.x,player.z)?.type==="low"?1.25:.9;jumpT=jumpDuration;doubleUsed=false;cool.jump=isEndlessRun()?0:.75;setCue("Jump");sfx("jump")}
 }
  if(code==="KeyE"&&(isEndlessRun()||cool.pulse<=0)){if(reality&&jumpHeight()>.4)reality.landingPulse=true;cool.pulse=isEndlessRun()?0:1;let r=6+mods.pulse*1.5,wallHit=hitTaskWalls("pulse",r,30),enemyHit=false,blockedPulse=false;for(let e of enemies)if(dist(e,player)<r){
  if(coverBetween(player,e)){blockedPulse=true;continue}if(e.dead)continue;if(damageEcho(e,45,"pulse")){e.stun=e.boss?1.2:2.5;enemyHit=true}burst(e.x,e.z,violet)}let required=expState?.main?.requiredTaskPower;if(wallHit||enemyHit&&!required)markPowerLessonUsed("pulse");particles.push({x:player.x,z:player.z,y:.2,vx:0,vz:0,vy:0,life:.4,c:cyan,ring:r});setCue(required==="pulse"&&!wallHit?"Stun Pulse · get close to an orange barrier":"Stun pulse"+(blockedPulse?" blocked by cover":""));sfx("pulse");clearDefeated()}
  if(code==="KeyF"){cool.arc=0;arcStrike()}
  if(code==="KeyR"&&(isEndlessRun()||cool.nova<=0)){cool.nova=isEndlessRun()?0:1;novaBurst()}
- if(code==="KeyQ"&&(isEndlessRun()||cool.slow<=0)){cool.slow=isEndlessRun()?0:1;slowT=4+mods.field;if(enemies.some(e=>!e.dead&&dist(e,player)<14))markPowerLessonUsed("slow");setCue("Time field");sfx("slow");banner("TIME FIELD ACTIVE")}
+ if(code==="KeyQ"&&(isEndlessRun()||cool.slow<=0)){cool.slow=isEndlessRun()?0:1;slowT=4+mods.field;let lessonTarget=enemies.some(e=>!e.dead&&e.lessonEcho&&e.lessonPower==="slow"&&dist(e,player)<14);setCue(lessonTarget?"Time field · hit the slowed Echo now":"Time field");sfx("slow");banner("TIME FIELD ACTIVE")}
 if(code==="KeyB"&&(isEndlessRun()||cool.gravity<=0)){
  let targets=enemies.filter(e=>!e.dead&&dist(e,player)<12&&!coverBetween(player,e));
  if(!targets.length){setCue("No visible Echo within 12m · power not spent");return}
@@ -1024,7 +1056,7 @@ if(code==="KeyB"&&(isEndlessRun()||cool.gravity<=0)){
   if(isMissionTarget){e.gravityPulled=true;pulledMissionTargets++}
   burst(e.x,e.z,violet,5)
  }
-  cool.gravity=isEndlessRun()?0:1;markPowerLessonUsed("gravity");
+  cool.gravity=isEndlessRun()?0:1;let lessonTarget=targets.some(e=>e.lessonEcho&&e.lessonPower==="gravity");if(lessonTarget&&expState?.main?.lessonTrial?.power==="gravity")expState.main.lessonTrial.hit=true;if(pulledMissionTargets||lessonTarget)markPowerLessonUsed("gravity");
   if(pulledMissionTargets){flowNotice("GRAVITY LATCH · STRIKE THE MARKED ECHOES",1.8);setCue("Echoes pulled · strike each marked target")}
   else setCue("Gravity pull · Echoes interrupted");sfx("slow");clearDefeated()
 }
@@ -1609,7 +1641,15 @@ function tick(dt){
   if(h.age>=h.warn){
    let gap=hazardGap(h,player);
    if(gap<1.1)h.near=true;
-   if(gap<.38&&(dashT>0||jumpT>0||slideT>0)&&!hazardCovered(h,player))h.perfect=true;
+   if(gap<.38&&!hazardCovered(h,player)){
+    let lessonPower=h.lessonPower,lessonAction=lessonPower==="dash"?dashT>0:lessonPower==="jump"?jumpT>0:lessonPower==="slide"?slideT>0:false;
+    if(lessonPower){
+     if(lessonAction){
+      h.perfect=true;
+      if(!h.lessonSuccess){h.lessonSuccess=true;let lesson=expState?.main?.lessonTrial;if(lesson?.id===h.lessonTrialId)lesson.hit=true;markPowerLessonUsed(lessonPower);setCue(({dash:"Dash dodge complete",jump:"Jump dodge complete",slide:"Slide dodge complete"})[lessonPower]||"Power dodge complete")}
+     }
+    }else if(dashT>0||jumpT>0||slideT>0)h.perfect=true
+   }
    if(gap<.38&&!h.hit&&jumpT<.12&&slideT<=0&&inv<=0&&!hazardCovered(h,player)){h.hit=true;damage(22+Math.min(12,stage),h)}
   }
  }
@@ -2250,6 +2290,9 @@ const taskTypes=["sequence","salvage","scan","hunt","sync","surge","survey","sup
 const taskGoals={sequence:3,salvage:2,scan:7,hunt:1,sync:2,surge:8};
 function isFieldTask(o){return !!o&&taskTypes.includes(o.type)}
 function taskPoint(o){
+ if(o.lessonTrial?.type==="echo")return enemies.find(e=>!e.dead&&e.lessonTrialId===o.lessonTrial.id)||o.lessonTrial.point;
+ if(o.lessonTrial?.point)return o.lessonTrial.point;
+ if(o.type==="evade")return hazards.find(h=>h.taskEvade)||null;
  if(["eliminate","powerhunt","streak"].includes(o.type))return enemies.filter(e=>!e.dead&&!e.boss&&!e.dummy&&!e.rival).sort((a,b)=>dist(a,player)-dist(b,player))[0]||null;
  if(o.type==="evade")return null;
  if(o.type==="counterhunt")return enemies.find(e=>!e.dead&&(e.taskExpectedPower||o.bossGate&&e.boss))||null;
@@ -2303,7 +2346,8 @@ function tickFieldTask(o,dt){
   if(runType==="staged"){
    if(o.hazardT<=0&&!hazards.some(h=>h.taskEvade)){
     let a=rand(0,Math.PI*2),d=rand(4.5,6.5),p=safePoint(player.x+Math.cos(a)*d,player.z+Math.sin(a)*d);
-    hazards.push({type:"burst",x:p.x,z:p.z,r:2.2+Math.min(.65,(o.campaignWithin||0)*.07),age:0,warn:3,life:3.8,hit:false,near:false,taskEvade:true});
+    let lessonPower=runType==="staged"?campaignPendingManeuverLesson(o):null;
+    hazards.push({type:"burst",x:p.x,z:p.z,r:2.2+Math.min(.65,(o.campaignWithin||0)*.07),age:0,warn:3,life:3.8,hit:false,near:false,taskEvade:true,lessonPower});
     o.hazardT=8;banner("DODGE MARKED · 3 SECONDS TO MOVE");sfx("warn")
    }
    return
@@ -2351,7 +2395,7 @@ function taskHint(o){
  if(o.type==="counterhunt")return counterhuntAction(o);
  if(o.type==="gates")return "Follow the arrow and run through every marker.";
  if(o.type==="hold")return "Reach the marked ring and stay inside until the bar fills.";
- if(o.type==="evade")return "Move out of the orange warning zones. Jump or dash when they flash.";
+ if(o.type==="evade"){let lesson=runType==="staged"?campaignPendingManeuverLesson(o):null;return lesson?powerLessonInstruction(o):"Move out of the orange warning zones. Jump or dash when they flash."}
  if(o.type==="branch")return o.sub?taskHint(o.sub):"Choose the fight marker or the scan marker. Press G when you reach it.";
  if(o.requiredTaskPower==="nova")return "Use Nova Burst (R) on each marked enemy.";
  if(o.type==="eliminate")return "Defeat any Echoes. Press F or click to strike; E pulses; R bursts; SHIFT dashes.";
@@ -2436,6 +2480,7 @@ function quickObjectiveAction(o){
  if(!o)return "Follow the marker to your next task.";
  if(o.rewindMission?.active&&!o.rewindMission.done)return campaignRewindAction(o);
  if(o.cloneLesson)return cloneLessonAction(o);
+ if(runType==="staged"&&o.type==="evade"&&campaignPendingManeuverLesson(o))return powerLessonInstruction(o);
  if(o.type==="echoLink"&&(!o.q||!o.p))return touchDevice?"Move through the marked trap. Return to the blue ring and tap Rewind. Strike when your clone distracts the enemy.":"Move through the marked trap. Return to the blue ring and press C. Strike when your clone distracts the enemy.";
  if(o.type==="reality")return reality?.open?(touchDevice?"Follow the marker to the rift and tap the prompt.":"Follow the marker to the rift and press G."):"Dodge enemies and hazards until the rift opens.";
  let line=({
@@ -2472,6 +2517,7 @@ function quickObjectiveAction(o){
 }
 function objectiveProgressText(o){
  if(o.rewindMission?.active&&!o.rewindMission.done){let m=o.rewindMission;if(m.type==="echoStrike")return "Clone strikes: "+(m.targetDefeated?"Echo defeated":"record a hit · rewind");if(m.type==="echoBreak")return "Clone breach: "+(m.targetDefeated?"barrier broken":"record a hit · rewind");if(m.type==="echoHold")return "Clone switch: "+(m.targetDefeated?"both plates active":"reach cyan as Echo holds violet");if(m.type==="echoVolley")return "Clone volley: "+(m.targetDefeated?"group cleared":"record Arc · rewind");return "CLONE MARKERS: "+m.echoProgress+" / "+m.gates.length}
+ if(runType==="staged"&&o.progress>=o.goal){let trial=o.lessonTrial,id=trial?.power||(o.powerLessons||[]).find(v=>v!=="rewind"&&!o.powerLessonUsed?.[v]);if(id){let name=({arc:"Arc Strike",dash:"Dash",jump:"Jump",slide:"Slide",pulse:"Stun Pulse",slow:"Time Field",nova:"Nova Burst",gravity:"Gravity Pull",ultimateSkill:"Timeline Break"})[id]||id;if(trial?.hit)return trial.type==="echo"?name+" landed · finish the marked Echo":"Good dodge · "+name+" lesson complete";return trial?.type==="hazard"?"Power practice · use "+name+" when the blast reaches you":"Power practice · use "+name+" on the marked Echo"}}
  if(o.cloneLesson)return o.replayTriggered?"ENEMY DISTRACTED · STRIKE NOW":o.linkArmed?"CLONE REPLAYING":"MOVE → REWIND → STRIKE";
  if(o.type==="challenge")return "Enemies defeated: "+Math.max(0,defeated-o.kills)+" / "+o.goal;
  if(o.type==="defense")return "Relay health: "+Math.ceil(o.integrity)+"% · hold progress "+Math.floor(o.progress)+" / "+Math.floor(o.goal);
@@ -2490,7 +2536,7 @@ function objectiveProgressText(o){
  }
  if(o.type==="echoLink")return "Enemies defeated: "+Math.floor(o.progress)+" / "+o.goal+" · "+(o.replayTriggered?"enemy distracted · Arc Strike now":o.linkArmed?"clone is replaying":"record route, rewind, then strike");
  if(o.type==="streak")return "Enemies defeated: "+Math.floor(o.progress)+" / "+o.goal+(o.progress>0&&o.streakT>0?" · "+Math.ceil(o.streakT)+"s left":"");
- if(o.type==="evade")return "Blasts dodged: "+Math.floor(o.progress)+" / "+o.goal;
+ if(o.type==="evade"){let lesson=runType==="staged"?campaignPendingManeuverLesson(o):null;let name=({dash:"Dash",jump:"Jump",slide:"Slide"})[lesson];return "Blasts dodged: "+Math.floor(o.progress)+" / "+o.goal+(name?" · use "+name+" on the next flash":"")}
  if(o.type==="gates")return "Markers passed: "+Math.floor(o.progress)+" / "+o.goal;
  if(o.type==="breach")return "Barriers broken: "+Math.floor(o.progress)+" / "+o.goal;
  if(o.type==="ambush")return o.started?"Group "+(o.ambushWave||0)+" · enemies defeated: "+Math.floor(o.progress)+" / "+o.goal:"Reach the marker to start the fight.";
@@ -2506,6 +2552,7 @@ function objectiveProgressText(o){
 function hudObjectiveProgress(o){
  if(!touchDevice)return objectiveProgressText(o);
  if(o.rewindMission?.active&&!o.rewindMission.done){let m=o.rewindMission;if(m.type==="echoStrike")return m.targetDefeated?"ECHO DEFEATED":"RECORD ARC STRIKE · REWIND";if(m.type==="echoBreak")return m.targetDefeated?"BARRIER BROKEN":"RECORD ARC STRIKE · REWIND";if(m.type==="echoHold")return m.targetDefeated?"SWITCHES ACTIVE":"CLONE HOLDS VIOLET · REACH CYAN";if(m.type==="echoVolley")return m.targetDefeated?"GROUP CLEARED":"RECORD ARC · REWIND";return "CLONE MARKERS "+m.echoProgress+" / "+m.gates.length}
+ if(runType==="staged"&&o.progress>=o.goal){let trial=o.lessonTrial,id=trial?.power||(o.powerLessons||[]).find(v=>v!=="rewind"&&!o.powerLessonUsed?.[v]);if(id){let name=({arc:"ARC STRIKE",dash:"DASH",jump:"JUMP",slide:"SLIDE",pulse:"STUN PULSE",slow:"TIME FIELD",nova:"NOVA BURST",gravity:"GRAVITY PULL",ultimateSkill:"TIMELINE BREAK"})[id]||String(id).toUpperCase();if(trial?.hit)return trial.type==="echo"?name+" HIT · FINISH ECHO":"DODGE COMPLETE · "+name;return trial?.type==="hazard"?"USE "+name+" WHEN THE BLAST REACHES YOU":"USE "+name+" ON THE MARKED ECHO"}}
  if(o.cloneLesson||o.type==="ambush"&&!o.started)return "";
  if(o.type==="counterhunt"){
   let key=enemies.find(e=>!e.dead&&e.taskExpectedPower)?.taskExpectedPower;
@@ -2515,7 +2562,7 @@ function hudObjectiveProgress(o){
  if(o.type==="streak"&&o.progress>0)return Math.floor(o.progress)+" / "+o.goal+" · "+Math.ceil(o.streakT)+"s";
  if(o.type==="sync"&&o.step===1)return "1 / "+o.goal+" · "+Math.ceil(Math.max(0,o.deadline))+"s";
  if(o.type==="powerhunt")return o.kinds.length+" / "+o.goal+" ATTACK TYPES";
- return Math.floor(o.progress||0)+" / "+Math.floor(o.goal||1)+(o.type==="evade"?" DODGES":"")
+ let base=Math.floor(o.progress||0)+" / "+Math.floor(o.goal||1)+(o.type==="evade"?" DODGES":"");if(o.type==="evade"){let lesson=runType==="staged"?campaignPendingManeuverLesson(o):null;if(lesson)base+=" · USE "+String(lesson).toUpperCase()}return base
 }
 
 const combatTasks=["eliminate","powerhunt","streak","ambush","breach","counterhunt"];

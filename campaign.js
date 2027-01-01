@@ -3,7 +3,7 @@ let campaignSelected=1;
 let campaignCheckpointT=0;
 const campaignMapVersion=14;
 const campaignBasicLevels=10;
-const campaignPowerLessonVersion=8;
+const campaignPowerLessonVersion=9;
 const campaignChapterRules=[
  {type:"echoLink",name:"Distract and strike",detail:"Move through the marked trap, rewind to send your clone, then strike while the enemy is distracted."},
  {type:"evade",name:"Precision dodge",detail:"Read each warning and dodge at the last safe moment."},
@@ -44,6 +44,11 @@ function campaignPowerLessons(level){
   6:["rewind","nova"],7:["rewind","gravity"],8:["rewind","ultimateSkill"],9:["rewind","arc","pulse","nova"],10:["rewind","arc"]
  };
  return (lessons[level]||["rewind"]).slice()
+}
+function campaignPendingManeuverLesson(o){
+ if(!o)return null;
+ campaignSyncPowerLessons(o,Number(o.campaignLevel)||stage);
+ return (o.powerLessons||[]).find(id=>["dash","jump","slide"].includes(id)&&!o.powerLessonUsed?.[id])||null
 }
 function campaignPowerAttackKinds(level=100){
  let kinds=["arc","dash"];
@@ -204,6 +209,7 @@ function campaignObjectiveReady(o){
   campaignSyncPowerLessons(o,Number(o.campaignLevel)||stage);
   if(o.powerLessons.includes("rewind")&&!o.rewindMission?.done)return false;
   if(o.powerLessons.some(id=>id!=="rewind"&&!o.powerLessonUsed?.[id]))return false;
+  if(o.lessonTrial||enemies.some(e=>!e.dead&&e.lessonEcho&&e.lessonTaskId===o.taskId))return false;
  }
  if(o.type==="gates"&&Number(o.step||0)<o.goal)return false;
  if(o.type==="breach"&&(!Array.isArray(o.walls)||o.walls.length===0||o.walls.length<o.goal||o.walls.some(w=>!w.broken)))return false;
@@ -448,20 +454,36 @@ function campaignCheckpointTick(dt){
 }
 function campaignLessonTick(dt){
  let o=expState?.main;
- if(!o||o.cloneLesson||o.done||o.progress<o.goal||!(o.powerLessons||[]).some(id=>!o.powerLessonUsed?.[id]))return;
+ if(!o||o.cloneLesson||o.done||o.progress<o.goal)return;
+ campaignSyncPowerLessons(o,stage);
+ let remaining=(o.powerLessons||[]).filter(id=>!o.powerLessonUsed?.[id]);
+ if(!remaining.length)return;
+ if(o.lessonTrial){
+  let active=o.lessonTrial.type==="echo"?enemies.some(e=>!e.dead&&e.lessonTrialId===o.lessonTrial.id):hazards.some(h=>h.lessonTrialId===o.lessonTrial.id);
+  if(active)return;
+  o.lessonTrial=null
+ }
  if(enemies.some(e=>!e.dead))return;
  if(o.powerLessons.includes("rewind")&&!o.powerLessonUsed?.rewind&&o.type!=="echoLink"){
   if(!o.rewindMission?.active&&!o.rewindMission?.done)campaignStartRewindMission(o,stage);
   return
  }
- // A completed objective must still provide a target for an unfinished power lesson.
+ let id=(o.powerLessons||[]).find(power=>!o.powerLessonUsed?.[power]);
  o.lessonSpawnT=Math.max(0,(o.lessonSpawnT??3)-dt);
  if(o.lessonSpawnT>0)return;
+ let trialId=(o.lessonTrialSerial||0)+1;o.lessonTrialSerial=trialId;
+ if(id==="jump"||id==="slide"){
+  let point={x:player.x,z:player.z},isJump=id==="jump";
+  hazards.push({type:"burst",x:point.x,z:point.z,r:2.35,age:0,warn:2.1,life:3.05,hit:false,near:false,lessonTrialId:trialId,lessonPower:id});
+  o.lessonTrial={id:trialId,type:"hazard",power:id,point,hit:false};o.lessonSpawnT=3;
+  setCue(isJump?"Jump when the orange blast flashes":"Slide when the orange blast flashes");
+  return
+ }
  let e=campaignSpawnEcho(false);if(!e)return;
  e.lessonEcho=true;e.shield=null;e.taskExpectedPower=null;e.taskPowerBroken=false;e.marked=true;
- e.lessonPower=(o.powerLessons||[]).find(id=>!o.powerLessonUsed?.[id])||null;
- e.stun=5;e.attackCD=9;o.lessonSpawnT=3;
- banner("PRACTICE ECHO · USE THE HIGHLIGHTED POWER")
+ e.lessonPower=id||null;e.lessonTrialId=trialId;e.lessonTaskId=o.taskId;
+ e.stun=5;e.attackCD=9;o.lessonTrial={id:trialId,type:"echo",power:id,point:{x:e.x,z:e.z},hit:false};o.lessonSpawnT=3;
+ setCue("Use the shown power on the marked Echo, then finish it")
 }
 function campaignAmbientHazardTick(dt){
  let e=expState,o=e?.main;
