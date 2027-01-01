@@ -180,6 +180,17 @@ function realityTick(dt){
   if(friend.t>=.1){friend.t=0;friend.index=(friend.index+1)%friend.frames.length}
    let p=friend.frames[friend.index];
    let rewindTrial=runType==="staged"?expState?.main?.rewindMission:null;
+  if(rewindTrial?.active&&rewindTrial.awaitingEcho&&rewindTrial.type==="echoStrike"&&rewindTrial.target&&!rewindTrial.target.dead&&!rewindTrial.echoHit&&p.action==="KeyF"&&dist(rewindTrial.target,p)<10.8&&!coverBetween(p,rewindTrial.target)){
+   rewindTrial.echoHit=true;rewindTrial.echoDamageWindow=true;
+   damageEcho(rewindTrial.target,Math.max(60,rewindTrial.target.hp||0),"arc");
+   rewindTrial.echoDamageWindow=false;
+   flowNotice("YOUR CLONE REPLAYED ARC STRIKE",1.6);banner("ECHO STRIKE · YOUR PAST ATTACKS");sfx("clone")
+  }
+  if(rewindTrial?.active&&rewindTrial.awaitingEcho&&rewindTrial.type==="echoVolley"&&!rewindTrial.echoHit&&p.action==="KeyF"){
+   let targets=(rewindTrial.targets||[]).filter(target=>!target.dead),inRange=targets.length&&targets.every(target=>dist(target,p)<10.8&&!coverBetween(p,target));
+   if(inRange){rewindTrial.echoHit=true;rewindTrial.echoDamageWindow=true;for(let target of targets)damageEcho(target,Math.max(62,target.hp||0),"arc");rewindTrial.echoDamageWindow=false;rewindTrial.targetDefeated=rewindTrial.targets.every(target=>target.dead);flowNotice(rewindTrial.targetDefeated?"YOUR CLONE'S ARC CLEARED THE GROUP":"YOUR CLONE HIT THE ECHO GROUP",1.8);banner(rewindTrial.targetDefeated?"ECHO VOLLEY · GROUP CLEARED":"ECHO VOLLEY · CLONE ATTACK");sfx("clone")}
+  }
+  if(rewindTrial?.active&&rewindTrial.awaitingEcho&&rewindTrial.type==="echoBreak")campaignEchoMissionWallHit(rewindTrial,p);
   if(rewindTrial?.active&&rewindTrial.type==="strike"&&rewindTrial.awaitingEcho&&rewindTrial.target&&!rewindTrial.target.dead&&!rewindTrial.echoHit&&dist(rewindTrial.target,p)<3.2){
    rewindTrial.echoHit=true;rewindTrial.target.stun=Math.max(rewindTrial.target.stun||0,3.5);rewindTrial.target.faceTarget=Math.atan2(p.z-rewindTrial.target.z,p.x-rewindTrial.target.x);
    flowNotice("YOUR ECHO TAGGED THE TARGET · ARC STRIKE",2.2);banner("ECHO TAG · FINISH WITH ARC STRIKE");sfx("shield")
@@ -187,7 +198,8 @@ function realityTick(dt){
    if(rewindTrial?.active&&rewindTrial.awaitingEcho){
     let gate=rewindTrial.gates[rewindTrial.echoProgress];
     if(gate&&Math.hypot(p.x-gate.x,p.z-gate.z)<1.9){
-     rewindTrial.echoProgress++;flowNotice("YOUR ECHO COPIED GATE "+rewindTrial.echoProgress+" / "+rewindTrial.gates.length,1.1);sfx("near")
+     rewindTrial.echoProgress++;flowNotice("YOUR ECHO COPIED GATE "+rewindTrial.echoProgress+" / "+rewindTrial.gates.length,1.1);sfx("near");
+     if(rewindTrial.type==="echoHold"){rewindTrial.echoPlateHeld=true;rewindTrial.echoPlateUntil=total+(rewindTrial.plateSeconds||4.5);flowNotice("ECHO HOLDING VIOLET · REACH CYAN",1.8);banner("YOUR CLONE IS HOLDING THE SWITCH")}
     }
    }
    let task=["staged","endless"].includes(runType)&&expState?.main?.type==="echoLink"?expState.main:null;
@@ -209,7 +221,7 @@ function realityTick(dt){
    }
    friend.hitT=(friend.hitT||0)-dt;
    if(friend.hitT<=0){
-    let e=enemies.find(v=>!v.dead&&v!==baitTarget&&dist(v,p)<3&&!coverBetween(p,v));
+    let e=enemies.find(v=>!v.dead&&v!==baitTarget&&!(rewindTrial?.active&&(rewindTrial.type==="echoStrike"&&v===rewindTrial.target||rewindTrial.type==="echoVolley"&&rewindTrial.targets?.includes(v)))&&dist(v,p)<3&&!coverBetween(p,v));
     if(e){damageEcho(e,20,"pulse");friend.hitT=.8}
    }
    if(task?.linkArmed&&!task.cloneLesson&&baitTarget&&Math.hypot(p.x-task.q.x,p.z-task.q.z)<1.9&&dist(baitTarget,p)<2.4){
@@ -230,11 +242,18 @@ function realityTick(dt){
      if(rewindTrial.type==="strike"){
       if(rewindTrial.targetDefeated)campaignCompleteRewindMission(expState.main,rewindTrial);
       else{banner("ECHO TAG COMPLETE · ARC STRIKE THE GOLD ECHO");flowNotice("YOUR PAST OPENED THE SHOT · FINISH THE ECHO",2)}
+     }else if(["echoStrike","echoBreak","echoVolley"].includes(rewindTrial.type)){
+      if(rewindTrial.targetDefeated)campaignCompleteRewindMission(expState.main,rewindTrial);
+      else{rewindTrial.playerProgress=0;rewindTrial.echoProgress=0;rewindTrial.echoHit=false;rewindTrial.startedAt=total;banner("ECHO DID NOT FINISH THE JOB · RECORD AGAIN");flowNotice(rewindTrial.type==="echoStrike"?"PASS THE MARKER, RECORD ARC ON THE ECHO, THEN REWIND":rewindTrial.type==="echoBreak"?"PASS THE MARKER, RECORD ARC ON THE BARRIER, THEN REWIND":"RECORD ARC NEAR THE MARKED GROUP, THEN REWIND",2)}
+     }else if(rewindTrial.type==="echoHold"){
+      rewindTrial.playerProgress=0;rewindTrial.echoProgress=0;rewindTrial.echoPlateHeld=false;rewindTrial.echoPlateUntil=0;rewindTrial.startedAt=total;banner("SWITCH TIMED OUT · SEND YOUR CLONE AGAIN");flowNotice("CROSS VIOLET, REWIND, THEN REACH THE CYAN SWITCH",2)
      }else campaignCompleteRewindMission(expState.main,rewindTrial)
     }else{
      rewindTrial.playerProgress=0;rewindTrial.echoProgress=0;rewindTrial.startedAt=total;
      rewindTrial.powerUsedAt=0;rewindTrial.echoHit=false;
-     banner("ECHO MISSED THE GATES · RECORD THE ROUTE AGAIN");flowNotice("CROSS EVERY CYAN GATE, RETURN TO START, THEN REWIND",2)
+     if(["echoStrike","echoBreak","echoVolley","echoHold"].includes(rewindTrial.type)){
+      rewindTrial.echoPlateHeld=false;rewindTrial.echoPlateUntil=0;banner("CLONE MISSED THE MARKER · RECORD AGAIN");flowNotice(rewindTrial.type==="echoStrike"?"PASS THE MARKER, RECORD ARC ON THE ECHO, THEN REWIND":rewindTrial.type==="echoBreak"?"PASS THE MARKER, RECORD ARC ON THE BARRIER, THEN REWIND":rewindTrial.type==="echoVolley"?"RECORD ARC NEAR THE MARKED GROUP, THEN REWIND":"CROSS VIOLET, REWIND, THEN REACH CYAN",2)
+     }else{banner("ECHO MISSED THE GATES · RECORD THE ROUTE AGAIN");flowNotice("CROSS EVERY CYAN GATE, RETURN TO START, THEN REWIND",2)}
     }
    }
    r.friend=null

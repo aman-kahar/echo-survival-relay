@@ -1,7 +1,7 @@
 // Staged campaign progression, chapter maps, level selection and saved resume.
 let campaignSelected=1;
 let campaignCheckpointT=0;
-const campaignMapVersion=13;
+const campaignMapVersion=14;
 const campaignBasicLevels=10;
 const campaignPowerLessonVersion=8;
 const campaignChapterRules=[
@@ -32,6 +32,12 @@ function campaignRewindSeconds(level){return Math.min(6,3+Math.floor(Math.max(0,
 function campaignRewindGateCount(level){return Math.min(5,1+Math.floor(Math.max(0,level-1)/10))}
 function campaignRewindPower(level){return level<=10?null:["dash","jump","slide","arc"][Math.floor((level-11)/10)%4]}
 function campaignRewindPowerName(id){return ({dash:"Dash",jump:"Jump",slide:"Slide",arc:"Arc Strike"})[id]||""}
+function campaignEchoMissionType(level){
+ // Every Campaign stage makes the player's recorded past part of the win condition.
+ // The Echo learns a new job over the first chapter: follow, distract, attack,
+ // break, hold a switch, then clear a group. Later chapters remix those jobs.
+ return ["route","strike","echoStrike","echoBreak","echoHold","echoVolley","echoStrike","echoBreak","echoHold","echoVolley"][(Math.max(1,level)-1)%10]
+}
 function campaignPowerLessons(level){
  let lessons={
   1:["rewind","arc"],2:["rewind","dash"],3:["rewind","jump","slide"],4:["rewind","pulse"],5:["rewind","slow"],
@@ -171,7 +177,8 @@ function campaignBuildMap(chapter,origin=player){
  return layout
 }
 function campaignLevelName(level){
- return "LEVEL "+String(level).padStart(2,"0")+" · "+objectiveText(campaignObjectivePreview(level));
+ let names={route:"Copy the Echo Route",strike:"Distract and Strike",echoStrike:"Clone Strike",echoBreak:"Echo Breach",echoHold:"Echo Switch",echoVolley:"Echo Volley"},echo=names[campaignEchoMissionType(level)]||"Rewind and Clone";
+ return "LEVEL "+String(level).padStart(2,"0")+" · "+echo+" · "+objectiveText(campaignObjectivePreview(level));
 }
 function campaignObjectiveType(level){
  let chapter=campaignChapter(level),within=(level-1)%10;
@@ -194,8 +201,7 @@ function campaignObjectiveReady(o){
  if(!o||!Number.isFinite(Number(o.goal))||Number(o.goal)<=0||Number(o.progress||0)+1e-6<Number(o.goal))return false;
  if(runType==="staged"){
   campaignSyncPowerLessons(o,Number(o.campaignLevel)||stage);
-  if(o.powerLessons.includes("rewind")&&o.type!=="echoLink"&&!o.rewindMission?.done)return false;
-  if(o.powerLessons.includes("rewind")&&o.type==="echoLink"&&!o.powerLessonUsed?.rewind)return false;
+  if(o.powerLessons.includes("rewind")&&!o.rewindMission?.done)return false;
   if(o.powerLessons.some(id=>id!=="rewind"&&!o.powerLessonUsed?.[id]))return false;
  }
  if(o.type==="gates"&&Number(o.step||0)<o.goal)return false;
@@ -306,16 +312,27 @@ function campaignRelinkCheckpoint(state){
  let main=state.expState?.main;
  for(let wall of main?.walls||[]){let b=wall.block;if(b)wall.block=blocksByPosition.get(b[0]+","+b[1])||b}
  let rewind=main?.rewindMission;
- if(rewind?.type==="strike"&&rewind.active){
+ if(rewind?.type==="echoVolley"&&rewind.active){
+  rewind.targets=(state.enemies||[]).filter(e=>e.rewindMissionTarget&&e.rewindMissionId===rewind.level);
+  rewind.target=rewind.targets[0]||null;
+  if(!rewind.targets.length&&!rewind.targetDefeated){rewind.type="route";rewind.kind="Echo Route";rewind.awaitingEcho=false;rewind.playerProgress=0;rewind.echoProgress=0;rewind.startedAt=state.total||0}
+ }
+ if(["strike","echoStrike"].includes(rewind?.type)&&rewind.active){
   let target=(state.enemies||[]).find(e=>e.rewindMissionTarget&&e.rewindMissionId===rewind.level);
   if(target)rewind.target=target;
   else if(!rewind.targetDefeated){rewind.type="route";rewind.kind="Echo Route";rewind.target=null;rewind.awaitingEcho=false;rewind.echoHit=false;rewind.playerProgress=0;rewind.echoProgress=0;rewind.startedAt=state.total||0;rewind.powerUsedAt=0}
+ }
+ if(rewind?.type==="echoBreak"&&rewind.active&&rewind.wall?.block){
+  let b=rewind.wall.block,linked=blocksByPosition.get(b[0]+","+b[1]);
+  if(linked)rewind.wall.block=linked;
+  else if(!rewind.wall.broken){rewind.type="route";rewind.kind="Echo Route";rewind.wall=null;rewind.awaitingEcho=false;rewind.playerProgress=0;rewind.echoProgress=0;rewind.startedAt=state.total||0}
  }
  if(state.reality)state.reality.moving=(state.reality.moving||[]).map(b=>blocksByPosition.get(b[0]+","+b[1])||b)
 }
 function campaignMigrateCheckpointMap(state,level){
  let layout=campaignBuildMap(campaignChapter(level),state.player||player),preserved=[];
  for(let wall of state.expState?.main?.walls||[])if(!wall.broken&&wall.block)preserved.push(wall.block);
+ let echoWall=state.expState?.main?.rewindMission?.wall;if(echoWall&&!echoWall.broken&&echoWall.block)preserved.push(echoWall.block);
  for(let block of state.reality?.moving||[])preserved.push(block);
  preserved=[...new Set(preserved)];
  layout=layout.filter(b=>preserved.every(p=>Math.abs(b[0]-p[0])>=(b[2]+p[2])/2+.25||Math.abs(b[1]-p[1])>=(b[4]+p[4])/2+.25));
@@ -382,6 +399,7 @@ function campaignBeginLevel(level){
   if(o.type==="echoLink")spawnEchoBaitTarget(o,true);
  }else if(o.type==="echoLink")spawnEchoBaitTarget(o,true);
  else if(!["evade","hunt","ambush"].includes(o.type))campaignSpawnEcho(true,o.p);
+ campaignStartRewindMission(o,level);
  if(o.type==="evade")o.hazardT=12;
  campaignDecorateLayout();campaignCheckpointT=9;
   banner(o.bossGate?"BOSS · "+objectiveText(o).toUpperCase()+" · "+reality.boss.toUpperCase():objectiveText(o).toUpperCase());sfx("stage");
@@ -415,6 +433,8 @@ function campaignSaveCheckpoint(state){
 }
 function campaignCheckpointTick(dt){
  if(runType!=="staged"||mode!=="playing")return;
+ let main=expState?.main;
+ if(main&&!main.rewindMission)campaignStartRewindMission(main,stage);
  campaignLessonTick(dt);
  campaignDifficultyTick(dt);
  campaignRewindMissionTick(dt);
@@ -467,53 +487,100 @@ function campaignAmbientHazardTick(dt){
  if(made){let name=hazardType==="burst"?"BLAST ZONE":hazardType==="ring"?"SHOCKWAVE":"SWEEP BEAM";banner(made>1?name+"S · FIND A CLEAR LANE":name+" · WATCH THE WARNING, THEN DODGE");sfx("warn")}
 }
 function campaignStartRewindMission(o,level){
- let strikeDrill=level%3===2,routePattern=Math.floor((level-1)/3)%3,count=strikeDrill?1:Math.max(campaignRewindGateCount(level),routePattern===2?2:1),home={x:player.x,z:player.z},gates=[],last=home;
- let turn=(level%2?1:-1),base=playerFace;
- for(let i=0;i<count;i++){
+ if(!o||o.rewindMission?.active||o.rewindMission?.done)return o?.rewindMission||null;
+ let type=campaignEchoMissionType(level),home={x:player.x,z:player.z},gates=[],last=home;
+ let count=type==="route"?campaignRewindGateCount(level):1,base=playerFace,turn=level%2?1:-1;
+ if(["echoStrike","echoBreak","echoHold","echoVolley"].includes(type)){
+  let chosen=null;
+  for(let offset of [0,.35,-.35,.7,-.7,1.05,-1.05,Math.PI]){
+   let angle=base+offset,gate=safePoint(home.x+Math.cos(angle)*3.1,home.z+Math.sin(angle)*3.1),target=safePoint(home.x+Math.cos(angle)*6.3,home.z+Math.sin(angle)*6.3);
+   if(dist(home,gate)>2.2&&dist(gate,target)>2.1&&guideSegmentClear(home,gate)&&guideSegmentClear(gate,target)){chosen={gate,target,angle};break}
+  }
+  chosen||={gate:safePoint(home.x+Math.cos(base)*3,home.z+Math.sin(base)*3),target:safePoint(home.x+Math.cos(base)*6,home.z+Math.sin(base)*6),angle:base};
+  gates.push(chosen.gate);last=chosen.target;base=chosen.angle
+ }else for(let i=0;i<count;i++){
   let step=i===0?3.1:2.05,preferred=base+(i===0?0:turn*(.5+.12*(i%2))),chosen=null;
   for(let offset of [0,.35,-.35,.7,-.7,1.05,-1.05,Math.PI]){
    let a=preferred+offset,q=safePoint(last.x+Math.cos(a)*step,last.z+Math.sin(a)*step);
    if(dist(last,q)>1.65&&(!gates.length||gates.every(g=>dist(g,q)>1.45))&&guideSegmentClear(last,q)){chosen=q;break}
   }
-  chosen||=safePoint(last.x+Math.cos(preferred)*step,last.z+Math.sin(preferred)*step);
-  gates.push(chosen);last=chosen
+  chosen||=safePoint(last.x+Math.cos(preferred)*step,last.z+Math.sin(preferred)*step);gates.push(chosen);last=chosen
  }
- let tier=Math.floor((level-1)/20),names=["Copy the Route","Weave Through Markers","Cross More Markers","Use a Power on the Route","Long Route"],power=campaignRewindPower(level);
- let routeKind=names[Math.min(4,Math.max(tier,routePattern))],kind=strikeDrill?"Distract and Strike":routeKind;
- let mission={active:true,done:false,kind,type:strikeDrill?"strike":"route",level,home,gates,playerProgress:0,echoProgress:0,awaitingEcho:false,startedAt:total,power,powerUsedAt:0,recordSeconds:Math.min(6.3,Math.max(campaignRewindSeconds(level),3.2+count*.55+(power?.45:0)))};
+ let power=type==="route"?campaignRewindPower(level):null;
+ let kinds={route:"Echo Route",strike:"Echo Feint",echoStrike:"Echo Takedown",echoBreak:"Echo Breach",echoHold:"Echo Switch",echoVolley:"Echo Volley"};
+ let recordSeconds=["echoBreak","echoHold","echoVolley"].includes(type)?Math.min(6,Math.max(4.8,campaignRewindSeconds(level))):type==="echoStrike"?Math.min(5.8,Math.max(4.2,campaignRewindSeconds(level))):Math.min(6.3,Math.max(campaignRewindSeconds(level),3.2+count*.55+(power?.45:0)));
+ let mission={active:true,done:false,kind:kinds[type]||"Echo Route",type,level,home,gates,playerProgress:0,echoProgress:0,awaitingEcho:false,startedAt:total,power,powerUsedAt:0,recordSeconds,echoHit:false,targetDefeated:false};
  o.rewindMission=mission;
- if(strikeDrill){
+ if(type==="strike"){
   let target=campaignSpawnEcho(false,gates[0],0);
-  if(target){
-   target.kind="hunter";target.shield=null;target.maxHp=55;target.hp=55;target.marked=true;target.rewindMissionTarget=true;target.rewindMissionId=level;target.stun=10;target.attackCD=12;target.specialCD=20;mission.target=target;
-   // Keep the arena active during the signature move: the tagged Echo is the
-   // objective, while a second Echo pressures the player at the same time.
-   let supportCount=stage>=41?2:1;
-   for(let slot=1;slot<=supportCount;slot++){
-    let backup=campaignSpawnEcho(false,gates[0],slot);if(!backup)continue;
-    backup.kind="hunter";backup.marked=false;backup.shield=null;backup.maxHp=76+Math.min(34,stage*.22);backup.hp=backup.maxHp;backup.stun=3.2;backup.attackCD=7;backup.specialCD=14;backup.rewindMissionSupport=true
-   }
-  }else{
-   // A full enemy pool must never leave a Rewind challenge with no target.
-   mission.type="route";mission.kind=routeKind;mission.target=null
+  if(target){campaignConfigureRewindTarget(target,mission,55);mission.target=target}
+  else{mission.type="route";mission.kind="Echo Route"}
+ }else if(type==="echoStrike"){
+  let target=campaignSpawnEcho(false,last,0);
+  if(target){campaignConfigureRewindTarget(target,mission,52);mission.target=target}
+  else{mission.type="route";mission.kind="Echo Route"}
+ }else if(type==="echoBreak"){
+  let wall=campaignCreateEchoMissionWall(last,mission);
+  if(!wall){mission.type="route";mission.kind="Echo Route"}
+ }else if(type==="echoHold"){
+  let side=base+Math.PI/2,plate=safePoint(home.x+Math.cos(side)*2.65,home.z+Math.sin(side)*2.65);
+  if(dist(home,plate)<1.8)plate=safePoint(home.x-Math.cos(side)*2.65,home.z-Math.sin(side)*2.65);
+  mission.echoPlate=gates[0];mission.playerPlate=plate;mission.echoPlateUntil=0;mission.echoPlateHeld=false;mission.plateSeconds=Math.max(2.7,4.5-Math.floor((level-1)/25)*.45)
+ }else if(type==="echoVolley"){
+  let countTargets=Math.min(3,2+Math.floor((level-1)/35));mission.targets=[];
+  for(let i=0;i<countTargets;i++){
+   let target=campaignSpawnEcho(false,last,i);
+   if(target){campaignConfigureRewindTarget(target,mission,58);target.rewindMissionStationary=true;mission.targets.push(target)}
   }
+  mission.target=mission.targets[0]||null;
+  if(mission.targets.length<countTargets){let spawned=new Set(mission.targets);enemies=enemies.filter(target=>!spawned.has(target));mission.targets=[];mission.type="route";mission.kind="Echo Route"}
  }
- let powerHint=mission.power?" Use "+campaignRewindPowerName(mission.power)+" once along the way.":"";
- let routeHint=mission.type==="strike"?" Your clone distracts the enemy. Then use Arc Strike.":" Return to the blue ring and rewind to send your clone along the route.";
- flowNotice("REWIND TASK · GO THROUGH THE MARKERS, RETURN TO THE BLUE RING, THEN REWIND."+powerHint+routeHint,3);banner(mission.kind.toUpperCase()+" · SEND YOUR CLONE")
+ let typeNow=mission.type,arcHint=touchDevice?"tap Arc Strike":"use Arc Strike (F)",rewindHint=touchDevice?"tap Rewind":"rewind (C)";
+ let hint=typeNow==="strike"?"Move through the marker, rewind, then strike the Echo your clone distracts.":typeNow==="echoStrike"?"Move through the marker. Get close to the marked Echo, "+arcHint+", then "+rewindHint+". Your clone repeats the strike.":typeNow==="echoBreak"?"Move through the marker. Get close to the marked barrier, "+arcHint+", then "+rewindHint+". Your clone repeats the hit.":typeNow==="echoHold"?"Run through the violet switch, then rewind. Your clone will hold it while you reach the cyan switch.":typeNow==="echoVolley"?"Cross the cyan marker. Get close to the marked Echo group, use "+arcHint+", then "+rewindHint+" so your clone repeats the attack.":typeNow==="route"?"Follow the markers, return to the blue ring, then rewind to send your clone along the route.":"Move through the marker, rewind, then strike the distracted Echo.";
+ flowNotice("ECHO MISSION · "+hint,4);banner(mission.kind.toUpperCase()+" · RECORD YOUR MOVE")
+}
+function campaignConfigureRewindTarget(target,mission,hp){
+ target.kind="hunter";target.shield=null;target.maxHp=hp;target.hp=hp;target.marked=true;target.rewindMissionTarget=true;target.rewindMissionId=mission.level;target.stun=12;target.attackCD=15;target.specialCD=22;
+ if(mission.type==="echoStrike")target.rewindMissionStationary=true
+}
+function campaignCreateEchoMissionWall(point,mission){
+ if(!point)return null;
+ let spot=null;
+ for(let offset of [0,.4,-.4,.8,-.8,1.2,-1.2,Math.PI]){
+  let angle=playerFace+offset,q=safePoint(point.x+Math.cos(angle)*1.2,point.z+Math.sin(angle)*1.2);
+  let free=!blocks.some(b=>Math.abs(b[0]-q.x)<b[2]/2+1.65&&Math.abs(b[1]-q.z)<b[4]/2+1.05);
+  if(free&&dist(player,q)>4.3){spot=q;break}
+ }
+ if(!spot)return null;
+ let block=[spot.x,spot.z,2.8,2.25,1.25],hp=52+Math.floor((mission.level-1)/20)*10;
+ blocks.push(block);mission.wall={x:spot.x,z:spot.z,block,hp,maxHp:hp,broken:false,echoMissionWall:true};navDirty=true;
+ return mission.wall
+}
+function campaignEchoMissionWallHit(m,frame){
+ let wall=m?.wall;
+ if(!wall||wall.broken||frame?.action!=="KeyF"||Math.hypot(frame.x-wall.x,frame.z-wall.z)>10.8||coverBetween(frame,wall,1,1,wall.block))return false;
+ wall.hp-=52;
+ floaters.push({x:wall.x,z:wall.z,y:2.6,text:wall.hp<=0?"ECHO BREACH":"ECHO HIT",life:.9,color:"#bda5ff"});
+ if(wall.hp<=0){
+  wall.broken=true;m.targetDefeated=true;m.echoProgress=1;
+  let i=blocks.indexOf(wall.block);if(i>=0)blocks.splice(i,1);
+  navDirty=true;relocations=[];shiftPlanned=false;burst(wall.x,wall.z,violet,26);sfx("burst");banner("YOUR ECHO BROKE THE BARRIER")
+ }
+ return true
 }
 function campaignCompleteRewindMission(o,m){
  if(!o||!m?.active||m.done)return;
  m.done=true;m.active=false;m.awaitingEcho=false;
  markPowerLessonUsed("rewind");
- let result=m.type==="strike"?"ECHO STRIKE COMPLETE · TARGET DEFEATED":"REWIND ROUTE COMPLETE · ECHO COPIED EVERY GATE";
+ let result=m.type==="strike"?"ECHO FEINT COMPLETE · TARGET DEFEATED":m.type==="echoStrike"?"ECHO TAKEDOWN · YOUR CLONE DEFEATED THE ECHO":m.type==="echoBreak"?"ECHO BREACH · YOUR CLONE BROKE THE BARRIER":m.type==="echoHold"?"ECHO SWITCH · YOUR CLONE HELD THE PLATE":m.type==="echoVolley"?"ECHO VOLLEY · YOUR CLONE CLEARED THE GROUP":"ECHO ROUTE COMPLETE · YOUR CLONE COPIED EVERY MARKER";
  banner(result);flowNotice(result,2.2);sfx("stage")
 }
 function campaignRewindMissionTick(dt){
  if(runType!=="staged"||mode!=="playing")return;
  let mission=expState?.main?.rewindMission;
  if(!mission?.active||mission.done)return;
- if(mission.type==="strike"&&mission.echoProgress>=mission.gates.length&&mission.targetDefeated){campaignCompleteRewindMission(expState.main,mission);return}
+ if(["strike","echoStrike","echoBreak","echoVolley"].includes(mission.type)&&mission.echoProgress>=mission.gates.length&&mission.targetDefeated){campaignCompleteRewindMission(expState.main,mission);return}
+ if(mission.type==="echoHold"&&mission.awaitingEcho&&mission.echoPlateHeld&&mission.echoPlateUntil>total&&mission.playerPlate&&dist(player,mission.playerPlate)<1.35){mission.targetDefeated=true;mission.echoProgress=mission.gates.length;campaignCompleteRewindMission(expState.main,mission);return}
  if(mission.awaitingEcho)return;
  let gate=mission.gates[mission.playerProgress];
  if(gate&&dist(player,gate)<1.65){mission.playerProgress++;flowNotice("ROUTE GATE "+mission.playerProgress+" / "+mission.gates.length,1.2);sfx("near")}
@@ -602,24 +669,48 @@ function campaignSpawnEcho(opening=false,site=null,slot=0){
 }
 function campaignTaskTarget(){
  let o=expState?.main;
- if(o?.rewindMission?.active&&!o.rewindMission.done){let m=o.rewindMission;return m.playerProgress<m.gates.length?m.gates[m.playerProgress]:m.home}
+ if(o?.rewindMission?.active&&!o.rewindMission.done){let m=o.rewindMission;if(m.type==="echoHold")return m.awaitingEcho&&m.echoPlateHeld?m.playerPlate:m.playerProgress<m.gates.length?m.gates[m.playerProgress]:null;if(m.type==="echoVolley")return m.playerProgress<m.gates.length?m.gates[m.playerProgress]:m.targets?.find(e=>!e.dead)||m.target;if(["echoStrike","echoBreak"].includes(m.type))return m.playerProgress<m.gates.length?m.gates[m.playerProgress]:(m.target||m.wall);if(m.type==="strike")return m.echoHit&&!m.targetDefeated?m.target:m.playerProgress<m.gates.length?m.gates[m.playerProgress]:null;return m.playerProgress<m.gates.length?m.gates[m.playerProgress]:m.home}
  if(o?.type==="ambush"&&o.started){let target=enemies.filter(e=>e.taskGroup===o.taskId&&!e.dead).sort((a,b)=>dist(a,player)-dist(b,player))[0];if(target)return target}
  return o?(isFieldTask(o)?taskPoint(o):o.p):null
 }
+function campaignRewindPace(m){
+ if(m.awaitingEcho){
+  if(m.type==="echoHold")return m.echoPlateHeld?"ECHO HOLDS VIOLET · REACH CYAN · "+Math.max(0,m.echoPlateUntil-total).toFixed(1)+"s":"CLONE REPLAYING THE VIOLET SWITCH";
+  if(m.type==="strike")return "CLONE REPLAYING · STRIKE THE DISTRACTED ECHO";
+  if(m.type==="echoVolley")return "CLONE REPLAYING ARC · CLEAR THE MARKED GROUP";
+  return "CLONE REPLAYING YOUR ARC STRIKE"
+ }
+ if(m.type==="route")return m.playerProgress<m.gates.length?"CROSS MARKER "+(m.playerProgress+1)+" / "+m.gates.length:"RETURN TO START · REWIND";
+ if(m.type==="strike")return m.playerProgress<m.gates.length?"CROSS THE MARKER":"REWIND · THEN STRIKE THE DISTRACTED ECHO";
+ if(m.type==="echoHold")return m.playerProgress<m.gates.length?"CROSS THE VIOLET SWITCH · THEN REWIND":"REWIND · REACH THE CYAN SWITCH";
+ if(m.type==="echoVolley")return m.playerProgress<m.gates.length?"CROSS CYAN · RECORD ARC · REWIND":"RECORD ARC · REWIND";
+ return m.playerProgress<m.gates.length?"CROSS THE CYAN MARKER · RECORD ARC":"RECORD ARC · REWIND"
+}
+function campaignRewindProgress(m){
+ if(m.type==="echoStrike")return m.targetDefeated?"CLONE DEFEATED THE ECHO":m.awaitingEcho?"WAIT FOR THE CLONE'S ATTACK":m.playerProgress<m.gates.length?"CROSS THE MARKER":"RECORD ARC STRIKE · REWIND";
+ if(m.type==="echoBreak")return m.targetDefeated?"CLONE BROKE THE BARRIER":m.awaitingEcho?"WAIT FOR THE CLONE'S ATTACK":m.playerProgress<m.gates.length?"CROSS THE MARKER":"RECORD ARC AT THE BARRIER · REWIND";
+ if(m.type==="echoHold")return m.targetDefeated?"BOTH SWITCHES ACTIVE":m.awaitingEcho&&m.echoPlateHeld?"REACH CYAN · "+Math.max(0,m.echoPlateUntil-total).toFixed(1)+"s":m.awaitingEcho?"CLONE REPLAYING":"CROSS VIOLET · REWIND";
+ if(m.type==="echoVolley")return m.targetDefeated?"CLONE CLEARED THE GROUP":m.awaitingEcho?"CLONE REPLAYING ARC":"RECORD ARC · REWIND";
+ if(m.type==="strike")return m.targetDefeated?"ECHO DEFEATED":m.echoHit?"STRIKE THE DISTRACTED ECHO":m.awaitingEcho?"CLONE REPLAYING":m.playerProgress<m.gates.length?"CROSS THE MARKER":"REWIND";
+ return "CLONE MARKERS "+m.echoProgress+" / "+m.gates.length
+}
 function campaignRender(){
  if(runType!=="staged"||!expState||mode!=="playing")return;
- let o=expState.main,p=campaignTaskTarget(),chapter=campaignChapter(stage);
- $("expHud").hidden=false;$("expObjective").textContent=o.rewindMission?.active&&!o.rewindMission.done?(o.rewindMission.type==="strike"?"REWIND TASK · DISTRACT AND STRIKE":"REWIND TASK · SEND YOUR CLONE THROUGH THE ROUTE"):objectiveText(o).toUpperCase();
+ let o=expState.main,p=campaignTaskTarget(),m=o.rewindMission?.active&&!o.rewindMission.done?o.rewindMission:null;
+ $("expHud").hidden=false;$("expObjective").textContent=m?({route:"ECHO ROUTE · COPY YOUR PATH",strike:"ECHO FEINT · DISTRACT, THEN STRIKE",echoStrike:"ECHO TAKEDOWN · YOUR CLONE STRIKES",echoBreak:"ECHO BREACH · YOUR CLONE BREAKS THE BARRIER",echoHold:"ECHO SWITCH · YOUR CLONE HOLDS THE PLATE",echoVolley:"ECHO VOLLEY · YOUR CLONE CLEARS THE GROUP"}[m.type]||"REWIND · SEND YOUR CLONE"):objectiveText(o).toUpperCase();
  $("clock").textContent=Math.floor(o.time)+"s";$("clockLabel").textContent="MISSION TIME";
- $("expDetail").textContent=quickObjectiveAction(o);
- let event=expState.campaignThreatActive;
- let pace=expState.campaignOpeningT>0?"SAFE START · "+Math.ceil(expState.campaignOpeningT)+"s":
-  o.rewindMission?.active?(o.rewindMission.type==="strike"?o.rewindMission.awaitingEcho?"CLONE IS REPLAYING · STRIKE WHEN THE ENEMY IS DISTRACTED":"REWIND, THEN STRIKE THE DISTRACTED ENEMY":"GO THROUGH THE MARKERS, RETURN TO THE BLUE RING, THEN REWIND"):o.type==="ambush"?(!o.started?"FOLLOW THE MARKER TO START THE AMBUSH":enemies.some(e=>e.taskGroup===o.taskId&&!e.dead)?"DEFEAT THE MARKED GROUP":"NEXT GROUP IN "+Math.max(1,Math.ceil(o.ambushWait??.85))+"s"):o.type==="evade"?"NEXT DODGE MARK IN "+Math.ceil(Math.max(0,o.hazardT||0))+"s":
-  o.type==="hunt"?(o.progress>0&&o.progress<o.goal?"NEXT TARGET IN "+Math.ceil(o.nextTargetT||0)+"s":o.target?"DEFEAT THE MARKED ENEMY":"TARGET ARRIVES AFTER SAFE START"):
-  o.type==="echoLink"?(o.replayTriggered?"CLONE DISTRACTED THE ENEMY · ARC STRIKE NOW":o.linkArmed?"CLONE IS REPLAYING · WAIT FOR DISTRACTION":"GO THROUGH THE MARKED TRAP, RETURN, THEN REWIND"):
-  event?.kind==="hazard"?"DODGE THE HAZARD":event?.kind==="enemy"?"DEFEAT THE ENEMY":
-  expState.campaignThreatWait>0?"NEXT EVENT IN "+Math.ceil(expState.campaignThreatWait)+"s":"CLEAR THE CURRENT TASK";
- let progress=o.rewindMission?.active?(o.rewindMission.type==="strike"?"CLONE MARKERS "+o.rewindMission.echoProgress+" / "+o.rewindMission.gates.length+" · "+(o.rewindMission.targetDefeated?"ENEMY DEFEATED":o.rewindMission.echoHit?"STRIKE THE DISTRACTED ENEMY":o.rewindMission.awaitingEcho?"CLONE REPLAYING":o.rewindMission.playerProgress<o.rewindMission.gates.length?"GO THROUGH MARKER "+(o.rewindMission.playerProgress+1): "RETURN TO THE BLUE RING AND REWIND"):"CLONE MARKERS "+o.rewindMission.echoProgress+" / "+o.rewindMission.gates.length+" · "+(o.rewindMission.playerProgress<o.rewindMission.gates.length?"GO THROUGH MARKER "+(o.rewindMission.playerProgress+1):"RETURN TO THE BLUE RING AND REWIND")):hudObjectiveProgress(o);
+ $("expDetail").textContent=m?campaignRewindAction(o):quickObjectiveAction(o);
+ let event=expState.campaignThreatActive,pace="";
+ if(expState.campaignOpeningT>0)pace="SAFE START · "+Math.ceil(expState.campaignOpeningT)+"s";
+ else if(m)pace=campaignRewindPace(m);
+ else if(o.type==="ambush")pace=!o.started?"FOLLOW THE MARKER TO START THE AMBUSH":enemies.some(e=>e.taskGroup===o.taskId&&!e.dead)?"DEFEAT THE MARKED GROUP":"NEXT GROUP IN "+Math.max(1,Math.ceil(o.ambushWait??.85))+"s";
+ else if(o.type==="evade")pace="NEXT DODGE MARK IN "+Math.ceil(Math.max(0,o.hazardT||0))+"s";
+ else if(o.type==="hunt")pace=o.progress>0&&o.progress<o.goal?"NEXT TARGET IN "+Math.ceil(o.nextTargetT||0)+"s":o.target?"DEFEAT THE MARKED ENEMY":"TARGET ARRIVES AFTER SAFE START";
+ else if(o.type==="echoLink")pace=o.replayTriggered?"CLONE DISTRACTED · ARC STRIKE NOW":o.linkArmed?"CLONE REPLAYING · WAIT FOR DISTRACTION":"GO THROUGH THE MARKED TRAP, RETURN, THEN REWIND";
+ else if(event?.kind==="hazard")pace="DODGE THE HAZARD";
+ else if(event?.kind==="enemy")pace="DEFEAT THE ENEMY";
+ else pace=expState.campaignThreatWait>0?"NEXT EVENT IN "+Math.ceil(expState.campaignThreatWait)+"s":"CLEAR THE CURRENT TASK";
+ let progress=m?campaignRewindProgress(m):hudObjectiveProgress(o);
  if(o.powerLessons?.includes("rewind")&&!o.rewindMission?.active){
   let rewind=o.type==="echoLink"?(o.powerLessonUsed?.rewind?"REWIND ✓":"REWIND · PART OF THIS TASK"):
    o.rewindMission?.done?"REWIND MISSION ✓":"REWIND MISSION AFTER THIS TASK";
@@ -635,7 +726,7 @@ function campaignDecorateLayout(){
  if(runType!=="staged")return;
  let within=(stage-1)%10,chapter=campaignChapter(stage);
  // Each level gets a deterministic arrangement of additional route blockers.
- let o=expState?.main,avoid=[player,o?.p,o?.q,o?.r,...(o?.sites||[]),...(o?.walls||[])].filter(Boolean);
+ let o=expState?.main,avoid=[player,o?.p,o?.q,o?.r,...(o?.sites||[]),...(o?.walls||[]),o?.rewindMission?.wall].filter(Boolean);
  let obstacleCount=3+Math.min(6,Math.floor((stage-1)/16)),placed=0;
  for(let i=0;i<obstacleCount*4&&placed<obstacleCount;i++){
   let a=(stage*1.731+i*2.39996),r=13+((stage*7+i*11)%17);

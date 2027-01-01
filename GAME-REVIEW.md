@@ -13,6 +13,14 @@ Rewind and the replaying clone give the game a recognizable identity. The first 
 - Echo Link boss missions now also spawn the required bait target. Replaying an earlier level proceeds to the following level instead of jumping to the furthest unlocked level.
 - The level-clear screen shows defeats, distractions and time, with a replay option and upgrade choices for continuing.
 
+## Echo mission update
+
+- Campaign rotates through route-copy, distract-and-strike, clone takedown, clone breach, paired-switch and clone-volley missions. Rewind and the replaying Echo remain required to clear Campaign objectives.
+- The paired-switch mission asks the player to record a route through the violet plate, rewind, then reach the cyan plate while the Echo holds violet. The hold window tightens in later levels.
+- The volley mission requires a recorded Arc Strike near a marked Echo group, then the clone must defeat that group during replay. The group grows later in the campaign.
+- Arc-target kills are held at one HP until the clone replay lands the recorded Arc. Rewind checks the recorded route and required Arc before sending the Echo.
+- Mission task text and navigation follow the active Echo step, correcting a mismatch between the visible task title and instruction.
+
 ## Next priorities
 
 | Priority | Action | Reason |
@@ -30,4 +38,4 @@ Remove redundant prompts only when the same information remains accessible. Keep
 
 ## Verification limits
 
-JavaScript syntax checks and simulated desktop and mobile starts for all 100 missions passed. The simulation also exercises the first clone lesson and checks enemy rotation. Desktop Edge and emulated landscape touch screens were tested with browser clicks and touch input, including Campaign selection, entry animations and camera follow. The mobile task card now stays visible without a toggle. Physical phones, full mission playthroughs, audio and device-specific performance still need testing.
+JavaScript syntax checks and the Campaign Echo mission cycle were checked for this update. Interactive browser access was unavailable in this chat, so the new paired-switch and volley missions still need a play-through on desktop and mobile before release. Physical phones, audio and device-specific performance also need testing.
