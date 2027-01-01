@@ -445,7 +445,7 @@ function updateStartButton(){if(mode==="menu"||mode==="end"){
 }}
 function panel(kind,title,desc,button){$("mobileBriefing").hidden=true;document.body.classList.remove("compactPlay");document.body.dataset.overlay=kind;resetHudPanel();$("expHud").hidden=true;$("pause").hidden=true;overlayKind=kind;$("overlay").hidden=false;$("hud").hidden=true;$("title").innerHTML=(kind==="menu"||kind==="end")&&title==="Echo<br><em>Survival</em>"?typedGameTitle():title;
  if(kind==="menu"||kind==="end")$("title").setAttribute("aria-label","Echo Survival");else $("title").removeAttribute("aria-label");
- $("desc").textContent=desc;$("primary").textContent=button;$("primary").hidden=false;$("modes").hidden=kind!=="menu"&&kind!=="end";$("controlSelect").hidden=kind!=="menu"&&kind!=="end";$("upgrade").hidden=true;$("upgrade").replaceChildren();$("record").textContent="PERSONAL BEST · "+String(best).padStart(6,"0");if(kind==="menu"||kind==="end")updateStartButton()}
+ $("desc").textContent=desc;$("primary").textContent=button;$("primary").hidden=false;$("modes").hidden=kind!=="menu"&&kind!=="end";$("controlSelect").hidden=kind!=="menu"&&kind!=="end";$("upgrade").hidden=true;$("upgrade").classList.remove("upgradeScreen");$("upgrade").replaceChildren();$("record").textContent="PERSONAL BEST · "+String(best).padStart(6,"0");if(kind==="menu"||kind==="end")updateStartButton()}
 function endRun(win,failed=false){
  if(demoRun||relayMode){returnToMenu();$("desc").textContent="That run ended. Choose a mode and start again when you’re ready.";return}
  relayClear();if(practiceActive){exitPractice();return}
@@ -516,9 +516,20 @@ function showUpgradeChoices(nextLevel){
  best=Math.max(best,Math.floor(score));save();
  panel("upgrade",runType==="staged"?"LEVEL "+String(stage).padStart(2,"0")+" COMPLETE":"WAVE CLEARED","Choose an upgrade to carry forward, or continue without one.","");
  $("primary").hidden=false;$("primary").textContent=runType==="staged"?"Next level →":"Next wave →";$("primary").onclick=()=>continueAfterLevel(nextLevel);$("upgrade").hidden=false;
- if(runType==="staged"){let replay=document.createElement("button");replay.className="choice";replay.textContent="Replay this level";replay.onclick=()=>campaignLaunchLevel(stage);$("upgrade").append(replay)}
+ $("upgrade").classList.add("upgradeScreen");
+ let heading=document.createElement("div");heading.className="upgradeSectionHead";
+ let label=document.createElement("b");label.textContent=runType==="staged"?"OPTIONAL UPGRADE FOR LEVEL "+String(nextLevel).padStart(2,"0"):"OPTIONAL RUN UPGRADE";
+ let help=document.createElement("span");help.textContent="Choose one card, or continue without an upgrade.";heading.append(label,help);$("upgrade").append(heading);
+ let cards=document.createElement("div");cards.className="upgradeChoices";$("upgrade").append(cards);
  let pool=shuffleTasks(upgrades.slice()).slice(0,3);
- for(let [id,name,desc] of pool){let b=document.createElement("button");b.className="upcard";b.innerHTML="<b>"+name+"</b><span>"+desc+"</span><span>Equip and continue · level "+(mods[id]+1)+"</span>";b.onclick=()=>continueAfterLevel(nextLevel,id);$("upgrade").append(b)}
+ for(let [id,name,desc] of pool){let b=document.createElement("button");b.className="upcard";b.innerHTML="<b>"+name+"</b><span>"+desc+"</span><span>Upgrade rank "+(mods[id]+1)+" · continue to level "+nextLevel+"</span>";b.onclick=()=>continueAfterLevel(nextLevel,id);cards.append(b)}
+ if(runType==="staged"){
+  let replayRow=document.createElement("div");replayRow.className="replayLevelRow";
+  let replayCopy=document.createElement("div"),replayTitle=document.createElement("b"),replayNote=document.createElement("span");
+  replayTitle.textContent="Replay this level";replayNote.textContent="Restart Level "+String(stage).padStart(2,"0")+" from the beginning.";replayCopy.append(replayTitle,replayNote);
+  let replay=document.createElement("button");replay.type="button";replay.className="replayLevelButton";replay.textContent="Replay level";replay.setAttribute("aria-label","Replay campaign level "+stage);replay.onclick=()=>campaignLaunchLevel(stage);
+  replayRow.append(replayCopy,replay);$("upgrade").append(replayRow)
+ }
 }
 function pause(){arcFiring=false;arcHeld=false;arcRepeat=0;if(mode!=="playing")return;virtualKeys.clear();clearTouchControls();mode="paused";releaseMouse();keys={};panel("paused",practiceActive?"Practice<br><em>paused</em>":"Run<br><em>paused</em>","Resume when you’re ready.","Resume →");let b=document.createElement("button");b.className="choice";b.textContent=practiceActive?"Exit practice":runType==="staged"?"End run · Choose level":"End run";b.onclick=()=>practiceActive?exitPractice():runType==="staged"?endCampaignToChooser():endRun(false);$("upgrade").hidden=false;$("upgrade").append(b);
  if(!practiceActive){
@@ -3400,7 +3411,12 @@ function expHud(){
 function showExpMenu(){
  let root=$("expContent");root.replaceChildren();
  function group(title){let box=document.createElement("section");box.className="settingGroup";let h=document.createElement("h3");h.textContent=title;box.append(h);root.append(box);return box}
- function row(target,label,control){let l=document.createElement("label");l.textContent=label+" ";l.append(control);target.append(l)}
+ function row(target,label,control,hint=""){
+  let l=document.createElement("label"),copy=document.createElement("span"),name=document.createElement("b");
+  copy.className="settingCopy";name.className="settingLabel";name.textContent=label;copy.append(name);
+  if(hint){let note=document.createElement("small");note.className="settingHint";note.textContent=hint;copy.append(note)}
+  l.append(copy,control);target.append(l)
+ }
  function select(options,value,change){
   let s=document.createElement("select");
   options.forEach(([v,label,disabled])=>{let o=document.createElement("option");o.value=v;o.textContent=label;o.disabled=!!disabled;s.append(o)});
@@ -3416,11 +3432,12 @@ function showExpMenu(){
  navigation.checked=meta.showNavigation!==false;
  navigation.onchange=()=>{meta.showNavigation=navigation.checked;saveMeta()};
  row(sound,"Show navigation line",navigation);
- let gameplay=group("Gameplay");
- row(gameplay,"Class",select(classes.map((c,i)=>[i,c[0]+" · "+c[1]]),meta.playerClass,v=>{meta.playerClass=v;saveMeta()}));
- row(gameplay,"Difficulty",select([[0,"Relaxed"],[1,"Standard"],[2,"Intense"]],meta.modifier,v=>{meta.modifier=v;saveMeta()}));
- row(gameplay,"Campaign replay rule",select([[0,"Standard"],[1,"Faster hazards"]],meta.challenge,v=>{meta.challenge=v;saveMeta()}));
- row(gameplay,"Character color",select(skins.map((s,i)=>[i,s[0]+(meta.xp<s[2]?" · Locked":""),meta.xp<s[2]]),meta.skin,v=>{meta.skin=v;saveMeta()}));
+ let gameplay=group("Gameplay options");
+ let intro=document.createElement("p");intro.className="settingNote";intro.textContent="These choices change your character or how hard Campaign missions feel.";gameplay.append(intro);
+ row(gameplay,"Class",select(classes.map((c,i)=>[i,c[0]+" · "+c[1]]),meta.playerClass,v=>{meta.playerClass=v;saveMeta()}),"Choose a specialty: speed, extra health, longer time fields, or stronger powers.");
+ row(gameplay,"Difficulty",select([[0,"Relaxed"],[1,"Standard"],[2,"Intense"]],meta.modifier,v=>{meta.modifier=v;saveMeta()}),"Relaxed slows threats and lowers damage; Intense makes threats faster and hits harder.");
+ row(gameplay,"Campaign replay rule",select([[0,"Standard"],[1,"Faster hazards"]],meta.challenge,v=>{meta.challenge=v;saveMeta()}),"Faster hazards affects Campaign levels you have already cleared.");
+ row(gameplay,"Character color",select(skins.map((s,i)=>[i,s[0]+(meta.xp<s[2]?" · Locked":""),meta.xp<s[2]]),meta.skin,v=>{meta.skin=v;saveMeta()}),"Appearance only; it does not change your stats.");
 }
 $("expMenuBtn").onclick=()=>{showExpMenu();$("expDialog").showModal()};
 $("expClose").onclick=()=>$("expDialog").close();
