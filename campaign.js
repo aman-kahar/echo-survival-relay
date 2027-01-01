@@ -199,6 +199,7 @@ function campaignObjectivePreview(level){
 }
 function campaignObjectiveReady(o){
  if(!o||!Number.isFinite(Number(o.goal))||Number(o.goal)<=0||Number(o.progress||0)+1e-6<Number(o.goal))return false;
+ if(o.rewindMission?.active&&!o.rewindMission.done)return false;
  if(runType==="staged"){
   campaignSyncPowerLessons(o,Number(o.campaignLevel)||stage);
   if(o.powerLessons.includes("rewind")&&!o.rewindMission?.done)return false;
@@ -432,7 +433,9 @@ function campaignSaveCheckpoint(state){
  }catch{}
 }
 function campaignCheckpointTick(dt){
- if(runType!=="staged"||mode!=="playing")return;
+ if(mode!=="playing")return;
+ if(runType==="endless"){campaignRewindMissionTick(dt);return}
+ if(runType!=="staged")return;
  let main=expState?.main;
  if(main&&!main.rewindMission)campaignStartRewindMission(main,stage);
  campaignLessonTick(dt);
@@ -570,17 +573,24 @@ function campaignEchoMissionWallHit(m,frame){
 }
 function campaignCompleteRewindMission(o,m){
  if(!o||!m?.active||m.done)return;
+ if(reality?.friend)reality.friend=null;
  m.done=true;m.active=false;m.awaitingEcho=false;
+ if(practiceActive){
+  practiceMark("rewind");
+  let title=m.type==="echoBreak"?"Clone breach complete":m.type==="echoHold"?"Clone switch complete":m.type==="echoVolley"?"Clone volley complete":m.type==="echoStrike"?"Clone strike complete":m.type==="strike"?"Echo feint complete":"Echo route complete";
+  $("practicePrompt").textContent=title+". Choose another drill or load this one again.";banner(title.toUpperCase());flowNotice("YOUR PAST CHANGED THE OUTCOME",2);sfx("stage");return
+ }
+ if(runType==="endless"&&o.type==="echoLink")o.progress=o.goal;
  markPowerLessonUsed("rewind");
  let result=m.type==="strike"?"ECHO FEINT COMPLETE · TARGET DEFEATED":m.type==="echoStrike"?"ECHO TAKEDOWN · YOUR CLONE DEFEATED THE ECHO":m.type==="echoBreak"?"ECHO BREACH · YOUR CLONE BROKE THE BARRIER":m.type==="echoHold"?"ECHO SWITCH · YOUR CLONE HELD THE PLATE":m.type==="echoVolley"?"ECHO VOLLEY · YOUR CLONE CLEARED THE GROUP":"ECHO ROUTE COMPLETE · YOUR CLONE COPIED EVERY MARKER";
  banner(result);flowNotice(result,2.2);sfx("stage")
 }
 function campaignRewindMissionTick(dt){
- if(runType!=="staged"||mode!=="playing")return;
+ if(!["staged","endless"].includes(runType)||mode!=="playing")return;
  let mission=expState?.main?.rewindMission;
  if(!mission?.active||mission.done)return;
  if(["strike","echoStrike","echoBreak","echoVolley"].includes(mission.type)&&mission.echoProgress>=mission.gates.length&&mission.targetDefeated){campaignCompleteRewindMission(expState.main,mission);return}
- if(mission.type==="echoHold"&&mission.awaitingEcho&&mission.echoPlateHeld&&mission.echoPlateUntil>total&&mission.playerPlate&&dist(player,mission.playerPlate)<1.35){mission.targetDefeated=true;mission.echoProgress=mission.gates.length;campaignCompleteRewindMission(expState.main,mission);return}
+ if(mission.type==="echoHold"&&mission.echoPlateHeld&&mission.echoPlateUntil>total&&mission.playerPlate&&dist(player,mission.playerPlate)<1.35){mission.targetDefeated=true;mission.echoProgress=mission.gates.length;campaignCompleteRewindMission(expState.main,mission);return}
  if(mission.awaitingEcho)return;
  let gate=mission.gates[mission.playerProgress];
  if(gate&&dist(player,gate)<1.65){mission.playerProgress++;flowNotice("ROUTE GATE "+mission.playerProgress+" / "+mission.gates.length,1.2);sfx("near")}
@@ -669,11 +679,12 @@ function campaignSpawnEcho(opening=false,site=null,slot=0){
 }
 function campaignTaskTarget(){
  let o=expState?.main;
- if(o?.rewindMission?.active&&!o.rewindMission.done){let m=o.rewindMission;if(m.type==="echoHold")return m.awaitingEcho&&m.echoPlateHeld?m.playerPlate:m.playerProgress<m.gates.length?m.gates[m.playerProgress]:null;if(m.type==="echoVolley")return m.playerProgress<m.gates.length?m.gates[m.playerProgress]:m.targets?.find(e=>!e.dead)||m.target;if(["echoStrike","echoBreak"].includes(m.type))return m.playerProgress<m.gates.length?m.gates[m.playerProgress]:(m.target||m.wall);if(m.type==="strike")return m.echoHit&&!m.targetDefeated?m.target:m.playerProgress<m.gates.length?m.gates[m.playerProgress]:null;return m.playerProgress<m.gates.length?m.gates[m.playerProgress]:m.home}
+ if(o?.rewindMission?.active&&!o.rewindMission.done){let m=o.rewindMission;if(m.type==="echoHold")return m.echoPlateHeld&&m.echoPlateUntil>total?m.playerPlate:m.playerProgress<m.gates.length?m.gates[m.playerProgress]:null;if(m.type==="echoVolley")return m.playerProgress<m.gates.length?m.gates[m.playerProgress]:m.targets?.find(e=>!e.dead)||m.target;if(["echoStrike","echoBreak"].includes(m.type))return m.playerProgress<m.gates.length?m.gates[m.playerProgress]:(m.target||m.wall);if(m.type==="strike")return m.echoHit&&!m.targetDefeated?m.target:m.playerProgress<m.gates.length?m.gates[m.playerProgress]:null;return m.playerProgress<m.gates.length?m.gates[m.playerProgress]:m.home}
  if(o?.type==="ambush"&&o.started){let target=enemies.filter(e=>e.taskGroup===o.taskId&&!e.dead).sort((a,b)=>dist(a,player)-dist(b,player))[0];if(target)return target}
  return o?(isFieldTask(o)?taskPoint(o):o.p):null
 }
 function campaignRewindPace(m){
+ if(m.type==="echoHold"&&m.echoPlateHeld&&m.echoPlateUntil>total)return "ECHO HOLDS VIOLET · REACH CYAN · "+Math.max(0,m.echoPlateUntil-total).toFixed(1)+"s";
  if(m.awaitingEcho){
   if(m.type==="echoHold")return m.echoPlateHeld?"ECHO HOLDS VIOLET · REACH CYAN · "+Math.max(0,m.echoPlateUntil-total).toFixed(1)+"s":"CLONE REPLAYING THE VIOLET SWITCH";
   if(m.type==="strike")return "CLONE REPLAYING · STRIKE THE DISTRACTED ECHO";
@@ -689,7 +700,7 @@ function campaignRewindPace(m){
 function campaignRewindProgress(m){
  if(m.type==="echoStrike")return m.targetDefeated?"CLONE DEFEATED THE ECHO":m.awaitingEcho?"WAIT FOR THE CLONE'S ATTACK":m.playerProgress<m.gates.length?"CROSS THE MARKER":"RECORD ARC STRIKE · REWIND";
  if(m.type==="echoBreak")return m.targetDefeated?"CLONE BROKE THE BARRIER":m.awaitingEcho?"WAIT FOR THE CLONE'S ATTACK":m.playerProgress<m.gates.length?"CROSS THE MARKER":"RECORD ARC AT THE BARRIER · REWIND";
- if(m.type==="echoHold")return m.targetDefeated?"BOTH SWITCHES ACTIVE":m.awaitingEcho&&m.echoPlateHeld?"REACH CYAN · "+Math.max(0,m.echoPlateUntil-total).toFixed(1)+"s":m.awaitingEcho?"CLONE REPLAYING":"CROSS VIOLET · REWIND";
+ if(m.type==="echoHold")return m.targetDefeated?"BOTH SWITCHES ACTIVE":m.echoPlateHeld&&m.echoPlateUntil>total?"REACH CYAN · "+Math.max(0,m.echoPlateUntil-total).toFixed(1)+"s":m.awaitingEcho?"CLONE REPLAYING":"CROSS VIOLET · REWIND";
  if(m.type==="echoVolley")return m.targetDefeated?"CLONE CLEARED THE GROUP":m.awaitingEcho?"CLONE REPLAYING ARC":"RECORD ARC · REWIND";
  if(m.type==="strike")return m.targetDefeated?"ECHO DEFEATED":m.echoHit?"STRIKE THE DISTRACTED ECHO":m.awaitingEcho?"CLONE REPLAYING":m.playerProgress<m.gates.length?"CROSS THE MARKER":"REWIND";
  return "CLONE MARKERS "+m.echoProgress+" / "+m.gates.length

@@ -179,7 +179,7 @@ function realityTick(dt){
   let friend=r.friend;friend.life-=dt;friend.t+=dt;
   if(friend.t>=.1){friend.t=0;friend.index=(friend.index+1)%friend.frames.length}
    let p=friend.frames[friend.index];
-   let rewindTrial=runType==="staged"?expState?.main?.rewindMission:null;
+   let rewindTrial=["staged","endless"].includes(runType)?expState?.main?.rewindMission:null;
   if(rewindTrial?.active&&rewindTrial.awaitingEcho&&rewindTrial.type==="echoStrike"&&rewindTrial.target&&!rewindTrial.target.dead&&!rewindTrial.echoHit&&p.action==="KeyF"&&dist(rewindTrial.target,p)<10.8&&!coverBetween(p,rewindTrial.target)){
    rewindTrial.echoHit=true;rewindTrial.echoDamageWindow=true;
    damageEcho(rewindTrial.target,Math.max(60,rewindTrial.target.hp||0),"arc");

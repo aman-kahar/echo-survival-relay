@@ -20,6 +20,9 @@ Rewind and the replaying clone give the game a recognizable identity. The first 
 - The volley mission requires a recorded Arc Strike near a marked Echo group, then the clone must defeat that group during replay. The group grows later in the campaign.
 - Arc-target kills are held at one HP until the clone replay lands the recorded Arc. Rewind checks the recorded route and required Arc before sending the Echo.
 - Mission task text and navigation follow the active Echo step, correcting a mismatch between the visible task title and instruction.
+- Endless now inserts escalating Echo missions into its task rotation. The six jobs cycle through route copy, distract-and-strike, clone takedown, clone breach, Echo switch, and clone volley. They use the Campaign rewind validation and clone replay handlers while leaving the existing Endless pacing and scoring in place.
+- Practice now has a drill selector for those same six Echo jobs. Each drill resets its recording and target setup, explains the next action, and can be loaded again from the arena on desktop or mobile. Arc strikes are recorded during Practice so clone-attack drills can validate and replay them.
+- The Echo Switch objective keeps its cyan destination active for the full switch window, even after the clone finishes replaying.
 
 ## Next priorities
 
@@ -38,4 +41,4 @@ Remove redundant prompts only when the same information remains accessible. Keep
 
 ## Verification limits
 
-JavaScript syntax checks and the Campaign Echo mission cycle were checked for this update. Interactive browser access was unavailable in this chat, so the new paired-switch and volley missions still need a play-through on desktop and mobile before release. Physical phones, audio and device-specific performance also need testing.
+JavaScript syntax checks passed for the updated game scripts, and `git diff --check` found no whitespace errors. Interactive browser play was not available in this chat, so the Endless and Practice drills still need a hands-on desktop and mobile play-through before release. Physical touch controls and device-specific performance also need testing.

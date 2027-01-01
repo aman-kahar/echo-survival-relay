@@ -2327,7 +2327,11 @@ body.compactPlay.practiceMode #practicePanel:not([hidden]) {display:flex!importa
  width:100%;margin:2px 0 6px;padding:8px 10px;border:1px solid #59b8ca;border-radius:6px;
  color:#e5fbff;background:rgba(22,102,122,.82);font:700 12px/1.15 Segoe UI,Arial,sans-serif;
 }
-#practiceInteract[hidden] {display:none!important}
+ #practiceInteract[hidden] {display:none!important}
+ .practiceDrillRow {display:grid;grid-template-columns:1fr;gap:4px;margin:4px 0 6px;flex:none;pointer-events:auto}
+ .practiceDrillRow label {font:9px/1.2 Consolas,monospace;letter-spacing:.12em;color:#89c9d9;text-transform:uppercase}
+ .practiceDrillRow select,.practiceDrillRow button {width:100%;min-width:0;min-height:30px;padding:5px 7px;border:1px solid #41647a;border-radius:5px;background:#14263a;color:#e4f6ff;font:11px/1.2 Segoe UI,Arial,sans-serif}
+ .practiceDrillRow button {font-weight:700;color:#bff7ff;background:rgba(20,91,111,.72)}
 @media(max-width:700px) {
  #practicePanel {max-height:calc(100dvh - 70px)}
  #practiceGoals {max-height:32vh}
@@ -2487,6 +2491,7 @@ body:not(.uiCursor) canvas {cursor:none}
 #practicePanel .practiceHead {display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
 #practicePanel {pointer-events:none!important}
 #practicePanel .practiceHead,#practicePanel button {pointer-events:auto!important}
+#practicePanel .practiceDrillRow,#practicePanel .practiceDrillRow select {pointer-events:auto!important}
 #practicePanel #practiceGoals {pointer-events:auto!important}
 #practiceToggle {flex:1;min-width:0;text-align:left;background:transparent;border:0;color:#c9f7ff;padding:3px 0;font:700 13px/1.2 Segoe UI,Arial,sans-serif}
 #exitPractice {width:auto!important;min-width:48px;padding:5px 8px!important}
@@ -2499,6 +2504,7 @@ body:not(.uiCursor) canvas {cursor:none}
   box-shadow:0 3px 12px rgba(0,0,0,.12)!important;backdrop-filter:blur(5px);
  }
  body.touchDevice.compactPlay.practiceMode #practicePanel.isCompact:not(.expanded) > small,
+  body.touchDevice.compactPlay.practiceMode #practicePanel.isCompact:not(.expanded) .practiceDrillRow,
  body.touchDevice.compactPlay.practiceMode #practicePanel.isCompact:not(.expanded) > p,
  body.touchDevice.compactPlay.practiceMode #practicePanel.isCompact:not(.expanded) #practiceGoals,
  body.touchDevice.compactPlay.practiceMode #practicePanel.isCompact:not(.expanded) > span {display:none!important}
