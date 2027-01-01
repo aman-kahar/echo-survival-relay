@@ -352,12 +352,12 @@ function realityRender(){
  }
  if(r.ghost){
   let p=r.ghost.frames[r.ghost.index];
-  bot(p.x,p.z,terrainY(p.x,p.z)+p.y+.03,pink,.95,p.face);
+  bot(p.x,p.z,terrainY(p.x,p.z)+p.y+.03,pink,.95,p.face,0,0,false,"hologram","echo");
   circle(p.x,p.z,.85,pink,.14,18)
  }
  if(r.memory){
   let p=r.memory.frames[r.memory.index];
-  bot(p.x,p.z,terrainY(p.x,p.z)+p.y+.03,pink,.95,p.face);
+  bot(p.x,p.z,terrainY(p.x,p.z)+p.y+.03,pink,.95,p.face,0,0,false,"hologram","echo");
   circle(p.x,p.z,1.05,pink,.15,24)
  }
  if(r.event==="gravity"){
@@ -367,7 +367,7 @@ function realityRender(){
   }
  }
  for(let p of r.decoys){
-  bot(p.x,p.z,terrainY(p.x,p.z)+.03,violet,1,playerFace);
+  bot(p.x,p.z,terrainY(p.x,p.z)+.03,violet,1,playerFace,0,0,false,"hologram","echo");
   circle(p.x,p.z,1,violet,.12,18)
  }
  if(r.plates&&!r.plates.done){
@@ -377,11 +377,11 @@ function realityRender(){
  if(r.friend){
   let p=r.friend.frames[r.friend.index];
   circle(p.x,p.z,.95,violet,.11,20);
-  if(fxBudget>.5)for(let i=1;i<=4;i++){
+  if(fxBudget>.5)for(let i=1;i<=6;i++){
    let q=r.friend.frames[Math.max(0,r.friend.index-i*3)];
-   box(q.x,terrainY(q.x,q.z)+q.y+.09,q.z,.18,.09,.18,violet,.9-i*.12,2)
+   box(q.x,terrainY(q.x,q.z)+q.y+.09,q.z,.17,.08,.17,i%2?cyan:violet,.9-i*.1)
   }
-  bot(p.x,p.z,terrainY(p.x,p.z)+p.y+.03,violet,.9,p.face,0,0,false,"hologram")
+  bot(p.x,p.z,terrainY(p.x,p.z)+p.y+.03,violet,.9,p.face,0,0,false,"hologram","echo")
  }
 }
 function realityOverlay(cam,aspect,c,w,h){

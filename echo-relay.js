@@ -184,8 +184,14 @@ function relayRender(){
   }
  }
  if(r.echo){
-  let p=r.echo.p;bot(p.x,p.z,terrainY(p.x,p.z)+p.y+.05,violet,1,p.face);
+  let e=r.echo,p=e.p,frameIndex=Math.floor(e.t);
+  for(let i=1;i<=5;i++){
+   let q=e.frames[Math.max(0,frameIndex-i*4)];if(!q)continue;
+   box(q.x,terrainY(q.x,q.z)+q.y+.1,q.z,.16,.08,.16,i%2?cyan:violet,.78-i*.1)
+  }
+  bot(p.x,p.z,terrainY(p.x,p.z)+p.y+.05,violet,1,p.face,0,0,false,"hologram","echo");
   circle(p.x,p.z,.9,violet,terrainY(p.x,p.z)+.1,20);
+  circle(p.x,p.z,.56,cyan,terrainY(p.x,p.z)+.12,12)
  }
  if(r.orb>=0){
   let f=Math.min(1,r.orb),a=t.pad,b=t.launch,q=f;

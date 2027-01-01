@@ -106,5 +106,5 @@ function convergenceRender(){
  box(s.b.x,.2,s.b.z,.7,.12,.7,cyan,1);
  plate(s.exit,gold);box(s.exit.x,1.35,s.exit.z,.16,2.5,.16,gold,1);
  for(let g of r.gates){let [x,z,w,h,d]=g;box(x,h+.06,z,w,.1,d,gold,.9)}
- if(r.echo){let p=r.echo.p;bot(p.x,p.z,terrainY(p.x,p.z)+p.y+.05,violet,1,p.face);circle(p.x,p.z,.9,violet,.1,20)}
+ if(r.echo){let p=r.echo.p;bot(p.x,p.z,terrainY(p.x,p.z)+p.y+.05,violet,1,p.face,0,0,false,"hologram","echo");circle(p.x,p.z,.9,violet,.1,20);circle(p.x,p.z,.56,cyan,.12,12)}
 }

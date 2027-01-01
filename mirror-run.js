@@ -179,7 +179,7 @@ function mirrorRender(){
  }
  if(m.phase===1){
   ring(m.switch,cyan);ring(m.echoSwitch,pink);
-  let p=m.echoFrames[m.echoIndex];bot(p.x,p.z,terrainY(p.x,p.z)+(p.y||0)+.03,pink,.95,p.face)
+  let p=m.echoFrames[m.echoIndex];bot(p.x,p.z,terrainY(p.x,p.z)+(p.y||0)+.03,pink,.95,p.face,0,0,false,"hologram","echo")
  }
  if(m.phase===2)for(let p of m.routes){ring(p,p.color);box(p.x,1,p.z,.3,1.7,.3,p.color,1)}
  if(m.phase===3)ring(m.escape,gold)
