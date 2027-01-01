@@ -285,6 +285,17 @@ function coverBetween(a,b,ay=1,by=1,ignore=null){
   return exit>0&&enter<1
  })
 }
+// Keep Arc replay validation identical in Campaign, Endless, and Practice.
+// A mission barrier must not count as cover against the attack recorded for
+// that same barrier; unrelated arena cover still blocks the replay.
+function echoArcFrameHitsTarget(frame,target,range=10.8){
+ if(!frame||!target||frame.action!=="KeyF")return false;
+ return Math.hypot(frame.x-target.x,frame.z-target.z)<range&&!coverBetween(frame,target,1,1,target.echoMissionWall?target.block:null)
+}
+function echoArcFrameHitsTargets(frame,targets,range=10.8){
+ let live=(targets||[]).filter(target=>!target.dead);
+ return live.length>0&&live.every(target=>echoArcFrameHitsTarget(frame,target,range))
+}
 function hazardCovered(h,p){
  let source=h.type==="sweep"?(h.axis==="x"?{x:-h.dir*limit,z:p.z}:{x:p.x,z:-h.dir*limit}):h;
  return coverBetween(source,p,.45,.85)
@@ -935,9 +946,9 @@ function practiceRewindTick(dt){
  if(friend.t>=.1){friend.t=0;friend.index=Math.min(friend.frames.length-1,(friend.index||0)+1)}
  let frame=friend.frames[friend.index||0];
  if(mission.awaitingEcho&&frame){
-  if(mission.type==="echoStrike"&&mission.target&&!mission.target.dead&&!mission.echoHit&&frame.action==="KeyF"&&dist(mission.target,frame)<10.8&&!coverBetween(frame,mission.target)){mission.echoHit=true;mission.echoDamageWindow=true;damageEcho(mission.target,Math.max(60,mission.target.hp||0),"arc");mission.echoDamageWindow=false;flowNotice("YOUR ECHO REPLAYED ARC STRIKE",1.6);banner("ECHO STRIKE · YOUR PAST ATTACKS");sfx("clone")}
+  if(mission.type==="echoStrike"&&mission.target&&!mission.target.dead&&!mission.echoHit&&echoArcFrameHitsTarget(frame,mission.target)){mission.echoHit=true;mission.echoDamageWindow=true;damageEcho(mission.target,Math.max(60,mission.target.hp||0),"arc");mission.echoDamageWindow=false;flowNotice("YOUR ECHO REPLAYED ARC STRIKE",1.6);banner("ECHO STRIKE · YOUR PAST ATTACKS");sfx("clone")}
   if(mission.type==="echoVolley"&&!mission.echoHit&&frame.action==="KeyF"){
-   let targets=(mission.targets||[]).filter(target=>!target.dead),inRange=targets.length&&targets.every(target=>dist(target,frame)<10.8&&!coverBetween(frame,target));
+   let inRange=echoArcFrameHitsTargets(frame,mission.targets);
   if(inRange){mission.echoHit=true;mission.echoDamageWindow=true;for(let target of targets)damageEcho(target,Math.max(62,target.hp||0),"arc");mission.echoDamageWindow=false;mission.targetDefeated=mission.targets.every(target=>target.dead);flowNotice(mission.targetDefeated?"YOUR ECHO'S ARC CLEARED THE GROUP":"YOUR ECHO HIT THE HUNTER GROUP",1.8);banner(mission.targetDefeated?"ECHO ATTACK · GROUP DEFEATED":"ECHO ATTACK · REPLAYED ARC");sfx("clone")}
   }
   if(mission.type==="echoBreak")campaignEchoMissionWallHit(mission,frame);
@@ -2200,13 +2211,13 @@ function rewindTime(){
   if(["echoStrike","echoBreak"].includes(routeTrial.type)){
    let target=routeTrial.type==="echoStrike"?routeTrial.target:routeTrial.wall;
    if(crossed<routeTrial.gates.length){setCue("Record the route through the cyan marker, then attack the marked target");routeTrial.playerProgress=0;routeTrial.startedAt=total;return}
-   if(!target||!freshFrames.some(frame=>frame.action==="KeyF"&&Math.hypot(frame.x-target.x,frame.z-target.z)<10.8&&!coverBetween(frame,target,1,1,routeTrial.type==="echoBreak"?target.block:null))){
+   if(!target||!freshFrames.some(frame=>echoArcFrameHitsTarget(frame,target))){
     setCue(routeTrial.type==="echoStrike"?"Get close to the marked Hunter and use Arc Strike before rewinding":"Get close to the marked barrier and use Arc Strike before rewinding");return
    }
   }else if(routeTrial.type==="echoVolley"){
    let targets=(routeTrial.targets||[]).filter(target=>!target.dead);
    if(!targets.length){routeTrial.targetDefeated=true;setCue("Marked group already cleared · rewind to confirm");return}
-   let recordedArc=freshFrames.some(frame=>frame.action==="KeyF"&&targets.every(target=>Math.hypot(frame.x-target.x,frame.z-target.z)<10.8&&!coverBetween(frame,target)));
+   let recordedArc=freshFrames.some(frame=>echoArcFrameHitsTargets(frame,targets));
    if(!recordedArc){setCue("Get close to the marked group, use Arc Strike once, then rewind");return}
   }else if(routeTrial.type==="route"){
   if(routeTrial.power&&!routeTrial.powerUsedAt){setCue("Use "+campaignRewindPowerName(routeTrial.power)+" once along the route");return}
@@ -3589,8 +3600,8 @@ function syncCoreRewindButton(){
   else if(!ready)next="Record route";
   else {
    let frames=reality.record.slice(-distance),fresh=frames.every(p=>Number.isFinite(p.t)&&p.t>=trial.startedAt),powerCode=({dash:"ShiftLeft",jump:"Space",slide:"KeyZ",arc:"KeyF"})[trial.power];
-   let target=trial.type==="echoBreak"?trial.wall:trial.target,arcRecorded=frames.some(frame=>frame.action==="KeyF"&&target&&Math.hypot(frame.x-target.x,frame.z-target.z)<10.8&&!coverBetween(frame,target,1,1,trial.type==="echoBreak"?target.block:null));
-   let volleyRecorded=frames.some(frame=>frame.action==="KeyF"&&(trial.targets||[]).filter(target=>!target.dead).every(target=>Math.hypot(frame.x-target.x,frame.z-target.z)<10.8&&!coverBetween(frame,target)));
+   let target=trial.type==="echoBreak"?trial.wall:trial.target,arcRecorded=frames.some(frame=>echoArcFrameHitsTarget(frame,target));
+   let volleyRecorded=frames.some(frame=>echoArcFrameHitsTargets(frame,trial.targets));
    next=!fresh||campaignRecordedGateCount(frames,trial.gates)<trial.gates.length?"Record gates":["echoStrike","echoBreak"].includes(trial.type)&&!arcRecorded?"Record Arc near target":trial.type==="echoVolley"&&!volleyRecorded?"Record Arc near group":powerCode&&!frames.some(frame=>frame.action===powerCode&&frame.t>=trial.startedAt)?"Use "+campaignRewindPowerName(trial.power):"Rewind + Echo"
   }
  }

@@ -609,7 +609,7 @@ function campaignCreateEchoMissionWall(point,mission){
 }
 function campaignEchoMissionWallHit(m,frame){
  let wall=m?.wall;
- if(!wall||wall.broken||frame?.action!=="KeyF"||Math.hypot(frame.x-wall.x,frame.z-wall.z)>10.8||coverBetween(frame,wall,1,1,wall.block))return false;
+ if(!wall||wall.broken||!echoArcFrameHitsTarget(frame,wall))return false;
  wall.hp-=52;
   floaters.push({x:wall.x,z:wall.z,y:2.6,text:wall.hp<=0?"BARRIER BROKEN":"BARRIER HIT",life:.9,color:"#bda5ff"});
  if(wall.hp<=0){

@@ -180,14 +180,14 @@ function realityTick(dt){
   if(friend.t>=.1){friend.t=0;friend.index=(friend.index+1)%friend.frames.length}
    let p=friend.frames[friend.index];
    let rewindTrial=["staged","endless"].includes(runType)?expState?.main?.rewindMission:null;
-  if(rewindTrial?.active&&rewindTrial.awaitingEcho&&rewindTrial.type==="echoStrike"&&rewindTrial.target&&!rewindTrial.target.dead&&!rewindTrial.echoHit&&p.action==="KeyF"&&dist(rewindTrial.target,p)<10.8&&!coverBetween(p,rewindTrial.target)){
+  if(rewindTrial?.active&&rewindTrial.awaitingEcho&&rewindTrial.type==="echoStrike"&&rewindTrial.target&&!rewindTrial.target.dead&&!rewindTrial.echoHit&&echoArcFrameHitsTarget(p,rewindTrial.target)){
    rewindTrial.echoHit=true;rewindTrial.echoDamageWindow=true;
    damageEcho(rewindTrial.target,Math.max(60,rewindTrial.target.hp||0),"arc");
    rewindTrial.echoDamageWindow=false;
    flowNotice("YOUR ECHO REPLAYED ARC STRIKE",1.6);banner("ECHO STRIKE · YOUR PAST ATTACKS");sfx("clone")
   }
   if(rewindTrial?.active&&rewindTrial.awaitingEcho&&rewindTrial.type==="echoVolley"&&!rewindTrial.echoHit&&p.action==="KeyF"){
-   let targets=(rewindTrial.targets||[]).filter(target=>!target.dead),inRange=targets.length&&targets.every(target=>dist(target,p)<10.8&&!coverBetween(p,target));
+   let targets=(rewindTrial.targets||[]).filter(target=>!target.dead),inRange=echoArcFrameHitsTargets(p,targets);
    if(inRange){rewindTrial.echoHit=true;rewindTrial.echoDamageWindow=true;for(let target of targets)damageEcho(target,Math.max(62,target.hp||0),"arc");rewindTrial.echoDamageWindow=false;rewindTrial.targetDefeated=rewindTrial.targets.every(target=>target.dead);flowNotice(rewindTrial.targetDefeated?"YOUR ECHO'S ARC CLEARED THE GROUP":"YOUR ECHO HIT THE HUNTER GROUP",1.8);banner(rewindTrial.targetDefeated?"ECHO ATTACK · GROUP DEFEATED":"ECHO ATTACK · REPLAYED ARC");sfx("clone")}
   }
   if(rewindTrial?.active&&rewindTrial.awaitingEcho&&rewindTrial.type==="echoBreak")campaignEchoMissionWallHit(rewindTrial,p);
