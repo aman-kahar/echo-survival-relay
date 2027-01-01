@@ -211,12 +211,12 @@ let resultTransitionTimer=0,resultTransitionToken=0;
 let endlessBreakTimer=0,endlessBreakUntil=0;
 function isEndlessRun(){return runType==="endless"&&!practiceActive&&!relayMode}
 function maxHealth(){let base=isEndlessRun()?150+Math.min(100,Math.floor(Math.max(0,stage-1)/5)*10):100;return base+(mods.armor||0)*20}
-function cancelEndlessTaskBreak(){if(endlessBreakTimer){clearInterval(endlessBreakTimer);endlessBreakTimer=0}endlessBreakUntil=0;let screen=$("endlessTaskBreak");if(screen)screen.hidden=true;keys={};virtualKeys.clear()}
+function cancelEndlessTaskBreak(){if(endlessBreakTimer){clearInterval(endlessBreakTimer);endlessBreakTimer=0}endlessBreakUntil=0;let screen=$("endlessTaskBreak");if(screen)screen.hidden=true}
 function startEndlessTaskBreak(healed=0){
  cancelEndlessTaskBreak();let screen=$("endlessTaskBreak");if(!screen)return;
  let countdown=$("endlessBreakCountdown"),heal=$("endlessBreakHeal");
  heal.hidden=healed<=0;heal.textContent=healed>0?"Health +"+healed:"";
- let end=Date.now()+4000;endlessBreakUntil=end;screen.hidden=false;keys={};virtualKeys.clear();clearTouchControls();arcHeld=false;arcFiring=false;moveVelocity={x:0,z:0};
+ let end=Date.now()+4000;endlessBreakUntil=end;screen.hidden=false;
  let update=()=>{let left=Math.max(0,end-Date.now());countdown.textContent=left>0?"Next task coming in "+Math.ceil(left/1000)+"s":"Next task ready";if(left<=0){cancelEndlessTaskBreak();setCue("New task · go");hud()}};
  update();endlessBreakTimer=setInterval(update,100)
 }
@@ -1010,7 +1010,7 @@ function playerSlide(){
  if(!isEndlessRun()&&slideCooldown>0){setCue("Slide recharging · "+Math.ceil(slideCooldown)+"s");return}
  slideT=.48;slideCooldown=isEndlessRun()?0:1;inv=Math.max(inv,.28);practiceMark("slide");setCue("Slide");sfx("dash");burst(player.x,player.z,cyan,9)
 }
-function action(code){if(mode!=="playing"||endlessBreakUntil>Date.now())return;
+function action(code){if(mode!=="playing")return;
  if(/^Digit[1-4]$/.test(code)){let option=supportPowerChoices.find(v=>v.id===selectedSupportPowers[Number(code.slice(5))-1]);if(option)action(option.code);return}
  if(/^Digit[5-8]$/.test(code))return;
  let supportOption=supportPowerChoices.find(v=>v.code===code);
@@ -1480,7 +1480,7 @@ if(expState)expState.hurt=true;amount*=([.8,1,1.2][meta.modifier]||1);adv.kills=
 function reward(perfect=false){if(perfect&&reality){reality.perfect++;if(reality.perfect>=3){reality.perfect=0;slowT=Math.max(slowT,3);flowNotice("PERFECT FOCUS - TIME SLOW",3)}}if(perfect){score+=150;charge=Math.min(100,charge+15);banner("PERFECT DODGE · +150");sfx("near")}combo=Math.min(8,combo+1);comboTime=4;score+=100*combo*(1+mods.score*.2);charge=Math.min(100,charge+9);sfx("near");if(!perfect)banner("NEAR MISS · ×"+combo)}
 function tick(dt){
  if(mode!=="playing"||hudPanel||(touchDevice&&innerHeight>innerWidth)||document.querySelector("dialog[open]"))return;
- if(endlessBreakUntil){if(Date.now()<endlessBreakUntil)return;cancelEndlessTaskBreak()}
+ if(endlessBreakUntil&&Date.now()>=endlessBreakUntil)cancelEndlessTaskBreak();
  if(pressed("KeyF")||arcHeld){
   arcRepeat-=dt;if(arcRepeat<=0){arcStrike(arcFiring);arcFiring=true;arcRepeat=.18}
  }else{arcRepeat=0;arcFiring=false}
@@ -2960,6 +2960,7 @@ function expTick(dt){
  expCooldowns=expCooldowns.map(v=>Math.max(0,v-dt));
  let e=expState;
  if(["staged","endless"].includes(runType))realityTick(dt);
+ if(isEndlessRun()&&endlessBreakUntil>Date.now())return;
  if(e.arena){arenaTick(dt);return}
  if(runType==="endless")e.openingT=Math.max(0,(e.openingT||0)-dt);
  let target=total<30?1:hp<35?.82:combo>=4?1.12:1;

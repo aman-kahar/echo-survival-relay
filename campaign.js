@@ -440,7 +440,7 @@ function campaignSaveCheckpoint(state){
 }
 function campaignCheckpointTick(dt){
  if(mode!=="playing")return;
- if(runType==="endless"){campaignRewindMissionTick(dt);return}
+ if(runType==="endless"){if(endlessBreakUntil>Date.now())return;campaignRewindMissionTick(dt);return}
  if(runType!=="staged")return;
  let main=expState?.main;
  if(main&&!main.rewindMission)campaignStartRewindMission(main,stage);
