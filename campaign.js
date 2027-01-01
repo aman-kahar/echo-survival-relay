@@ -183,7 +183,7 @@ function campaignBuildMap(chapter,origin=player){
 }
 function campaignLevelName(level){
  let names={route:"Copy the route with your Echo",strike:"Distract, then strike",echoStrike:"Echo takedown",echoBreak:"Echo breach",echoHold:"Echo switch",echoVolley:"Echo attack"},rewindTask=names[campaignEchoMissionType(level)]||"Rewind and Echo";
- return "LEVEL "+String(level).padStart(2,"0")+" · "+rewindTask+" · "+objectiveText(campaignObjectivePreview(level));
+ return rewindTask+" · "+objectiveText(campaignObjectivePreview(level));
 }
 function campaignObjectiveType(level){
  let chapter=campaignChapter(level),within=(level-1)%10;
