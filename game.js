@@ -214,11 +214,10 @@ function maxHealth(){let base=isEndlessRun()?150+Math.min(100,Math.floor(Math.ma
 function cancelEndlessTaskBreak(){if(endlessBreakTimer){clearInterval(endlessBreakTimer);endlessBreakTimer=0}endlessBreakUntil=0;let screen=$("endlessTaskBreak");if(screen)screen.hidden=true;keys={};virtualKeys.clear()}
 function startEndlessTaskBreak(healed=0){
  cancelEndlessTaskBreak();let screen=$("endlessTaskBreak");if(!screen)return;
- let title=$("endlessNextTitle"),actionLine=$("endlessNextAction"),countdown=$("endlessBreakCountdown");
- title.textContent="Get ready";actionLine.textContent="Your next objective appears when the break ends.";
- $("endlessBreakHeal").textContent=healed>0?"HEALTH RESTORED +"+healed:"HEALTH FULL · KEEP YOUR STREAK ALIVE";
+ let countdown=$("endlessBreakCountdown"),heal=$("endlessBreakHeal");
+ heal.hidden=healed<=0;heal.textContent=healed>0?"Health +"+healed:"";
  let end=Date.now()+4000;endlessBreakUntil=end;screen.hidden=false;keys={};virtualKeys.clear();clearTouchControls();arcHeld=false;arcFiring=false;moveVelocity={x:0,z:0};
- let update=()=>{let left=Math.max(0,end-Date.now());countdown.textContent=left>0?"Next task in "+Math.ceil(left/1000)+" seconds":"New task ready";if(left<=0){cancelEndlessTaskBreak();setCue("New task · go");hud()}};
+ let update=()=>{let left=Math.max(0,end-Date.now());countdown.textContent=left>0?"Next task coming in "+Math.ceil(left/1000)+"s":"Next task ready";if(left<=0){cancelEndlessTaskBreak();setCue("New task · go");hud()}};
  update();endlessBreakTimer=setInterval(update,100)
 }
 const supportPowerChoices=[
@@ -2988,7 +2987,7 @@ function expTick(dt){
    checkpointMark=0;captureCheckpoint();
    if(isEndlessRun())startEndlessTaskBreak(taskHeal)
   }
-  saveMeta();banner((runType==="endless"?"TASK CLEARED · LEVEL "+stage+" · NEW TASK":"OBJECTIVE COMPLETE")+" · +"+reward+" XP");sfx("stage")
+  saveMeta();if(runType==="endless"){flowPlay.notice="";flowPlay.noticeT=0;lastFlowHudNotice=""}else banner("OBJECTIVE COMPLETE · +"+reward+" XP");sfx("stage")
  }
 }
 function expStageTimeout(){
