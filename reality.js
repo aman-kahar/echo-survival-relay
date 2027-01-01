@@ -180,6 +180,10 @@ function realityTick(dt){
   if(friend.t>=.1){friend.t=0;friend.index=(friend.index+1)%friend.frames.length}
    let p=friend.frames[friend.index];
    let rewindTrial=runType==="staged"?expState?.main?.rewindMission:null;
+  if(rewindTrial?.active&&rewindTrial.type==="strike"&&rewindTrial.awaitingEcho&&rewindTrial.target&&!rewindTrial.target.dead&&!rewindTrial.echoHit&&dist(rewindTrial.target,p)<3.2){
+   rewindTrial.echoHit=true;rewindTrial.target.stun=Math.max(rewindTrial.target.stun||0,3.5);rewindTrial.target.faceTarget=Math.atan2(p.z-rewindTrial.target.z,p.x-rewindTrial.target.x);
+   flowNotice("YOUR ECHO TAGGED THE TARGET · ARC STRIKE",2.2);banner("ECHO TAG · FINISH WITH ARC STRIKE");sfx("shield")
+  }
    if(rewindTrial?.active&&rewindTrial.awaitingEcho){
     let gate=rewindTrial.gates[rewindTrial.echoProgress];
     if(gate&&Math.hypot(p.x-gate.x,p.z-gate.z)<1.9){
@@ -222,11 +226,14 @@ function realityTick(dt){
    if(rewindTrial?.active&&rewindTrial.awaitingEcho){
     rewindTrial.awaitingEcho=false;
     if(rewindTrial.echoProgress>=rewindTrial.gates.length){
-     rewindTrial.done=true;rewindTrial.active=false;markPowerLessonUsed("rewind");
-     banner(rewindTrial.kind.toUpperCase()+" COMPLETE · ECHO COPIED THE ROUTE");flowNotice("REWIND MISSION COMPLETE",2);sfx("stage")
+     rewindTrial.awaitingEcho=false;
+     if(rewindTrial.type==="strike"){
+      if(rewindTrial.targetDefeated)campaignCompleteRewindMission(expState.main,rewindTrial);
+      else{banner("ECHO TAG COMPLETE · ARC STRIKE THE GOLD ECHO");flowNotice("YOUR PAST OPENED THE SHOT · FINISH THE ECHO",2)}
+     }else campaignCompleteRewindMission(expState.main,rewindTrial)
     }else{
      rewindTrial.playerProgress=0;rewindTrial.echoProgress=0;rewindTrial.startedAt=total;
-     rewindTrial.powerUsedAt=0;
+     rewindTrial.powerUsedAt=0;rewindTrial.echoHit=false;
      banner("ECHO MISSED THE GATES · RECORD THE ROUTE AGAIN");flowNotice("CROSS EVERY CYAN GATE, RETURN TO START, THEN REWIND",2)
     }
    }

@@ -1,9 +1,9 @@
 // Staged campaign progression, chapter maps, level selection and saved resume.
 let campaignSelected=1;
 let campaignCheckpointT=0;
-const campaignMapVersion=11;
+const campaignMapVersion=13;
 const campaignBasicLevels=10;
-const campaignPowerLessonVersion=6;
+const campaignPowerLessonVersion=8;
 const campaignChapterRules=[
  {type:"echoLink",name:"Echo trap",detail:"Lead an Echo across the pink trap, rewind your route, then strike while it is stunned."},
  {type:"evade",name:"Precision dodge",detail:"Read each warning and dodge at the last safe moment."},
@@ -74,10 +74,10 @@ function campaignChapter(level){return Math.floor((level-1)/10)}
 function campaignLevelUnlocked(level){return level<=meta.unlocked}
 function campaignEndlessUnlocked(){campaignNormalize();return meta.unlocked>campaignBasicLevels}
 function campaignThreatGap(level,o){
- let base=Math.max(4.6,7-Math.floor((level-1)/20)*.6);
- if(o?.type==="streak")return Math.max(3.8,base-2.2);
- if(o?.requiredTaskPower==="nova"||o?.type==="powerhunt")return Math.max(2.4,base-4.2);
- if(["eliminate","counterhunt"].includes(o?.type))return Math.max(3.5,base-1.8);
+ let base=Math.max(1.8,3.4-Math.floor((level-1)/20)*.2);
+ if(o?.type==="streak")return Math.max(1.8,base-.25);
+ if(o?.requiredTaskPower==="nova"||o?.type==="powerhunt")return Math.max(1.2,base-.8);
+ if(["eliminate","counterhunt"].includes(o?.type))return Math.max(1.4,base-.55);
  return base
 }
 function campaignBuildMap(chapter,origin=player){
@@ -319,6 +319,12 @@ function campaignRelinkCheckpoint(state){
  let blocksByPosition=new Map((state.layout||[]).map(b=>[b[0]+","+b[1],b]));
  let main=state.expState?.main;
  for(let wall of main?.walls||[]){let b=wall.block;if(b)wall.block=blocksByPosition.get(b[0]+","+b[1])||b}
+ let rewind=main?.rewindMission;
+ if(rewind?.type==="strike"&&rewind.active){
+  let target=(state.enemies||[]).find(e=>e.rewindMissionTarget&&e.rewindMissionId===rewind.level);
+  if(target)rewind.target=target;
+  else if(!rewind.targetDefeated){rewind.type="route";rewind.kind="Echo Route";rewind.target=null;rewind.awaitingEcho=false;rewind.echoHit=false;rewind.playerProgress=0;rewind.echoProgress=0;rewind.startedAt=state.total||0;rewind.powerUsedAt=0}
+ }
  if(state.reality)state.reality.moving=(state.reality.moving||[]).map(b=>blocksByPosition.get(b[0]+","+b[1])||b)
 }
 function campaignMigrateCheckpointMap(state,level){
@@ -475,10 +481,10 @@ function campaignAmbientHazardTick(dt){
  if(made){let name=hazardType==="burst"?"BLAST ZONE":hazardType==="ring"?"SHOCKWAVE":"SWEEP BEAM";banner(made>1?name+"S · FIND A CLEAR LANE":name+" · WATCH THE WARNING, THEN DODGE");sfx("warn")}
 }
 function campaignStartRewindMission(o,level){
- let count=campaignRewindGateCount(level),home={x:player.x,z:player.z},gates=[],last=home;
+ let strikeDrill=level%3===2,routePattern=Math.floor((level-1)/3)%3,count=strikeDrill?1:Math.max(campaignRewindGateCount(level),routePattern===2?2:1),home={x:player.x,z:player.z},gates=[],last=home;
  let turn=(level%2?1:-1),base=playerFace;
  for(let i=0;i<count;i++){
-  let step=i===0?4.2:2.75,preferred=base+(i===0?0:turn*(.5+.12*(i%2))),chosen=null;
+  let step=i===0?3.1:2.05,preferred=base+(i===0?0:turn*(.5+.12*(i%2))),chosen=null;
   for(let offset of [0,.35,-.35,.7,-.7,1.05,-1.05,Math.PI]){
    let a=preferred+offset,q=safePoint(last.x+Math.cos(a)*step,last.z+Math.sin(a)*step);
    if(dist(last,q)>1.65&&(!gates.length||gates.every(g=>dist(g,q)>1.45))&&guideSegmentClear(last,q)){chosen=q;break}
@@ -487,21 +493,50 @@ function campaignStartRewindMission(o,level){
   gates.push(chosen);last=chosen
  }
  let tier=Math.floor((level-1)/20),names=["Echo Gate","Echo Slalom","Echo Circuit","Echo Gauntlet","Echo Mastery"],power=campaignRewindPower(level);
- o.rewindMission={active:true,done:false,kind:names[tier]||"Echo Mastery",level,home,gates,playerProgress:0,echoProgress:0,awaitingEcho:false,startedAt:total,power,powerUsedAt:0};
- let instruction=power?" · USE "+campaignRewindPowerName(power).toUpperCase()+" ON THE ROUTE":"";
- flowNotice("REWIND MISSION · CROSS "+count+" GATE"+(count===1?"":"S")+", RETURN, REWIND"+instruction,3);banner(o.rewindMission.kind.toUpperCase()+" · ECHO ROUTE")
+ let routeKind=names[Math.min(4,Math.max(tier,routePattern))],kind=strikeDrill?"Echo Strike":routeKind;
+ let mission={active:true,done:false,kind,type:strikeDrill?"strike":"route",level,home,gates,playerProgress:0,echoProgress:0,awaitingEcho:false,startedAt:total,power,powerUsedAt:0,recordSeconds:Math.min(6.3,Math.max(campaignRewindSeconds(level),3.2+count*.55+(power?.45:0)))};
+ o.rewindMission=mission;
+ if(strikeDrill){
+  let target=campaignSpawnEcho(false,gates[0],0);
+  if(target){
+   target.kind="hunter";target.shield=null;target.maxHp=55;target.hp=55;target.marked=true;target.rewindMissionTarget=true;target.rewindMissionId=level;target.stun=10;target.attackCD=12;target.specialCD=20;mission.target=target;
+   // Keep the arena active during the signature move: the tagged Echo is the
+   // objective, while a second Echo pressures the player at the same time.
+   let supportCount=stage>=41?2:1;
+   for(let slot=1;slot<=supportCount;slot++){
+    let backup=campaignSpawnEcho(false,gates[0],slot);if(!backup)continue;
+    backup.kind="hunter";backup.marked=false;backup.shield=null;backup.maxHp=76+Math.min(34,stage*.22);backup.hp=backup.maxHp;backup.stun=3.2;backup.attackCD=7;backup.specialCD=14;backup.rewindMissionSupport=true
+   }
+  }else{
+   // A full enemy pool must never leave a Rewind challenge with no target.
+   mission.type="route";mission.kind=routeKind;mission.target=null
+  }
+ }
+ let powerHint=mission.power?" Use "+campaignRewindPowerName(mission.power)+" on the route.":"";
+ let routeHint=mission.type==="strike"?" Rewind to send your Echo at the gold target, then use Arc Strike.":" Rewind to replay your route through every cyan gate.";
+ flowNotice("REWIND MISSION · CROSS THE CYAN MARKER, RETURN TO START, THEN REWIND."+powerHint+routeHint,3);banner(mission.kind.toUpperCase()+" · REWIND TO ACT")
+}
+function campaignCompleteRewindMission(o,m){
+ if(!o||!m?.active||m.done)return;
+ m.done=true;m.active=false;m.awaitingEcho=false;
+ markPowerLessonUsed("rewind");
+ let result=m.type==="strike"?"ECHO STRIKE COMPLETE · TARGET DEFEATED":"REWIND ROUTE COMPLETE · ECHO COPIED EVERY GATE";
+ banner(result);flowNotice(result,2.2);sfx("stage")
 }
 function campaignRewindMissionTick(dt){
  if(runType!=="staged"||mode!=="playing")return;
  let mission=expState?.main?.rewindMission;
- if(!mission?.active||mission.done||mission.awaitingEcho)return;
+ if(!mission?.active||mission.done)return;
+ if(mission.type==="strike"&&mission.echoProgress>=mission.gates.length&&mission.targetDefeated){campaignCompleteRewindMission(expState.main,mission);return}
+ if(mission.awaitingEcho)return;
  let gate=mission.gates[mission.playerProgress];
  if(gate&&dist(player,gate)<1.65){mission.playerProgress++;flowNotice("ROUTE GATE "+mission.playerProgress+" / "+mission.gates.length,1.2);sfx("near")}
 }
 function campaignDifficultyTick(dt){
  let e=expState;if(!e||e.arena)return;
  e.campaignOpeningT=Math.max(0,(e.campaignOpeningT||0)-dt);
- let o=e.main;if(!o||e.campaignOpeningT>0||["evade","hunt","ambush","echoLink"].includes(o.type))return;
+ let o=e.main,rewindTrial=!!o?.rewindMission?.active&&!o?.rewindMission?.done;
+ if(!o||e.campaignOpeningT>0||["evade","hunt","ambush","echoLink"].includes(o.type)&&!rewindTrial)return;
  if(o.bossGate&&enemies.some(v=>v.boss&&!v.dead))return;
  let event=e.campaignThreatActive;
  if(event){
@@ -512,19 +547,20 @@ function campaignDifficultyTick(dt){
  }
  // Old checkpoints or mission-specific spawns may still have a live threat.
  if(enemies.some(v=>!v.dead)||hazards.length)return;
- if(o.progress>=o.goal)return;
+ if(o.progress>=o.goal&&!rewindTrial)return;
  e.campaignThreatWait=Math.max(0,(e.campaignThreatWait??8)-dt);
  if(e.campaignThreatWait>0){
   if(e.campaignThreatWait<=3&&!e.campaignThreatWarned){e.campaignThreatWarned=true;banner("NEXT THREAT · MOVE OR FIND COVER");sfx("warn")}
   return
  }
- let needsCombatEcho=["eliminate","powerhunt","streak","counterhunt"].includes(o.type)&&o.progress<o.goal;
+ let needsCombatEcho=rewindTrial||["eliminate","powerhunt","streak","counterhunt"].includes(o.type)&&o.progress<o.goal;
  let spawnEcho=needsCombatEcho||e.campaignThreatIndex%3!==2;
  e.campaignThreatIndex++;
  if(spawnEcho){
-  let remaining=Math.max(1,o.goal-o.progress),groupSize=stage<11?1:stage<41?2:3;
+  let remaining=rewindTrial?Math.min(2,stage<6?1:2):Math.max(1,o.goal-o.progress),groupSize=stage<6?1:stage<31?2:stage<71?3:4;
   let waveSize=Math.min(remaining,o.type==="powerhunt"||o.requiredTaskPower==="nova"?Math.min(2,groupSize):groupSize);
   let taskSite=["eliminate","powerhunt","streak","counterhunt"].includes(o.type)?o.p:null;
+  if(rewindTrial){let a=rand(0,Math.PI*2),r=rand(7,10);taskSite=safePoint(player.x+Math.cos(a)*r,player.z+Math.sin(a)*r)}
   for(let i=0;i<waveSize;i++)campaignSpawnEcho(false,taskSite,i);
   banner(waveSize>1?"ECHO PAIR APPROACHING":"ONE ECHO APPROACHING");sfx("danger")
  }else{
@@ -592,12 +628,12 @@ function campaignRender(){
  $("expDetail").textContent=quickObjectiveAction(o);
  let event=expState.campaignThreatActive;
  let pace=expState.campaignOpeningT>0?"SAFE START · "+Math.ceil(expState.campaignOpeningT)+"s":
-  o.rewindMission?.active?"REWIND TRIAL · ECHO MUST COPY EVERY GATE":o.type==="ambush"?(!o.started?"FOLLOW THE MARKER TO START THE AMBUSH":enemies.some(e=>e.taskGroup===o.taskId&&!e.dead)?"AMBUSH WAVE · CLEAR THE MARKED ECHOES":"NEXT WAVE IN "+Math.max(1,Math.ceil(o.ambushWait??.85))+"s"):o.type==="evade"?"NEXT DODGE MARK IN "+Math.ceil(Math.max(0,o.hazardT||0))+"s":
+  o.rewindMission?.active?(o.rewindMission.type==="strike"?o.rewindMission.awaitingEcho?"ECHO REPLAY · WAIT FOR THE TAG, THEN ARC STRIKE":"ECHO STRIKE · REWIND, THEN ARC STRIKE":"REWIND ROUTE · RECORD, RETURN, REWIND"):o.type==="ambush"?(!o.started?"FOLLOW THE MARKER TO START THE AMBUSH":enemies.some(e=>e.taskGroup===o.taskId&&!e.dead)?"AMBUSH WAVE · CLEAR THE MARKED ECHOES":"NEXT WAVE IN "+Math.max(1,Math.ceil(o.ambushWait??.85))+"s"):o.type==="evade"?"NEXT DODGE MARK IN "+Math.ceil(Math.max(0,o.hazardT||0))+"s":
   o.type==="hunt"?(o.progress>0&&o.progress<o.goal?"NEXT TARGET IN "+Math.ceil(o.nextTargetT||0)+"s":o.target?"HUNT · DEFEAT THE GOLD MARKED ECHO":"TARGET ARRIVES AFTER SAFE START"):
   o.type==="echoLink"?(o.replayTriggered?"ECHO TRAPPED · ARC STRIKE NOW":o.linkArmed?"ECHO COPY IS PLAYING · WAIT FOR VIOLET":"CROSS PINK · RETURN CYAN · REWIND"):
   event?.kind==="hazard"?"DODGE THE SINGLE HAZARD":event?.kind==="enemy"?"ONE ECHO · NEXT EVENT AFTER CLEAR":
   expState.campaignThreatWait>0?"NEXT EVENT IN "+Math.ceil(expState.campaignThreatWait)+"s":"CLEAR THE CURRENT THREAT";
- let progress=o.rewindMission?.active?"ECHO GATES "+o.rewindMission.echoProgress+" / "+o.rewindMission.gates.length+" · "+(o.rewindMission.playerProgress<o.rewindMission.gates.length?"MOVE THROUGH GATE "+(o.rewindMission.playerProgress+1):"RETURN TO START · REWIND"):hudObjectiveProgress(o);
+ let progress=o.rewindMission?.active?(o.rewindMission.type==="strike"?"ECHO ROUTE "+o.rewindMission.echoProgress+" / "+o.rewindMission.gates.length+" · "+(o.rewindMission.targetDefeated?"TARGET DEFEATED":o.rewindMission.echoHit?"ARC STRIKE THE MARKED ECHO":o.rewindMission.awaitingEcho?"ECHO REPLAYING":o.rewindMission.playerProgress<o.rewindMission.gates.length?"RECORD THE ROUTE": "RETURN TO START · REWIND"):"ECHO GATES "+o.rewindMission.echoProgress+" / "+o.rewindMission.gates.length+" · "+(o.rewindMission.playerProgress<o.rewindMission.gates.length?"MOVE THROUGH GATE "+(o.rewindMission.playerProgress+1):"RETURN TO START · REWIND")):hudObjectiveProgress(o);
  if(o.powerLessons?.includes("rewind")&&!o.rewindMission?.active){
   let rewind=o.type==="echoLink"?(o.powerLessonUsed?.rewind?"REWIND ✓":"REWIND · PART OF THIS TASK"):
    o.rewindMission?.done?"REWIND MISSION ✓":"REWIND MISSION AFTER THIS TASK";
