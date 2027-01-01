@@ -2567,6 +2567,7 @@ body.touchDevice #captureLook {display:none!important}
 #upgrade .upgradeSectionHead span{color:#a9c1d2;font-size:12px;line-height:1.35}
 #upgrade .upgradeChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #upgrade .upgradeChoices .upcard{width:100%;min-width:0;min-height:108px;flex:none;padding:12px;text-align:left}
+#upgrade .upgradeChoices .upcard.selected{border-color:#72ebfb;background:rgba(22,63,81,.92);box-shadow:0 0 0 2px rgba(79,224,247,.2),0 0 18px rgba(54,215,245,.12)}
 #upgrade .upgradeChoices .upcard span:last-child{margin-top:8px;color:#75d7e9;font-size:10px}
 #upgrade .replayLevelRow{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:2px;padding:10px 0 0;border-top:1px solid rgba(105,160,185,.28)}
 #upgrade .replayLevelRow>div{display:grid;gap:3px;min-width:0}
@@ -2581,3 +2582,31 @@ body.touchDevice #captureLook {display:none!important}
 #expContent .settingGroup p.settingNote{margin:-2px 0 2px;color:#b4cad8;font:11px/1.45 Segoe UI,Arial,sans-serif;letter-spacing:0}
 @media(max-width:700px){#upgrade .upgradeChoices{grid-template-columns:repeat(2,minmax(0,1fr))}#upgrade .upgradeChoices .upcard{min-height:96px;padding:9px}#upgrade .replayLevelRow{gap:8px}#upgrade .replayLevelButton{padding:7px 9px;font-size:11px}}
 @media(max-width:480px){#upgrade .upgradeChoices{grid-template-columns:1fr}#upgrade .upgradeChoices .upcard{min-height:0}}
+@media(max-height:420px) and (orientation:landscape){
+ body[data-overlay="upgrade"] #overlay{padding:8px 12px!important;align-items:center!important}
+ body[data-overlay="upgrade"] #overlay .panel{
+  display:grid!important;width:min(900px,100%)!important;max-width:none!important;margin:auto!important;
+  grid-template-columns:minmax(140px,.72fr) minmax(0,1.28fr)!important;
+  grid-template-areas:"title upgrade" "desc upgrade" "actions upgrade" "record upgrade";
+  align-content:center!important;align-items:center!important;column-gap:12px!important;row-gap:3px!important;
+ }
+ body[data-overlay="upgrade"] #overlay .eyebrow{display:none!important}
+ body[data-overlay="upgrade"] #overlay #title{grid-area:title;font-size:clamp(25px,9dvh,34px)!important;line-height:.94!important;margin:0 0 2px!important}
+ body[data-overlay="upgrade"] #overlay #desc{grid-area:desc;font-size:12px!important;line-height:1.25!important;margin:0!important}
+ body[data-overlay="upgrade"] #overlay #upgrade{grid-area:upgrade;gap:5px!important;margin:0!important}
+ body[data-overlay="upgrade"] #overlay #upgrade .upgradeSectionHead{gap:2px;padding-bottom:4px}
+ body[data-overlay="upgrade"] #overlay #upgrade .upgradeSectionHead b{font-size:9px}
+ body[data-overlay="upgrade"] #overlay #upgrade .upgradeSectionHead span{font-size:10px;line-height:1.2}
+ body[data-overlay="upgrade"] #overlay #upgrade .upgradeChoices{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important}
+ body[data-overlay="upgrade"] #overlay #upgrade .upgradeChoices .upcard{min-height:72px;padding:6px;font-size:11px;line-height:1.15}
+ body[data-overlay="upgrade"] #overlay #upgrade .upgradeChoices .upcard b{font-size:11px}
+ body[data-overlay="upgrade"] #overlay #upgrade .upgradeChoices .upcard span{font-size:9px;line-height:1.2;margin-top:3px}
+ body[data-overlay="upgrade"] #overlay #upgrade .upgradeChoices .upcard span:last-child{display:none}
+ body[data-overlay="upgrade"] #overlay #upgrade .replayLevelRow{gap:6px;padding-top:5px}
+ body[data-overlay="upgrade"] #overlay #upgrade .replayLevelRow b{font-size:11px}
+ body[data-overlay="upgrade"] #overlay #upgrade .replayLevelRow span{font-size:9px}
+ body[data-overlay="upgrade"] #overlay #upgrade .replayLevelButton{padding:5px 8px;font-size:10px}
+ body[data-overlay="upgrade"] #overlay .startActions{grid-area:actions;display:grid!important;grid-template-columns:1fr!important;gap:4px!important;margin:2px 0 0!important}
+ body[data-overlay="upgrade"] #overlay #primary{min-height:34px!important;padding:6px 8px!important;margin:0!important;font-size:12px!important}
+ body[data-overlay="upgrade"] #overlay #record{grid-area:record;margin:0!important;font-size:9px}
+}

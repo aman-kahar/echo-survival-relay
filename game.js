@@ -578,14 +578,15 @@ function showUpgradeChoices(nextLevel){
  document.body.classList.remove("campaignFailResult","campaignWinResult","runFailResult","runWinResult");
  best=Math.max(best,Math.floor(score));save();
  panel("upgrade",runType==="staged"?"LEVEL "+String(stage).padStart(2,"0")+" COMPLETE":"WAVE CLEARED","Choose an upgrade to carry forward, or continue without one.","");
- $("primary").hidden=false;$("primary").textContent=runType==="staged"?"Next level →":"Next wave →";$("primary").onclick=()=>continueAfterLevel(nextLevel);$("upgrade").hidden=false;
+ let selectedUpgradeId=null;
+ $("primary").hidden=false;$("primary").textContent=runType==="staged"?"Next level →":"Next wave →";$("primary").onclick=()=>continueAfterLevel(nextLevel,selectedUpgradeId);$("upgrade").hidden=false;
  $("upgrade").classList.add("upgradeScreen");
  let heading=document.createElement("div");heading.className="upgradeSectionHead";
  let label=document.createElement("b");label.textContent=runType==="staged"?"OPTIONAL UPGRADE FOR LEVEL "+String(nextLevel).padStart(2,"0"):"OPTIONAL RUN UPGRADE";
- let help=document.createElement("span");help.textContent="Choose one card, or continue without an upgrade.";heading.append(label,help);$("upgrade").append(heading);
+ let help=document.createElement("span");help.textContent="Select a card, then press Next. Or continue without an upgrade.";heading.append(label,help);$("upgrade").append(heading);
  let cards=document.createElement("div");cards.className="upgradeChoices";$("upgrade").append(cards);
  let pool=shuffleTasks(upgrades.slice()).slice(0,3);
- for(let [id,name,desc] of pool){let b=document.createElement("button");b.className="upcard";b.innerHTML="<b>"+name+"</b><span>"+desc+"</span><span>Upgrade rank "+(mods[id]+1)+" · continue to level "+nextLevel+"</span>";b.onclick=()=>continueAfterLevel(nextLevel,id);cards.append(b)}
+ for(let [id,name,desc] of pool){let b=document.createElement("button");b.type="button";b.className="upcard";b.setAttribute("aria-pressed","false");b.innerHTML="<b>"+name+"</b><span>"+desc+"</span><span>Upgrade rank "+(mods[id]+1)+" · continue to level "+nextLevel+"</span>";b.onclick=()=>{selectedUpgradeId=selectedUpgradeId===id?null:id;for(let card of cards.children){let active=card.dataset.upgrade===selectedUpgradeId;card.classList.toggle("selected",active);card.setAttribute("aria-pressed",String(active))}b.dataset.upgrade=id;let active=selectedUpgradeId===id;b.classList.toggle("selected",active);b.setAttribute("aria-pressed",String(active));help.textContent=active?"Upgrade selected. Press Next to continue.":"Select a card, then press Next. Or continue without an upgrade.";$("primary").textContent=active?"Apply upgrade & continue →":runType==="staged"?"Next level →":"Next wave →"};b.dataset.upgrade=id;cards.append(b)}
  if(runType==="staged"){
   let replayRow=document.createElement("div");replayRow.className="replayLevelRow";
   let replayCopy=document.createElement("div"),replayTitle=document.createElement("b"),replayNote=document.createElement("span");
@@ -593,6 +594,10 @@ function showUpgradeChoices(nextLevel){
   let replay=document.createElement("button");replay.type="button";replay.className="replayLevelButton";replay.textContent="Replay level";replay.setAttribute("aria-label","Replay campaign level "+stage);replay.onclick=()=>campaignLaunchLevel(stage);
   replayRow.append(replayCopy,replay);$("upgrade").append(replayRow)
  }
+ // This screen can be taller than the home menu on short landscape displays.
+ // Fit it synchronously after its dynamic content is in place so Next never
+ // briefly lands below the visible viewport while the observer waits for RAF.
+ fitMenuScreens?.()
 }
 function pause(){arcFiring=false;arcHeld=false;arcRepeat=0;if(mode!=="playing")return;virtualKeys.clear();clearTouchControls();mode="paused";releaseMouse();keys={};panel("paused",practiceActive?"Practice<br><em>paused</em>":"Run<br><em>paused</em>","Resume when you’re ready.","Resume →");let b=document.createElement("button");b.className="choice";b.textContent=practiceActive?"Exit practice":runType==="staged"?"End run · Choose level":"End run";b.onclick=()=>practiceActive?exitPractice():runType==="staged"?endCampaignToChooser():endRun(false);$("upgrade").hidden=false;$("upgrade").append(b);
  if(!practiceActive){
@@ -3144,9 +3149,10 @@ function showCampaignFailureOptions(reason){
  if(runType!=="staged"){mode="retry";panel("retry","RUN FAILED","Your run stopped. Retry the checkpoint or return to the menu.","Retry checkpoint →");campaignStart=stage;$("primary").onclick=()=>restoreCheckpoint(true);let home=document.createElement("button");home.className="choice";home.textContent="Main menu";home.onclick=returnToMenu;$("upgrade").hidden=false;$("upgrade").append(home);return}
  mode="checkpoint";panel("checkpoint","LEVEL "+String(stage).padStart(2,"0")+" FAILED",reason+" Retry from your checkpoint or choose another level.","Retry checkpoint →");
  $("primary").onclick=()=>restoreCheckpoint(true);
+ let restart=document.createElement("button");restart.className="choice";restart.type="button";restart.textContent="Restart level";restart.onclick=()=>campaignLaunchLevel(stage);
  let choose=document.createElement("button");choose.className="choice";choose.textContent="Choose level";choose.onclick=endCampaignToChooser;
  let home=document.createElement("button");home.className="choice";home.textContent="Main menu";home.onclick=returnToMenu;
- $("upgrade").hidden=false;$("upgrade").append(choose,home)
+ $("upgrade").hidden=false;$("upgrade").append(restart,choose,home)
 }
 function saveRun(){
  if(expRunSaved||practiceActive)return;

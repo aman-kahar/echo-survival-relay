@@ -597,7 +597,9 @@ function campaignCreateEchoMissionWall(point,mission){
   if(free&&dist(player,q)>4.3){spot=q;break}
  }
  if(!spot)return null;
- let block=[spot.x,spot.z,2.8,2.25,1.25],hp=52+Math.floor((mission.level-1)/20)*10;
+ // This lesson records one Arc Strike. Keep the barrier within one replayed
+ // Arc hit at every level so the advertised Echo action can always finish it.
+ let block=[spot.x,spot.z,2.8,2.25,1.25],hp=52;
  blocks.push(block);mission.wall={x:spot.x,z:spot.z,block,hp,maxHp:hp,broken:false,echoMissionWall:true};navDirty=true;
  return mission.wall
 }
