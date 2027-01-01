@@ -1,12 +1,12 @@
 // Reality Break systems. The arena remains playable throughout each event.
 let reality=null;
 const realityRoutes=[
- {id:"safe",name:"SAFE",color:[.18,.95,.65]},
- {id:"power",name:"POWER",color:[.32,.65,1]},
- {id:"chaos",name:"CHAOS",color:[1,.35,.65]}
+ {id:"safe",name:"RECOVERY",color:[.18,.95,.65]},
+ {id:"power",name:"CHARGE",color:[.32,.65,1]},
+ {id:"chaos",name:"RISK BONUS",color:[1,.35,.65]}
 ];
 const realityEvents=["blackout","gravity","collapse","rift","invasion","bridge"];
-const realityBosses=["Mirror","Gravity Warden","Phantom","Timekeeper","Rift Tyrant","Null Colossus","Echo Prime","Storm Warden","Phase Breaker","Eraser"];
+const realityBosses=["Mirror","Gravity Warden","Phantom","Timekeeper","Rift Tyrant","Null Colossus","Hunter Prime","Storm Warden","Phase Breaker","Eraser"];
 function realityStart(){
  let route=reality?.route||"safe";
  reality={route,age:0,event:"calm",eventT:8,eventIndex:0,record:[],sampleT:0,
@@ -84,7 +84,7 @@ function realityEvent(){
  if(r.boss==="Gravity Warden")r.eventT=8;
  let names={blackout:"BLACKOUT - follow the glow",gravity:"GRAVITY FLIP - jump higher",
   collapse:"FLOOR COLLAPSE - leave the marked areas",rift:"TIME RIFT - avoid your past",
-  invasion:"ECHO INVASION - rival faction",bridge:"BRIDGE RISE - a platform emerged"};
+  invasion:"HUNTER INVASION - rival group incoming",bridge:"BRIDGE RISE - a platform appeared"};
  banner(names[kind]);sfx("danger");
 }
 function realityPortals(){
@@ -94,7 +94,7 @@ function realityPortals(){
   let a=playerFace+(i-1)*2.1,p=safePoint(player.x+Math.cos(a)*10,player.z+Math.sin(a)*10);
   r.portals.push({...p,...realityRoutes[i]});
  }
- banner("RIFTS OPEN · CHOOSE A BONUS WITH G");flowNotice("SAFE HEALS 20 HP · POWER ADDS 45 CHARGE · CHAOS BOOSTS DAMAGE, ADDS DANGER",4);sfx("stage");
+ banner("RIFTS OPEN · CHOOSE A BONUS WITH G");flowNotice("RECOVERY · +20 HEALTH   CHARGE · +45 AND DAMAGE UP   RISK BONUS · FULL CHARGE, TOUGHER HUNTERS",4);sfx("stage");
 }
 function realityTick(dt){
  let r=reality;if(!r||practiceActive)return;
@@ -130,7 +130,7 @@ function realityTick(dt){
   }
   if(r.boss)realitySpawnBoss();
   else if(enemies.length<10)addEnemy(enemies.length);
-  charge=Math.min(100,charge+15);flowNotice("REALITY LEVEL "+stage,3);
+  charge=Math.min(100,charge+15);flowNotice("RIFT LEVEL "+stage,3);
  }
  if(r.sampleT<=0){
   r.record.push({x:player.x,z:player.z,face:playerFace,y:jumpHeight(),action:r.lastAction,t:total});
@@ -184,11 +184,11 @@ function realityTick(dt){
    rewindTrial.echoHit=true;rewindTrial.echoDamageWindow=true;
    damageEcho(rewindTrial.target,Math.max(60,rewindTrial.target.hp||0),"arc");
    rewindTrial.echoDamageWindow=false;
-   flowNotice("YOUR CLONE REPLAYED ARC STRIKE",1.6);banner("ECHO STRIKE · YOUR PAST ATTACKS");sfx("clone")
+   flowNotice("YOUR ECHO REPLAYED ARC STRIKE",1.6);banner("ECHO STRIKE · YOUR PAST ATTACKS");sfx("clone")
   }
   if(rewindTrial?.active&&rewindTrial.awaitingEcho&&rewindTrial.type==="echoVolley"&&!rewindTrial.echoHit&&p.action==="KeyF"){
    let targets=(rewindTrial.targets||[]).filter(target=>!target.dead),inRange=targets.length&&targets.every(target=>dist(target,p)<10.8&&!coverBetween(p,target));
-   if(inRange){rewindTrial.echoHit=true;rewindTrial.echoDamageWindow=true;for(let target of targets)damageEcho(target,Math.max(62,target.hp||0),"arc");rewindTrial.echoDamageWindow=false;rewindTrial.targetDefeated=rewindTrial.targets.every(target=>target.dead);flowNotice(rewindTrial.targetDefeated?"YOUR CLONE'S ARC CLEARED THE GROUP":"YOUR CLONE HIT THE ECHO GROUP",1.8);banner(rewindTrial.targetDefeated?"ECHO VOLLEY · GROUP CLEARED":"ECHO VOLLEY · CLONE ATTACK");sfx("clone")}
+   if(inRange){rewindTrial.echoHit=true;rewindTrial.echoDamageWindow=true;for(let target of targets)damageEcho(target,Math.max(62,target.hp||0),"arc");rewindTrial.echoDamageWindow=false;rewindTrial.targetDefeated=rewindTrial.targets.every(target=>target.dead);flowNotice(rewindTrial.targetDefeated?"YOUR ECHO'S ARC CLEARED THE GROUP":"YOUR ECHO HIT THE HUNTER GROUP",1.8);banner(rewindTrial.targetDefeated?"ECHO ATTACK · GROUP DEFEATED":"ECHO ATTACK · REPLAYED ARC");sfx("clone")}
   }
   if(rewindTrial?.active&&rewindTrial.awaitingEcho&&rewindTrial.type==="echoBreak")campaignEchoMissionWallHit(rewindTrial,p);
   if(rewindTrial?.active&&rewindTrial.type==="strike"&&rewindTrial.awaitingEcho&&rewindTrial.target&&!rewindTrial.target.dead&&!rewindTrial.echoHit&&dist(rewindTrial.target,p)<3.2){
@@ -199,7 +199,7 @@ function realityTick(dt){
     let gate=rewindTrial.gates[rewindTrial.echoProgress];
     if(gate&&Math.hypot(p.x-gate.x,p.z-gate.z)<1.9){
      rewindTrial.echoProgress++;flowNotice("YOUR ECHO COPIED GATE "+rewindTrial.echoProgress+" / "+rewindTrial.gates.length,1.1);sfx("near");
-     if(rewindTrial.type==="echoHold"){rewindTrial.echoPlateHeld=true;rewindTrial.echoPlateUntil=total+(rewindTrial.plateSeconds||4.5);flowNotice("ECHO HOLDING VIOLET · REACH CYAN",1.8);banner("YOUR CLONE IS HOLDING THE SWITCH")}
+     if(rewindTrial.type==="echoHold"){rewindTrial.echoPlateHeld=true;rewindTrial.echoPlateUntil=total+(rewindTrial.plateSeconds||4.5);flowNotice("ECHO HOLDING VIOLET · REACH CYAN",1.8);banner("YOUR ECHO IS HOLDING THE SWITCH")}
     }
    }
    let task=["staged","endless"].includes(runType)&&expState?.main?.type==="echoLink"?expState.main:null;
@@ -230,30 +230,30 @@ function realityTick(dt){
     baitTarget.wind=0;baitTarget.lunge=0;
     if(expState.stats)expState.stats.distractions++;
     attackFx.push({kind:"ring",x:task.q.x,z:task.q.z,r:4,life:.55,max:.55,c:violet});
-    banner("TRAP SPRUNG · ARC STRIKE THE VIOLET ECHO");sfx("shield");
+    banner("TRAP SPRUNG · ARC STRIKE THE VIOLET HUNTER");sfx("shield");
     r.friend=null
    }
   if(r.friend&&r.friend.life<=0){
-    if(task?.linkArmed){task.linkArmed=false;task.linkHold=0;banner(task.cloneLesson?"CLONE LOST THE HUNTER · REWIND AGAIN":"ECHO MISSED THE TRAP · RECORD THE ROUTE AGAIN")}
+    if(task?.linkArmed){task.linkArmed=false;task.linkHold=0;banner(task.cloneLesson?"HUNTER LOST SIGHT OF YOUR ECHO · REWIND AGAIN":"ECHO MISSED THE TRAP · RECORD THE ROUTE AGAIN")}
    if(rewindTrial?.active&&rewindTrial.awaitingEcho){
     rewindTrial.awaitingEcho=false;
     if(rewindTrial.echoProgress>=rewindTrial.gates.length){
      rewindTrial.awaitingEcho=false;
      if(rewindTrial.type==="strike"){
       if(rewindTrial.targetDefeated)campaignCompleteRewindMission(expState.main,rewindTrial);
-      else{banner("ECHO TAG COMPLETE · ARC STRIKE THE GOLD ECHO");flowNotice("YOUR PAST OPENED THE SHOT · FINISH THE ECHO",2)}
+      else{banner("ECHO TAG COMPLETE · ARC STRIKE THE GOLD HUNTER");flowNotice("YOUR PAST OPENED THE SHOT · FINISH THE HUNTER",2)}
      }else if(["echoStrike","echoBreak","echoVolley"].includes(rewindTrial.type)){
       if(rewindTrial.targetDefeated)campaignCompleteRewindMission(expState.main,rewindTrial);
-      else{rewindTrial.playerProgress=0;rewindTrial.echoProgress=0;rewindTrial.echoHit=false;rewindTrial.startedAt=total;banner("ECHO DID NOT FINISH THE JOB · RECORD AGAIN");flowNotice(rewindTrial.type==="echoStrike"?"PASS THE MARKER, RECORD ARC ON THE ECHO, THEN REWIND":rewindTrial.type==="echoBreak"?"PASS THE MARKER, RECORD ARC ON THE BARRIER, THEN REWIND":"RECORD ARC NEAR THE MARKED GROUP, THEN REWIND",2)}
+      else{rewindTrial.playerProgress=0;rewindTrial.echoProgress=0;rewindTrial.echoHit=false;rewindTrial.startedAt=total;banner("ECHO DID NOT FINISH THE JOB · RECORD AGAIN");flowNotice(rewindTrial.type==="echoStrike"?"PASS THE MARKER, RECORD ARC ON THE HUNTER, THEN REWIND":rewindTrial.type==="echoBreak"?"PASS THE MARKER, RECORD ARC ON THE BARRIER, THEN REWIND":"RECORD ARC NEAR THE HUNTER GROUP, THEN REWIND",2)}
      }else if(rewindTrial.type==="echoHold"){
-      rewindTrial.playerProgress=0;rewindTrial.echoProgress=0;rewindTrial.echoPlateHeld=false;rewindTrial.echoPlateUntil=0;rewindTrial.startedAt=total;banner("SWITCH TIMED OUT · SEND YOUR CLONE AGAIN");flowNotice("CROSS VIOLET, REWIND, THEN REACH THE CYAN SWITCH",2)
+      rewindTrial.playerProgress=0;rewindTrial.echoProgress=0;rewindTrial.echoPlateHeld=false;rewindTrial.echoPlateUntil=0;rewindTrial.startedAt=total;banner("SWITCH TIMED OUT · SEND YOUR ECHO AGAIN");flowNotice("CROSS VIOLET, REWIND, THEN REACH THE CYAN SWITCH",2)
      }else campaignCompleteRewindMission(expState.main,rewindTrial)
     }else{
      rewindTrial.playerProgress=0;rewindTrial.echoProgress=0;rewindTrial.startedAt=total;
      rewindTrial.powerUsedAt=0;rewindTrial.echoHit=false;
      if(["echoStrike","echoBreak","echoVolley","echoHold"].includes(rewindTrial.type)){
-      rewindTrial.echoPlateHeld=false;rewindTrial.echoPlateUntil=0;banner("CLONE MISSED THE MARKER · RECORD AGAIN");flowNotice(rewindTrial.type==="echoStrike"?"PASS THE MARKER, RECORD ARC ON THE ECHO, THEN REWIND":rewindTrial.type==="echoBreak"?"PASS THE MARKER, RECORD ARC ON THE BARRIER, THEN REWIND":rewindTrial.type==="echoVolley"?"RECORD ARC NEAR THE MARKED GROUP, THEN REWIND":"CROSS VIOLET, REWIND, THEN REACH CYAN",2)
-     }else{banner("ECHO MISSED THE GATES · RECORD THE ROUTE AGAIN");flowNotice("CROSS EVERY CYAN GATE, RETURN TO START, THEN REWIND",2)}
+      rewindTrial.echoPlateHeld=false;rewindTrial.echoPlateUntil=0;banner("YOUR ECHO MISSED THE MARKER · RECORD AGAIN");flowNotice(rewindTrial.type==="echoStrike"?"PASS THE MARKER, RECORD ARC ON THE HUNTER, THEN REWIND":rewindTrial.type==="echoBreak"?"PASS THE MARKER, RECORD ARC ON THE BARRIER, THEN REWIND":rewindTrial.type==="echoVolley"?"RECORD ARC NEAR THE HUNTER GROUP, THEN REWIND":"CROSS VIOLET, REWIND, THEN REACH CYAN",2)
+   }else{banner("YOUR ECHO MISSED THE GATES · RECORD AGAIN");flowNotice("CROSS EVERY CYAN GATE, RETURN TO START, THEN REWIND",2)}
     }
    }
    r.friend=null
@@ -390,7 +390,7 @@ function realityOverlay(cam,aspect,c,w,h){
  for(let v of r.portals){
   let p=projectPoint(cam,aspect,v.x,terrainY(v.x,v.z)+2,v.z);
   if(!p||p.x<0||p.x>w||p.y<0||p.y>h)continue;
-  let label=v.id==="safe"?"SAFE · +20 HP":v.id==="power"?"POWER · +45 CHARGE":"CHAOS · FULL CHARGE · OVERDRIVE + DANGER";
+  let label=v.id==="safe"?"RECOVERY · +20 HEALTH":v.id==="power"?"CHARGE · +45 · DAMAGE UP":"RISK BONUS · FULL CHARGE · TOUGHER HUNTERS";
   let width=Math.min(248,Math.max(112,c.measureText(label).width+14));
   c.fillStyle="#091322";c.fillRect(p.x-width/2,p.y-12,width,16);
   c.fillStyle=v.id==="safe"?"#64f0ac":v.id==="power"?"#82bdff":"#ff79ad";

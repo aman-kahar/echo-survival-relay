@@ -1,44 +1,34 @@
-# Echo Survival review
+# Echo Survival · Current Review
 
-## Current assessment
+## What is working
 
-Rewind and the replaying clone give the game a recognizable identity. The first mission now demonstrates that interaction directly. The main remaining risk is whether players find later missions meaningfully different and understand the visual cues under pressure. A 100-mission count alone does not establish that. A challenge win cannot be guaranteed.
+- The game has a clear hook: move, Rewind, send your Echo along that route, then use the opening it creates against a Hunter.
+- Campaign, Endless, and Practice give players different ways to learn and play. The Campaign tasks include route replay, distraction, recorded attacks, barriers, switches, and groups.
+- The current vocabulary separates the core mechanic from combat: **Echo** is your replay, **Hunter** is an enemy, and **Rewind** sends the replay.
+- The task card and destination marker give the player an immediate next step. Desktop and touch controls are documented in the game guide.
 
-## Changes made
+## Honest concerns
 
-- Level 1 now asks the player to move, rewind, watch a Hunter follow the clone, and strike the distracted Hunter. The task changes its instruction as each step becomes available.
-- The rewind control uses the correct three-second recording for this lesson. Later Echo Trap missions retain their four-second route puzzle.
-- Mission briefings and power lessons show one action at a time. Shield breaks use a single notification.
-- Campaign missions can supply a practice target if the objective is finished with a required power lesson still incomplete.
-- Echo Link boss missions now also spawn the required bait target. Replaying an earlier level proceeds to the following level instead of jumping to the furthest unlocked level.
-- The level-clear screen shows defeats, distractions and time, with a replay option and upgrade choices for continuing.
+- The central mechanic is promising, but it still asks players to understand recording a route, rewinding, and timing an attack. Short, concrete prompts help; only first-time players can tell us whether that loop clicks without coaching.
+- A large number of powers and task types can compete with the Rewind idea. The opening levels should teach one action at a time and keep the Echo replay visible when it changes the outcome.
+- One hundred levels do not guarantee one hundred distinct experiences. Several task families repeat, so later levels need enough changes in enemy behavior, arena layout, and hazards to feel earned rather than padded.
+- HUD clarity, camera behavior, touch comfort, frame rate, and sound can vary by device. The current source review cannot confirm those in a real browser session.
 
-## Echo mission update
+## Wording used in the game
 
-- Campaign rotates through route-copy, distract-and-strike, clone takedown, clone breach, paired-switch and clone-volley missions. Rewind and the replaying Echo remain required to clear Campaign objectives.
-- The paired-switch mission asks the player to record a route through the violet plate, rewind, then reach the cyan plate while the Echo holds violet. The hold window tightens in later levels.
-- The volley mission requires a recorded Arc Strike near a marked Echo group, then the clone must defeat that group during replay. The group grows later in the campaign.
-- Arc-target kills are held at one HP until the clone replay lands the recorded Arc. Rewind checks the recorded route and required Arc before sending the Echo.
-- Mission task text and navigation follow the active Echo step, correcting a mismatch between the visible task title and instruction.
-- Endless now inserts escalating Echo missions into its task rotation. The six jobs cycle through route copy, distract-and-strike, clone takedown, clone breach, Echo switch, and clone volley. They use the Campaign rewind validation and clone replay handlers while leaving the existing Endless pacing and scoring in place.
-- Practice now has a drill selector for those same six Echo jobs. Each drill resets its recording and target setup, explains the next action, and can be loaded again from the arena on desktop or mobile. Arc strikes are recorded during Practice so clone-attack drills can validate and replay them.
-- The Echo Switch objective keeps its cyan destination active for the full switch window, even after the clone finishes replaying.
+- **Echo** — the replay of the player's recorded movement and actions.
+- **Hunter** — an enemy in the arena.
+- **Rewind** — the ability that sends the Echo along the recorded route.
+- **Level** — a Campaign stage. **Task** — the current objective in play.
+- **Recovery**, **Charge**, and **Risk Bonus** — the three rift rewards, named by their effects.
 
-## Next priorities
+## Recommended next steps
 
-| Priority | Action | Reason |
-| --- | --- | --- |
-| 1 | Watch new players complete levels 1–3 without coaching on a phone and desktop. | Check whether they discover rewind, aim at the Hunter and understand the clear screen. |
-| 1 | Verify the deployed build on real devices, including simultaneous movement and powers, mouse camera and rotation. | Simulated input cannot measure touch comfort or actual frame rate. |
-| 2 | Play through the first ten missions and note where players hesitate or retry. | Adjust the encounters that feel repetitive or demand unrelated actions. |
-| 2 | Strengthen the visible differences between enemy behaviors and their counters where playtests show confusion. | New enemy names should correspond to readable decisions. |
-| 3 | Profile rendering on low-end phones and optimize repeated geometry if needed. | HUD throttling does not establish WebGL performance. |
-| 3 | Review later missions for reachable routes, pacing and repetition. | Procedural variation needs playtesting across the campaign. |
+1. Ask new players to try Campaign levels 1–3 without explaining the controls. Note where they stop, what they press, and whether they can explain what the Echo did.
+2. Play the first ten Campaign levels on desktop and a real phone. Confirm that every task is completable, the required power is available, and the next level unlocks only after success.
+3. Check the small-screen layout in landscape and portrait, including the task card, four main powers, support powers, menus, and pause/result screens.
+4. After those checks, fix the specific blockers players hit and recheck the public URL while signed out.
 
-## Remove and release decisions
+## Release judgment
 
-Remove redundant prompts only when the same information remains accessible. Keep the task, pause, and signature ability controls. Testing unlocks remain enabled. Set `campaignTestingUnlockAll` to `false` in `campaign.js` for sequential progression when testing is complete.
-
-## Verification limits
-
-JavaScript syntax checks passed for the updated game scripts, and `git diff --check` found no whitespace errors. Interactive browser play was not available in this chat, so the Endless and Practice drills still need a hands-on desktop and mobile play-through before release. Physical touch controls and device-specific performance also need testing.
+The concept and presentation are ready for a focused playtest. I would not call the game verified bug-free or deployment-ready based on this wording and source review alone: no fresh level-by-level browser play-through was performed for this update. A short device check with new players is the most valuable remaining step.

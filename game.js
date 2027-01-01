@@ -221,10 +221,10 @@ function startEndlessTaskBreak(healed=0){
  update();endlessBreakTimer=setInterval(update,100)
 }
 const supportPowerChoices=[
- {id:"pulse",name:"Stun pulse",detail:"Interrupt nearby Echoes.",code:"KeyE"},
- {id:"slow",name:"Time field",detail:"Slow Echoes around you.",code:"KeyQ"},
- {id:"nova",name:"Nova burst",detail:"Blast nearby Echoes.",code:"KeyR"},
- {id:"gravity",name:"Gravity pull",detail:"Pull visible Echoes close and interrupt them.",code:"KeyB"},
+ {id:"pulse",name:"Stun pulse",detail:"Stun nearby Hunters for a moment.",code:"KeyE"},
+ {id:"slow",name:"Time field",detail:"Slow nearby Hunters and hazards.",code:"KeyQ"},
+ {id:"nova",name:"Nova burst",detail:"Damage nearby Hunters and briefly stun them.",code:"KeyR"},
+ {id:"gravity",name:"Gravity pull",detail:"Pull visible Hunters close and interrupt them.",code:"KeyB"},
  {id:"ultimateSkill",name:"Timeline break",detail:"Spend full charge to stop threats.",code:"KeyX"}
 ];
 let selectedSupportPowers=[];
@@ -327,7 +327,7 @@ function turnAngle(current,target,state,dt,omega=7,maxSpeed=5){
  if(Math.abs(step)>.0001)state.dir=Math.sign(step);
  return current+step
 }
-function desiredEchoes(){
+function desiredHunters(){
  if(runType==="endless")return Math.min(24,1+Math.floor(stage/2));
  return Math.min(24,1+Math.floor((total+.1)/12)+Math.floor((stage-1)/3))
 }
@@ -358,7 +358,7 @@ function beginStage(){
   expState.main=first;setTaskSupportPowers(first,1);
  stageTime=Infinity;spawnT=Infinity;reinforceT=Infinity;cycleT=Infinity;
  hazards=[];enemies=[];flowT=0;
- banner("FIRST ECHO · DEFEAT IT");sfx("stage")
+ banner("FIRST HUNTER · DEFEAT IT");sfx("stage")
 }
 function applySelectedSupportPowers(){
  for(let option of supportPowerChoices){let button=$(option.id);button.hidden=!selectedSupportPowers.includes(option.id)}
@@ -399,35 +399,35 @@ function markPowerLessonUsed(id){
 }
 function powerLessonInstruction(o){
  if(o?.requiredTaskPower==="pulse")return touchDevice?"Follow orange marks. Tap Stun Pulse to break each barrier.":"Follow orange marks. Break each barrier with Stun Pulse (E).";
- if(o?.requiredTaskPower==="nova")return touchDevice?"Defeat the Echoes with Nova Burst.":"Defeat the Echoes with Nova Burst (R).";
+ if(o?.requiredTaskPower==="nova")return touchDevice?"Defeat the Hunters with Nova Burst.":"Defeat the Hunters with Nova Burst (R).";
  let remaining=(o?.powerLessons||[]).filter(id=>!o.powerLessonUsed?.[id]);if(!remaining.length)return "";
  let names=({rewind:"Rewind + Echo",arc:"Arc Strike",dash:"Dash",jump:"Jump",slide:"Slide",pulse:"Stun Pulse",slow:"Time Field",nova:"Nova Burst",gravity:"Gravity Pull",ultimateSkill:"Timeline Break"});
  let keys={rewind:"C",arc:"F",dash:"Shift",jump:"Space",slide:"Z",pulse:"E",slow:"Q",nova:"R",gravity:"B",ultimateSkill:"X"};
  let id=o?.lessonTrial?.power||remaining[0],trial=o?.lessonTrial;
  if(trial?.type==="hazard"&&trial.hit)return "Good dodge. Wait for the blast to fade before the next lesson.";
  if(trial?.type==="echo"&&trial.hit){
-  if(id==="dash")return touchDevice?"Dash landed. Finish the stunned Echo with Arc Strike.":"Dash landed. Finish the stunned Echo with Arc Strike (F).";
-  if(id==="gravity")return touchDevice?"Gravity Pull worked. Finish the pulled Echo with Arc Strike.":"Gravity Pull worked. Finish the pulled Echo with Arc Strike (F).";
-  if(id==="slow")return "Good. You hit the Echo inside your Time Field. Finish it before the field fades.";
-  return "Power hit confirmed. Finish the marked Echo to complete this lesson.";
+  if(id==="dash")return touchDevice?"Dash landed. Finish the stunned Hunter with Arc Strike.":"Dash landed. Finish the stunned Hunter with Arc Strike (F).";
+  if(id==="gravity")return touchDevice?"Gravity Pull worked. Finish the pulled Hunter with Arc Strike.":"Gravity Pull worked. Finish the pulled Hunter with Arc Strike (F).";
+  if(id==="slow")return "Good. You hit the Hunter inside your Time Field. Finish it before the field fades.";
+  return "Power hit confirmed. Finish the marked Hunter to complete this lesson.";
  }
- if(id==="dash")return touchDevice?"Dash into the marked Echo to interrupt it, then finish it with Arc Strike.":"Dash into the marked Echo (Shift) to interrupt it, then finish it with Arc Strike (F).";
+ if(id==="dash")return touchDevice?"Dash into the marked Hunter to interrupt it, then finish it with Arc Strike.":"Dash into the marked Hunter (Shift) to interrupt it, then finish it with Arc Strike (F).";
  if(id==="jump")return touchDevice?"Stay near the orange warning circle. Jump as it flashes to dodge the blast.":"Stay near the orange warning circle. Jump (Space) as it flashes to dodge the blast.";
  if(id==="slide")return touchDevice?"Stay near the orange warning circle. Slide as it flashes to pass the blast safely.":"Stay near the orange warning circle. Slide (Z) as it flashes to pass the blast safely.";
- if(id==="arc")return touchDevice?"Face the marked Echo and tap Arc Strike to hit it, then finish it.":"Face the marked Echo and use Arc Strike (F) to hit it, then finish it.";
- if(id==="pulse")return touchDevice?"Get close to the marked Echo. Tap Stun Pulse to interrupt it, then strike.":"Get close to the marked Echo. Use Stun Pulse (E) to interrupt it, then strike.";
- if(id==="slow")return touchDevice?"Use Time Field near the marked Echo, then hit it before the field fades.":"Use Time Field (Q) near the marked Echo, then hit it before the field fades.";
- if(id==="nova")return touchDevice?"Get close to the marked Echo and use Nova Burst to hit it.":"Get close to the marked Echo and use Nova Burst (R) to hit it.";
- if(id==="gravity")return touchDevice?"Pull the marked Echo toward you, then finish it with Arc Strike.":"Pull the marked Echo with Gravity Pull (B), then finish it with Arc Strike (F).";
- if(id==="ultimateSkill")return touchDevice?"Get near the marked Echo and use Timeline Break to hit it.":"Get near the marked Echo and use Timeline Break (X) to hit it.";
+ if(id==="arc")return touchDevice?"Face the marked Hunter and tap Arc Strike to hit it, then finish it.":"Face the marked Hunter and use Arc Strike (F) to hit it, then finish it.";
+ if(id==="pulse")return touchDevice?"Get close to the marked Hunter. Tap Stun Pulse to interrupt it, then strike.":"Get close to the marked Hunter. Use Stun Pulse (E) to interrupt it, then strike.";
+ if(id==="slow")return touchDevice?"Use Time Field near the marked Hunter, then hit it before the field fades.":"Use Time Field (Q) near the marked Hunter, then hit it before the field fades.";
+ if(id==="nova")return touchDevice?"Get close to the marked Hunter and use Nova Burst to hit it.":"Get close to the marked Hunter and use Nova Burst (R) to hit it.";
+ if(id==="gravity")return touchDevice?"Pull the marked Hunter toward you, then finish it with Arc Strike.":"Pull the marked Hunter with Gravity Pull (B), then finish it with Arc Strike (F).";
+ if(id==="ultimateSkill")return touchDevice?"Get near the marked Hunter and use Timeline Break to hit it.":"Get near the marked Hunter and use Timeline Break (X) to hit it.";
  if(id==="rewind"){
   let seconds=runType==="staged"?campaignRewindSeconds(stage):3;
-  return touchDevice?`Move for ${seconds} seconds, then tap Rewind to send your Echo clone.`:`Move for ${seconds} seconds, then press C to rewind and send your Echo clone.`
+  return touchDevice?`Move for ${seconds} seconds, then tap Rewind to send your Echo along that route.`:`Move for ${seconds} seconds, then press C to rewind and send your Echo along that route.`
  }
  if(!trial&&o?.progress>=o?.goal){
-  if(id==="dash")return touchDevice?"Get ready. A marked Echo is coming; dash into it, then finish it with Arc Strike.":"Get ready. A marked Echo is coming; dash into it (Shift), then finish it with Arc Strike (F).";
+  if(id==="dash")return touchDevice?"Get ready. A marked Hunter is coming; dash into it, then finish it with Arc Strike.":"Get ready. A marked Hunter is coming; dash into it (Shift), then finish it with Arc Strike (F).";
   if(id==="jump"||id==="slide")return "Get ready. An orange blast will appear; "+(id==="jump"?"jump":"slide")+" when it flashes.";
-  return "Get ready. A marked Echo is coming; use "+names[id]+(touchDevice?"":" ("+keys[id]+")")+" on it."
+  return "Get ready. A marked Hunter is coming; use "+names[id]+(touchDevice?"":" ("+keys[id]+")")+" on it."
  }
  return "Use "+names[id]+(touchDevice?"":" ("+keys[id]+")")
 }
@@ -442,7 +442,7 @@ function showResultTransition(kind,title,detail,next){
  clearTouchControls();document.body.classList.remove("campaignFailResult","campaignWinResult","runFailResult","runWinResult");
  $("overlay").hidden=true;$("hud").hidden=true;$("expHud").hidden=true;$("pause").hidden=true;$("mobileBriefing").hidden=true;
  let screen=$("resultInterstitial");screen.classList.toggle("resultWin",kind==="win");screen.classList.toggle("resultFail",kind==="fail");
- $("resultEyebrow").textContent=kind==="win"?"MISSION COMPLETE":"MISSION FAILED";
+ $("resultEyebrow").textContent=kind==="win"?"LEVEL COMPLETE":"LEVEL FAILED";
  $("resultTitle").textContent=title;$("resultDetail").textContent=detail;
  $("resultGlyph").textContent=kind==="win"?"◈":"×";screen.hidden=false;
  let reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
@@ -516,14 +516,14 @@ function returnToMenu(){
  keys={};virtualKeys.clear();arcHeld=false;arcFiring=false;arcRepeat=0;
  mode="menu";releaseMouse();seedMenuPreviewEnemies();
  runType="endless";for(let q of document.querySelectorAll("[data-mode]")){let selected=q.dataset.mode===runType;q.classList.toggle("selected",selected);q.setAttribute("aria-pressed",String(selected))}
- panel("menu","Echo<br><em>Survival</em>","Hunters chase. Use Arc Strike to break Tank shields. Blink Echoes teleport. Ranged Echoes mark the floor. Rewind to distract, then strike.","Start Endless →");
+ panel("menu","Echo<br><em>Survival</em>","Move, Rewind to send your Echo along your recent route, then strike the Hunter while it is distracted. Tanks have shields; Blink Hunters teleport; Ranged Hunters mark the floor.","Start Endless →");
  // Always restore the branded home title when leaving a run, practice, or dialog.
  $("title").innerHTML=typedGameTitle();$("title").setAttribute("aria-label","Echo Survival");
  $("modes").hidden=false;$("controlSelect").hidden=false;$("primary").onclick=primaryAction;
 }
 function chooseUpgrade(){
  let nextLevel=Math.min(100,stage+1);
- showResultTransition("win","LEVEL "+String(stage).padStart(2,"0")+" COMPLETE","Mission cleared. Get ready for the next level.",()=>showUpgradeChoices(nextLevel))
+ showResultTransition("win","LEVEL "+String(stage).padStart(2,"0")+" COMPLETE","Level cleared. Get ready for the next level.",()=>showUpgradeChoices(nextLevel))
 }
 function continueAfterLevel(nextLevel,upgradeId=null){
  if(upgradeId){mods[upgradeId]++;if(upgradeId==="armor")hp+=20;inv=Math.max(inv,3.5)}
@@ -638,7 +638,7 @@ function flowHit(e,killed){
  let n=flowPlay.streak;
  if([3,5,8].includes(n)||n>8&&n%5===0){
   let label=n===3?"TRIPLE":n===5?"RAMPAGE":n===8?"UNSTOPPABLE":"STREAK";
-  flowNotice(label+" · "+n+" ECHOES");
+   flowNotice(label+" · "+n+" HUNTERS");
   charge=Math.min(100,charge+12);hp=Math.min(maxHealth(),hp+5);
   attackFx.push({kind:"ring",x:e.x,z:e.z,r:4,life:.45,max:.45,c:gold});
   tone(700,.18,"triangle",.04,1000)
@@ -660,7 +660,7 @@ function flowTick(dt){
  if(!e){flowPlay.encounterT=5;return}
  e.rival=true;e.marked=true;e.shield=null;e.maxHp+=45+Math.min(100,stage*4);e.hp=e.maxHp;
  flowPlay.rival=e;flowPlay.encounterT=45;
- flowNotice("RIVAL ECHO · GOLD MARKER",3);
+  flowNotice("RIVAL HUNTER · GOLD MARKER",3);
  sfx("danger")
 }
 function flowHud(){
@@ -702,7 +702,7 @@ function damageEcho(e,amount,kind){
    if(total-(e.shieldNoticeT??-10)>1.2){e.shieldNoticeT=total;let match=shieldPowerLabel(e.shield);flowNotice("SHIELD HOLDS · USE "+match+" TO BREAK IT",1.8);setCue(match+" breaks this shield")}
   }else{
    if(e.taskExpectedPower&&kind===e.taskExpectedPower)e.taskPowerBroken=true;
-   e.shield=null;banner(String(kind).toUpperCase()+" SHIELD BROKEN");if(e.taskExpectedPower)flowNotice("SHIELD BROKEN · FINISH THE ECHO",1.7);sfx("shield");charge=Math.min(100,charge+8)
+  e.shield=null;banner(String(kind).toUpperCase()+" SHIELD BROKEN");if(e.taskExpectedPower)flowNotice("SHIELD BROKEN · FINISH THE HUNTER",1.7);sfx("shield");charge=Math.min(100,charge+8)
   }
  }
   if(adv.over>0||adv.rare>0)amount*=1.3;
@@ -722,11 +722,11 @@ function damageEcho(e,amount,kind){
  if(runType==="staged"&&e.taskExpectedPower&&!e.taskPowerBroken)amount=Math.min(amount,Math.max(0,e.hp-1));
  if(campaignAmbushNeedsGravity(e)){
   amount=Math.min(amount,Math.max(0,e.hp-1));
-  if(total-(e.gravityHintT??-10)>1.25){e.gravityHintT=total;flowNotice("GRAVITY PULL (B) FIRST · THEN STRIKE",1.5);setCue("Pull this marked Echo before attacking")}
+  if(total-(e.gravityHintT??-10)>1.25){e.gravityHintT=total;flowNotice("GRAVITY PULL (B) FIRST · THEN STRIKE",1.5);setCue("Pull this marked Hunter before attacking")}
  }
  if(campaignRewindTargetNeedsEcho(e)&&(kind!=="arc"||expState.main.rewindMission.type==="strike"&&!expState.main.rewindMission.echoHit||["echoStrike","echoVolley"].includes(expState.main.rewindMission.type)&&!expState.main.rewindMission.echoDamageWindow)){
   amount=Math.min(amount,Math.max(0,e.hp-1));
-  if(total-(e.rewindStrikeHintT??-10)>1.5){e.rewindStrikeHintT=total;let m=expState.main.rewindMission,hint=m.type==="echoStrike"?"REWIND SO YOUR CLONE CAN REPLAY THE ARC STRIKE":m.type==="echoVolley"?"RECORD ARC NEAR THE GROUP, THEN REWIND":"LET YOUR ECHO TAG THIS TARGET FIRST";flowNotice(hint,1.7);setCue(hint)}
+  if(total-(e.rewindStrikeHintT??-10)>1.5){e.rewindStrikeHintT=total;let m=expState.main.rewindMission,hint=m.type==="echoStrike"?"REWIND SO YOUR ECHO CAN REPLAY THE ARC STRIKE":m.type==="echoVolley"?"RECORD ARC NEAR THE GROUP, THEN REWIND":"LET YOUR ECHO TAG THIS TARGET FIRST";flowNotice(hint,1.7);setCue(hint)}
  }
  let practiceMission=practiceRewindMission,practiceTargets=practiceMission?.target===e||practiceMission?.targets?.includes(e);
  let practiceEchoCanDamage=practiceMission?.type==="strike"?practiceMission.echoHit:practiceMission?.echoDamageWindow;
@@ -789,7 +789,7 @@ function arcStrike(sustained=false){
  attackFx.push({kind:"arc",x:player.x,z:player.z,face:playerFace,life:.3,max:.3});
  let covered=enemies.some(e=>!e.dead&&dist(e,player)<12&&dotTo(player,e,fx,fz)>.35&&coverBetween(player,e));
  if((hits||wallHit)&&!expState?.main?.cloneLesson)markPowerLessonUsed("arc");
- setCue(expState?.main?.requiredTaskPower&&expState.main.requiredTaskPower!=="arc"?"Marked barriers need Stun Pulse (E)":hits?"Arc strike · "+hits+" hit":wallHit?"Arc strike · barrier hit":covered?"Obstacle blocks Arc · move around it":enemies.some(e=>!e.dead&&dist(e,player)<12)?"Turn view toward an Echo · F / click":"No Echo in Arc range");
+ setCue(expState?.main?.requiredTaskPower&&expState.main.requiredTaskPower!=="arc"?"Marked barriers need Stun Pulse (E)":hits?"Arc strike · "+hits+" hit":wallHit?"Arc strike · barrier hit":covered?"Obstacle blocks Arc · move around it":enemies.some(e=>!e.dead&&dist(e,player)<12)?"Turn view toward a Hunter · F / click":"No Hunter in Arc range");
  if(!sustained||Math.random()<.5)sfx("arc");clearDefeated()
 }
 function dotTo(a,b,fx,fz){let d=dist(a,b)||1;return ((b.x-a.x)*fx+(b.z-a.z)*fz)/d}
@@ -799,14 +799,14 @@ function novaBurst(){
  attackFx.push({kind:"ring",x:player.x,z:player.z,r:5.5,life:.4,max:.4});
  let covered=enemies.some(e=>!e.dead&&dist(e,player)<5.5&&coverBetween(player,e));
  if((hits||wallHit)&&!expState?.main?.cloneLesson)markPowerLessonUsed("nova");
- setCue(expState?.main?.requiredTaskPower&&expState.main.requiredTaskPower!=="nova"?"Marked barriers need Stun Pulse (E)":hits?"Nova burst · "+hits+" hit":wallHit?"Nova burst · barrier hit":covered?"Obstacle blocks Nova · move around it":enemies.some(e=>!e.dead)?"Move closer to an Echo · R":"No Echo in range");
+ setCue(expState?.main?.requiredTaskPower&&expState.main.requiredTaskPower!=="nova"?"Marked barriers need Stun Pulse (E)":hits?"Nova burst · "+hits+" hit":wallHit?"Nova burst · barrier hit":covered?"Obstacle blocks Nova · move around it":enemies.some(e=>!e.dead)?"Move closer to a Hunter · R":"No Hunter in range");
  sfx("burst");clearDefeated();return hits>0||wallHit
 }
 const tutorialPages=[
- {title:"Your mission",body:"<p>Choose <b>Endless</b> for an evolving run with rising pressure, or <b>Campaign</b> for 100 missions across ten worlds. Read the objective card before each task and follow its marker.</p><p>Defeat Echoes, break marked barriers, survive hazards, and clear the chapter boss every tenth level.</p>"},
+ {title:"Your task",body:"<p>Choose <b>Endless</b> for an evolving run with rising pressure, or <b>Campaign</b> for 100 levels across ten worlds. Read the task card and follow its marker.</p><p>Use your Echo to distract Hunters, break marked barriers, dodge hazards, and defeat the chapter boss every tenth level.</p>"},
  {title:"Movement",body:"<ul><li><b>Desktop:</b> WASD or arrow keys move; S or Down moves backward. Click the arena or Capture mouse look for continuous camera rotation. Press Tab to release the cursor for menus, or Esc to pause. You can click powers or use their key labels.</li><li><b>Mobile:</b> drag on the left side to move, use a second finger on the field to look, and tap powers while moving.</li></ul>"},
- {title:"Powers",body:"<ul><li>Hold <b>F</b> for Arc. <b>E</b> fires a stun pulse, <b>R</b> uses Nova, <b>Q</b> slows threats, and <b>B</b> pulls visible Echoes.</li><li><b>C</b> is always ready after recording: rewind your route and send an Echo clone to interrupt enemies. <b>X</b> spends full charge. Use E in the air for a landing pulse.</li></ul>"},
- {title:"Read each task",body:"<ul><li>The objective panel shows <b>DO THIS</b> and <b>PROGRESS</b>. Follow its arrow and distance. Press <b>G</b> only when the interaction prompt appears.</li><li>For Shield Counter, the task card names the matching attack. Get close and use that power to break the Echo’s shield, then use an attack to defeat it: Arc Strike (F/click), Stun Pulse (E), or Nova Burst (R).</li><li>Rewind is required in every Campaign mission. Record the shown number of seconds, then use C (or tap Rewind) to send your Echo clone. The required recording grows from 3 to 6 seconds as levels rise.</li></ul>"}
+ {title:"Powers",body:"<ul><li>Hold <b>F</b> for Arc Strike. <b>E</b> stuns nearby Hunters, <b>R</b> damages nearby Hunters, <b>Q</b> slows Hunters and hazards, and <b>B</b> pulls visible Hunters closer.</li><li><b>C</b> rewinds your recent route and sends your Echo along it. Use this to distract a Hunter or replay an attack. <b>X</b> spends full charge. Use E in the air for a landing pulse.</li></ul>"},
+ {title:"Read each task",body:"<ul><li>The task card shows what to do and your progress. Follow its arrow and distance. Press <b>G</b> only when an interaction prompt appears.</li><li>For Hunter shields, read the power symbol above the Hunter. Get close, use that power to break its shield, then finish it with Arc Strike (F/click), Stun Pulse (E), or Nova Burst (R).</li><li>Rewind is used in every Campaign level. Run the shown route, then press C (or tap Rewind) to send your Echo along it. Later levels ask you to record longer or include an attack.</li></ul>"}
 ];
 let tutorialIndex=0,tutorialReturn="menu",tutorialOpen=false;
 function showTutorialPage(){
@@ -878,16 +878,16 @@ function practiceRewindTick(dt){
  if(friend.t>=.1){friend.t=0;friend.index=Math.min(friend.frames.length-1,(friend.index||0)+1)}
  let frame=friend.frames[friend.index||0];
  if(mission.awaitingEcho&&frame){
-  if(mission.type==="echoStrike"&&mission.target&&!mission.target.dead&&!mission.echoHit&&frame.action==="KeyF"&&dist(mission.target,frame)<10.8&&!coverBetween(frame,mission.target)){mission.echoHit=true;mission.echoDamageWindow=true;damageEcho(mission.target,Math.max(60,mission.target.hp||0),"arc");mission.echoDamageWindow=false;flowNotice("YOUR CLONE REPLAYED ARC STRIKE",1.6);banner("ECHO STRIKE · YOUR PAST ATTACKS");sfx("clone")}
+  if(mission.type==="echoStrike"&&mission.target&&!mission.target.dead&&!mission.echoHit&&frame.action==="KeyF"&&dist(mission.target,frame)<10.8&&!coverBetween(frame,mission.target)){mission.echoHit=true;mission.echoDamageWindow=true;damageEcho(mission.target,Math.max(60,mission.target.hp||0),"arc");mission.echoDamageWindow=false;flowNotice("YOUR ECHO REPLAYED ARC STRIKE",1.6);banner("ECHO STRIKE · YOUR PAST ATTACKS");sfx("clone")}
   if(mission.type==="echoVolley"&&!mission.echoHit&&frame.action==="KeyF"){
    let targets=(mission.targets||[]).filter(target=>!target.dead),inRange=targets.length&&targets.every(target=>dist(target,frame)<10.8&&!coverBetween(frame,target));
-   if(inRange){mission.echoHit=true;mission.echoDamageWindow=true;for(let target of targets)damageEcho(target,Math.max(62,target.hp||0),"arc");mission.echoDamageWindow=false;mission.targetDefeated=mission.targets.every(target=>target.dead);flowNotice(mission.targetDefeated?"YOUR CLONE'S ARC CLEARED THE GROUP":"YOUR CLONE HIT THE ECHO GROUP",1.8);banner(mission.targetDefeated?"ECHO VOLLEY · GROUP CLEARED":"ECHO VOLLEY · CLONE ATTACK");sfx("clone")}
+  if(inRange){mission.echoHit=true;mission.echoDamageWindow=true;for(let target of targets)damageEcho(target,Math.max(62,target.hp||0),"arc");mission.echoDamageWindow=false;mission.targetDefeated=mission.targets.every(target=>target.dead);flowNotice(mission.targetDefeated?"YOUR ECHO'S ARC CLEARED THE GROUP":"YOUR ECHO HIT THE HUNTER GROUP",1.8);banner(mission.targetDefeated?"ECHO ATTACK · GROUP DEFEATED":"ECHO ATTACK · REPLAYED ARC");sfx("clone")}
   }
   if(mission.type==="echoBreak")campaignEchoMissionWallHit(mission,frame);
   let gate=mission.gates[mission.echoProgress];
   if(gate&&Math.hypot(frame.x-gate.x,frame.z-gate.z)<1.9){
    mission.echoProgress++;flowNotice("ECHO TAGGED GATE "+mission.echoProgress+" / "+mission.gates.length,1.4);sfx("near");
-   if(mission.type==="echoHold"){mission.echoPlateHeld=true;mission.echoPlateUntil=total+(mission.plateSeconds||4.5);$("practicePrompt").textContent="Your Echo is holding violet. Run to the cyan switch before it fades.";flowNotice("ECHO HOLDING VIOLET · REACH CYAN",1.8);banner("YOUR CLONE IS HOLDING THE SWITCH")}
+   if(mission.type==="echoHold"){mission.echoPlateHeld=true;mission.echoPlateUntil=total+(mission.plateSeconds||4.5);$("practicePrompt").textContent="Your Echo is holding violet. Run to the cyan switch before it fades.";flowNotice("ECHO HOLDING VIOLET · REACH CYAN",1.8);banner("YOUR ECHO IS HOLDING THE SWITCH")}
    if(mission.type==="strike"&&mission.target&&!mission.target.dead){mission.echoHit=true;mission.target.stun=Math.max(mission.target.stun||0,3.5);$("practicePrompt").textContent=touchDevice?"Your Echo distracted the Hunter. Tap Arc Strike to finish it.":"Your Echo distracted the Hunter. Press F or click Arc Strike to finish it.";flowNotice("YOUR ECHO TAGGED THE HUNTER · ARC STRIKE",2);banner("ECHO TAG · FINISH WITH ARC STRIKE");sfx("shield")}
   }
  }
@@ -897,7 +897,7 @@ function practiceRewindTick(dt){
    if(mission.echoProgress>=mission.gates.length){
     if(mission.type==="route"){campaignCompleteRewindMission({type:"practice"},mission)}
     else if(mission.type==="strike"&&mission.targetDefeated){campaignCompleteRewindMission({type:"practice"},mission)}
-    else if(mission.type==="strike"){$("practicePrompt").textContent=touchDevice?"Your Echo distracted the Hunter. Tap Arc Strike to finish it.":"Your Echo distracted the Hunter. Press F or click Arc Strike to finish it.";flowNotice("ECHO TAG CONFIRMED · ARC STRIKE THE TRAINING ECHO",2);setCue("Arc Strike the marked Echo to finish the Rewind drill")}
+     else if(mission.type==="strike"){$("practicePrompt").textContent=touchDevice?"Your Echo distracted the Hunter. Tap Arc Strike to finish it.":"Your Echo distracted the Hunter. Press F or click Arc Strike to finish it.";flowNotice("HUNTER DISTRACTED · ARC STRIKE NOW",2);setCue("Arc Strike the marked Hunter to finish the Rewind drill")}
     else if(mission.type==="echoHold"){$("practicePrompt").textContent="Your Echo is holding violet. Run to cyan before the timer ends.";flowNotice("REACH THE CYAN SWITCH",1.8)}
     else if(mission.targetDefeated){campaignCompleteRewindMission({type:"practice"},mission)}
     else{mission.playerProgress=0;mission.echoProgress=0;mission.echoHit=false;mission.startedAt=total;$("practicePrompt").textContent="The Echo missed its action. Record the marked move again, then rewind.";flowNotice("RECORD THE ACTION AGAIN · THEN REWIND",1.8)}
@@ -948,7 +948,7 @@ function practiceLoadEchoDrill(level=3){
  practiceRewindMission=lesson.rewindMission;
  for(let target of [practiceRewindMission?.target,...(practiceRewindMission?.targets||[])])if(target){target.practiceTarget=true;target.rewindMissionStationary=true;target.stun=40;target.attackCD=60;target.specialCD=60}
  practiceGoals.delete("rewind");renderPracticeGoals();
- let names={route:"Copy the route",strike:"Distract, then strike",echoStrike:"Clone strike",echoBreak:"Clone breach",echoHold:"Clone switch",echoVolley:"Clone volley"};
+ let names={route:"Copy the route",strike:"Distract, then strike",echoStrike:"Echo takedown",echoBreak:"Echo breach",echoHold:"Echo switch",echoVolley:"Echo attack"};
  $("practicePrompt").textContent=campaignRewindAction(lesson)||"Follow the marker, return to the ring, and rewind to send your Echo.";
  banner("ECHO DRILL · "+(names[practiceRewindMission?.type]||"COPY THE ROUTE").toUpperCase());hud()
 }
@@ -1044,10 +1044,10 @@ if(code==="Space"){
  if(coverBetween(player,e)){blockedPulse=true;continue}if(e.dead)continue;if(damageEcho(e,45,"pulse")){e.stun=e.boss?1.2:2.5;enemyHit=true}burst(e.x,e.z,violet)}let required=expState?.main?.requiredTaskPower;if(wallHit||enemyHit&&!required)markPowerLessonUsed("pulse");particles.push({x:player.x,z:player.z,y:.2,vx:0,vz:0,vy:0,life:.4,c:cyan,ring:r});setCue(required==="pulse"&&!wallHit?"Stun Pulse · get close to an orange barrier":"Stun pulse"+(blockedPulse?" blocked by cover":""));sfx("pulse");clearDefeated()}
  if(code==="KeyF"){cool.arc=0;arcStrike()}
  if(code==="KeyR"&&(isEndlessRun()||cool.nova<=0)){cool.nova=isEndlessRun()?0:1;novaBurst()}
- if(code==="KeyQ"&&(isEndlessRun()||cool.slow<=0)){cool.slow=isEndlessRun()?0:1;slowT=4+mods.field;let lessonTarget=enemies.some(e=>!e.dead&&e.lessonEcho&&e.lessonPower==="slow"&&dist(e,player)<14);setCue(lessonTarget?"Time field · hit the slowed Echo now":"Time field");sfx("slow");banner("TIME FIELD ACTIVE")}
+ if(code==="KeyQ"&&(isEndlessRun()||cool.slow<=0)){cool.slow=isEndlessRun()?0:1;slowT=4+mods.field;let lessonTarget=enemies.some(e=>!e.dead&&e.lessonEcho&&e.lessonPower==="slow"&&dist(e,player)<14);setCue(lessonTarget?"Time field · hit the slowed Hunter now":"Time field");sfx("slow");banner("TIME FIELD ACTIVE")}
 if(code==="KeyB"&&(isEndlessRun()||cool.gravity<=0)){
  let targets=enemies.filter(e=>!e.dead&&dist(e,player)<12&&!coverBetween(player,e));
- if(!targets.length){setCue("No visible Echo within 12m · power not spent");return}
+ if(!targets.length){setCue("No Hunter in range · power not spent");return}
  let pulledMissionTargets=0;
  for(let e of targets){
   let isMissionTarget=campaignAmbushNeedsGravity(e),d=dist(e,player);
@@ -1057,8 +1057,8 @@ if(code==="KeyB"&&(isEndlessRun()||cool.gravity<=0)){
   burst(e.x,e.z,violet,5)
  }
   cool.gravity=isEndlessRun()?0:1;let lessonTarget=targets.some(e=>e.lessonEcho&&e.lessonPower==="gravity");if(lessonTarget&&expState?.main?.lessonTrial?.power==="gravity")expState.main.lessonTrial.hit=true;if(pulledMissionTargets||lessonTarget)markPowerLessonUsed("gravity");
-  if(pulledMissionTargets){flowNotice("GRAVITY LATCH · STRIKE THE MARKED ECHOES",1.8);setCue("Echoes pulled · strike each marked target")}
-  else setCue("Gravity pull · Echoes interrupted");sfx("slow");clearDefeated()
+  if(pulledMissionTargets){flowNotice("GRAVITY PULL · STRIKE THE MARKED HUNTERS",1.8);setCue("Hunters pulled close · strike each marked target")}
+  else setCue("Gravity Pull · Hunters interrupted");sfx("slow");clearDefeated()
 }
  if(code==="KeyX"&&(isEndlessRun()||charge>=100)){let evolved=evolution;evolution=false;charge=isEndlessRun()?100:98;let wallHit=hitTaskWalls("ultimate",evolved?24:16,200),enemyHit=false;for(let e of enemies)if(!e.dead&&dist(e,player)<(evolved?24:16)&&!coverBetween(player,e)){e.stun=4;if(damageEcho(e,evolved?300:180,"ultimate"))enemyHit=true}
  if((wallHit||enemyHit)&&!expState?.main?.cloneLesson)markPowerLessonUsed("ultimateSkill");
@@ -1118,7 +1118,7 @@ function steer(e,dt){
  // Practice targets stay visible and still so players can learn each power
  // without chasing a target that wandered behind the arena geometry.
  if(practiceActive&&e.practiceTarget){e.faceTarget=Math.atan2(player.z-e.z,player.x-e.x);e.wind=0;e.lunge=0;return}
- // Marked Echoes wait beside the trap until the copied route springs it.
+ // Marked Hunters wait beside the trap until the copied route springs it.
  if(e.taskEchoId&&e.echoWaiting&&!e.echoBaitHit){e.faceTarget=Math.atan2(player.z-e.z,player.x-e.x);return}
  if(e.boss&&adv.usage.arc>adv.usage.pulse&&dist(e,player)<7&&e.stun<=0){
   let a=Math.atan2(e.z-player.z,e.x-player.x)+Math.PI/2;
@@ -1233,7 +1233,7 @@ function shiftArena(dt){
   blocks[r.index]=r.destination.slice();burst(x,z,orange,12);
  }
  relocations=[];shiftPlanned=false;if(runType!=="endless")pressure++;relocateCount++;flowT=0;navDirty=true;
- let desired=desiredEchoes();
+ let desired=desiredHunters();
  while(enemies.length<desired)addEnemy(enemies.length);
  cycleT=runType==="endless"?Math.max(10,26-stage):Math.max(5,11-(pressure-1)*.35);
  banner("FIELD SHIFT · THREAT LEVEL "+threatLevel());sfx("stage")
@@ -1616,7 +1616,7 @@ function tick(dt){
   if(!expState?.arena)shiftArena(dt);updateMilestones(dt);progressEndless(dt);
   if(runType!=="staged"){
    reinforceT-=dt;
-   if(reinforceT<=0){let n=desiredEchoes(),old=enemies.length;while(enemies.length<n)addEnemy(enemies.length);reinforceT=12;if(n>old){banner("ECHO REINFORCEMENTS · "+n+" ACTIVE");sfx("danger")}}
+   if(reinforceT<=0){let n=desiredHunters(),old=enemies.length;while(enemies.length<n)addEnemy(enemies.length);reinforceT=12;if(n>old){banner("HUNTER REINFORCEMENTS · "+n+" ACTIVE");sfx("danger")}}
   }
   flowT-=dt;if(flowT<=0){updateFlow();flowT=.35}
  }
@@ -1680,19 +1680,19 @@ function coaching(){
  if(adv.wallT>0)return "Wall run active. Press Space to kick off, then F for a stronger arc.";
  if(adv.zone)return ({low:"Low gravity zone. Jump higher here.",heavy:"Heavy gravity zone. Jumps are lower.",reverse:"Reverse zone. Movement inputs are reversed."})[adv.zone];
  if(practiceActive)return "Practice freely. Follow the goals on the right and try powers on the stationary targets."
- if(playerInCover())return "In cover. Solid obstacles are blocking nearby Echo or hazard effects.";
+  if(playerInCover())return "In cover. Solid obstacles are blocking nearby Hunter or hazard effects.";
  if(cueT>0){
-  let explanations={"Arc strike":"Arc strike damages Echoes in front of you.","Nova burst":"Nova burst damages and stuns nearby Echoes.","Dash":"Dash through an Echo to damage it.","Jump":"You jumped. Low hazards cannot hit you while airborne.","Stun pulse":"Your pulse damaged and stunned visible nearby Echoes.","Pulse blocked by cover":"A solid obstacle blocked your pulse. Move around it to reach Echoes.","Time field":"Echoes and hazards are moving more slowly.","Timeline break":"Hazards cleared. Nearby visible Echoes took heavy damage.","Milestone collected":"Milestone collected. You earned score and charge."};
+   let explanations={"Arc strike":"Arc Strike damages Hunters in front of you.","Nova burst":"Nova Burst damages and stuns nearby Hunters.","Dash":"Dash through a Hunter to damage it.","Jump":"You jumped. Low hazards cannot hit you while airborne.","Stun pulse":"Your pulse damaged and stunned visible nearby Hunters.","Pulse blocked by cover":"A solid obstacle blocked your pulse. Move around it to reach Hunters.","Time field":"Hunters and hazards are moving more slowly.","Timeline break":"Hazards cleared. Nearby visible Hunters took heavy damage.","Milestone collected":"Milestone collected. You earned score and charge."};
   if(explanations[cue])return explanations[cue];
-  if(cue.startsWith("Arc strike")||cue.startsWith("Nova burst"))return "Keep moving. Face an Echo and use F for an arc strike or R for a close burst.";
+   if(cue.startsWith("Arc strike")||cue.startsWith("Nova burst"))return "Keep moving. Face a Hunter and use F for Arc Strike or R for Nova Burst.";
   if(cue.includes("recharging")||cue.startsWith("Timeline charge"))return "That ability is not ready yet. Check the ability cards below."
  }
  if(tryingMove&&travel<.1&&dashT<=0)return "Cover is blocking your path. Move around it.";
- if(cueT>0&&cue==="Hit · recover")return "You took a hit. Move away from pink hazards and Echoes.";
- if(enemies.some(e=>e.stun<=0&&dist(e,player)<3.2))return "Echo nearby. Press E to stun or Shift to dash away.";
+  if(cueT>0&&cue==="Hit · recover")return "You took a hit. Move away from pink hazards and Hunters.";
+  if(enemies.some(e=>e.stun<=0&&dist(e,player)<3.2))return "Hunter nearby. Press E to stun or Shift to dash away.";
  if(hazards.some(h=>h.age<h.warn&&h.type==="burst"&&dist(h,player)<h.r+1))return "Orange zone ahead. Move out before it turns pink.";
  if(hazards.some(h=>h.age>=h.warn&&h.type!=="burst"&&Math.abs(hazardGap(h,player))<1.6))return "Incoming wave. Press Space to jump.";
- if(expState?.arena&&reality)return reality.open?"Follow the cyan arrow to the rift. Tap G to enter.":"Move, dodge, and defeat Echoes. The rift opens soon.";
+  if(expState?.arena&&reality)return reality.open?"Follow the cyan arrow to the rift. Tap G to enter.":"Move, dodge, and defeat Hunters. The rift opens soon.";
  if(expState&&!expState.arena)return quickObjectiveAction(expState.risk||expState.main);
  if(mirrorRun)return mirrorPhases[mirrorRun.phase]?.[1]||"Follow the marker.";
  if(milestones.length)return "Survive until the wave timer reaches zero. Follow the arrow for bonus milestones.";
@@ -1706,11 +1706,11 @@ function hudFrame(dt){
 function hud(){
  $("pause").hidden=mode!=="playing";document.body.classList.add("compactPlay");flowHud();peakCombo=Math.max(peakCombo,combo);expHud();campaignRender();syncTaskCard();syncTaskNavigation();checkPersonalBest();
  $("stage").textContent=practiceActive?"PRACTICE":mirrorRun?String(mirrorRun.phase+1).padStart(2,"0"):String(stage).padStart(2,"0");$("score").textContent=String(Math.floor(score)).padStart(6,"0");$("clock").textContent=practiceActive?"∞":mirrorRun?Math.floor(mirrorRun.time)+"s":runType==="staged"&&expState?.main?Math.floor(expState.main.time)+"s":expState?.arena?Math.floor(total)+"s":runType==="endless"?Math.floor(total)+"s":String(Math.max(0,Math.ceil(stageTime))).padStart(2,"0");
-  $("clockLabel").textContent=mirrorRun?"RUN TIME":runType==="endless"?"RUN TIME":"MISSION TIME";$("stageLabel").textContent=mirrorRun?"SECTION":"LEVEL";
+  $("clockLabel").textContent=mirrorRun?"RUN TIME":runType==="endless"?"RUN TIME":"LEVEL TIME";$("stageLabel").textContent=mirrorRun?"SECTION":"LEVEL";
  let state=playerState();$("coverStatus").hidden=!playerInCover();$("activity").textContent=state;$("tagAction").textContent=state;$("coachHint").textContent=coaching();
  let max=maxHealth();$("hp").textContent=Math.ceil(hp)+" / "+max;$("hpbar").style.width=(hp/max*100)+"%";
  $("echoCount").textContent=enemies.length;$("milestoneCount").textContent=collected;
- $("cycle").textContent=practiceActive||!Number.isFinite(cycleT)?"LOCKED":Math.ceil(cycleT)+"s";$("pressure").textContent=runType==="endless"?"REALITY LEVEL "+stage:"LEVEL "+threatLevel();drawMap();$("combo").textContent="×"+combo+" COMBO";$("threat").textContent=threatName();$("novacd").textContent=Math.floor(charge)+"%";
+ $("cycle").textContent=practiceActive||!Number.isFinite(cycleT)?"LOCKED":Math.ceil(cycleT)+"s";$("pressure").textContent=runType==="endless"?"RIFT LEVEL "+stage:"LEVEL "+threatLevel();drawMap();$("combo").textContent="×"+combo+" COMBO";$("threat").textContent=threatName();$("novacd").textContent=Math.floor(charge)+"%";
  for(let k of ["dash","jump","pulse","slow","gravity","arc","novaPower"]){let id=k==="novaPower"?"nova":k,v=k==="novaPower"?cool.nova:cool[k];$(id+"cd").textContent=v>0?Math.ceil(v)+"s":"READY";$(id).classList.toggle("cool",v>0)}
  $("advancedStatus").textContent=advancedStatus();
  $("ultimateSkill").classList.toggle("cool",!isEndlessRun()&&charge<100);$("ultimated").textContent=isEndlessRun()?"∞":Math.floor(charge)+"%";$("slidecd").textContent=!isEndlessRun()&&slideCooldown>0?Math.ceil(slideCooldown)+"s":"READY";$("slide").classList.toggle("cool",!isEndlessRun()&&slideCooldown>0);$("defeated").textContent=defeated;demoHud();
@@ -2096,7 +2096,7 @@ function rewindTime(){
    let target=routeTrial.type==="echoStrike"?routeTrial.target:routeTrial.wall;
    if(crossed<routeTrial.gates.length){setCue("Record the route through the cyan marker, then attack the marked target");routeTrial.playerProgress=0;routeTrial.startedAt=total;return}
    if(!target||!freshFrames.some(frame=>frame.action==="KeyF"&&Math.hypot(frame.x-target.x,frame.z-target.z)<10.8&&!coverBetween(frame,target))){
-    setCue(routeTrial.type==="echoStrike"?"Get close to the marked Echo and use Arc Strike before rewinding":"Get close to the marked barrier and use Arc Strike before rewinding");return
+    setCue(routeTrial.type==="echoStrike"?"Get close to the marked Hunter and use Arc Strike before rewinding":"Get close to the marked barrier and use Arc Strike before rewinding");return
    }
   }else if(routeTrial.type==="echoVolley"){
    let targets=(routeTrial.targets||[]).filter(target=>!target.dead);
@@ -2108,7 +2108,7 @@ function rewindTime(){
   if(dist(player,routeTrial.home)>2.6){setCue("Return to the blue ring before rewinding");return}
   let powerCode=({dash:"ShiftLeft",jump:"Space",slide:"KeyZ",arc:"KeyF"})[routeTrial.power];
   if(powerCode&&!frames.some(frame=>frame.action===powerCode&&frame.t>=routeTrial.startedAt)){
-   setCue("Your clone missed "+campaignRewindPowerName(routeTrial.power)+" · use it and record the route again");
+   setCue("Your Echo missed "+campaignRewindPowerName(routeTrial.power)+" · use it and record the route again");
    routeTrial.playerProgress=0;routeTrial.powerUsedAt=0;routeTrial.startedAt=total;return
   }
   }
@@ -2121,13 +2121,13 @@ function rewindTime(){
  if(echoLink){
   mission.linkArmed=true;mission.replayTriggered=false;mission.linkHold=0;
   let target=echoBaitTarget(mission);if(target){target.echoWaiting=true;target.echoBaitHit=false}
-  banner(mission.cloneLesson?"CLONE SENT · WATCH THE HUNTER TURN":"CLONE SENT · WATCH IT CROSS THE MARKED TRAP")
+  banner(mission.cloneLesson?"ECHO SENT · WATCH THE HUNTER TURN":"ECHO SENT · WATCH IT CROSS THE MARKED TRAP")
  }
   if(!routeTrial)markPowerLessonUsed("rewind");
  if(expState?.stats)expState.stats.rewinds++;
  player.x=h.x;player.z=h.z;moveVelocity={x:0,z:0};hp=h.hp;jumpT=0;airBase=0;adv.wallY=0;adv.wallT=0;
  cool.rewind=isEndlessRun()?0:1;inv=Math.max(inv,.7);adv.rewindFx=1;
- burst(player.x,player.z,violet,24);setCue("Clone sent");sfx("clone")
+ burst(player.x,player.z,violet,24);setCue("Echo sent");sfx("clone")
 }
 function updateAdvanced(dt,moved){
  for(let k of ["over","chainT","comboT","wallLock","portalT","rare","shieldT","rewindFx"])adv[k]=Math.max(0,adv[k]-dt);
@@ -2231,10 +2231,10 @@ const worlds=[
  ["Last Horizon",[.24,.12,.20],pink,"survive"]
 ];
 const powerList=[
- ["Gravity pull","Gather nearby Echoes"],
+  ["Gravity pull","Gather nearby Hunters"],
  ["Phase shift","Pass through cover briefly"],
- ["Time clone","Deploy a temporary echo of yourself"],
- ["Chain dash","Move between nearby Echoes"],
+ ["Afterimage","Leave a brief decoy to distract nearby Hunters"],
+  ["Chain dash","Move between nearby Hunters"],
  ["Energy shield","Absorb incoming damage"],
  ["Blink","Reposition near a target"],
  ["Power fusion","Combine Pulse and Arc"],
@@ -2319,7 +2319,7 @@ function taskInteract(o){
   o.sub=newObjective(hunt?"hunt":"scan");o.sub.p={...p};o.sub.difficulty=o.difficulty;
   o.goal=1;banner(hunt?"HUNT ROUTE SELECTED":"SCAN ROUTE SELECTED");return true
  }
- if(taskContested(o)){banner("CLEAR THE ECHOES NEAR THE MARKER");return true}
+  if(taskContested(o)){banner("CLEAR THE HUNTERS NEAR THE MARKER");return true}
  if(o.type==="surge"){
   if(charge<25){setCue("Surge needs 25% charge");banner("SURGE NEEDS 25% CHARGE");return true}
   charge-=25;o.started=true;o.progress=0;banner("SURGE ACTIVE · HOLD THE AREA");return true
@@ -2378,7 +2378,7 @@ function tickFieldTask(o,dt){
    if(o.difficulty){e.x=o.p.x;e.z=o.p.z}
    e.marked=true;e.hp=Math.max(e.hp,135+Math.min(120,(o.difficulty||0)*10)+(runType==="staged"?(o.campaignWithin||0)*5:0));e.maxHp=e.hp;e.shield=null;
    if(runType==="staged"){e.kind="hunter";e.role=0;e.stun=3;e.attackCD=12;e.specialCD=18}
-   o.target=e;banner("MARKED ECHO · FIND AND DEFEAT IT")
+   o.target=e;banner("MARKED HUNTER · FIND AND DEFEAT IT")
   }
   if(!o.target?.dead)o.progress=Math.min(o.progress,o.goal-1)
  }else if(o.type==="sync"&&o.step===1){
@@ -2391,21 +2391,21 @@ function tickFieldTask(o,dt){
 function taskHint(o){
  if(o.rewindMission?.active&&!o.rewindMission.done)return campaignRewindAction(o);
  if(o.cloneLesson)return cloneLessonAction(o);
- if(o.type==="echoLink")return o.replayTriggered?"Your clone distracted the enemy. Face it and use Arc Strike now.":o.linkArmed?"Your clone is replaying. Wait for it to distract the enemy, then use Arc Strike.":"Move through the marked trap, return to the blue ring, then rewind. Your clone repeats your route.";
+  if(o.type==="echoLink")return o.replayTriggered?"Your Echo distracted the Hunter. Face it and use Arc Strike now.":o.linkArmed?"Your Echo is replaying. Wait for it to distract the Hunter, then use Arc Strike.":"Run through the marked trap, return to the blue ring, then Rewind. Your Echo repeats your route.";
  if(o.type==="counterhunt")return counterhuntAction(o);
  if(o.type==="gates")return "Follow the arrow and run through every marker.";
  if(o.type==="hold")return "Reach the marked ring and stay inside until the bar fills.";
  if(o.type==="evade"){let lesson=runType==="staged"?campaignPendingManeuverLesson(o):null;return lesson?powerLessonInstruction(o):"Move out of the orange warning zones. Jump or dash when they flash."}
  if(o.type==="branch")return o.sub?taskHint(o.sub):"Choose the fight marker or the scan marker. Press G when you reach it.";
- if(o.requiredTaskPower==="nova")return "Use Nova Burst (R) on each marked enemy.";
- if(o.type==="eliminate")return "Defeat any Echoes. Press F or click to strike; E pulses; R bursts; SHIFT dashes.";
+ if(o.requiredTaskPower==="nova")return "Use Nova Burst (R) on each marked Hunter.";
+  if(o.type==="eliminate")return "Defeat the marked Hunters. Press F or click to strike; E stuns; R bursts; Shift dashes.";
  if(o.type==="powerhunt"){
   let available=runType==="staged"?campaignPowerAttackKinds(stage):campaignPowerAttackKinds(100);
   let labels={arc:"Arc (F)",pulse:"Pulse (E)",nova:"Nova (R)",dash:"Dash (Shift)",ultimate:"Timeline Break (X)"};
-  return "Defeat one enemy with each attack: "+available.map(id=>labels[id]).join(", ")+"."
+  return "Defeat one Hunter with each attack: "+available.map(id=>labels[id]).join(", ")+"."
  }
- if(o.type==="streak")return "Defeat the next enemy before the timer runs out.";
- if(o.type==="ambush"&&o.requiredTaskPower==="gravity")return "At each marked enemy, use Gravity Pull (B), then Arc Strike (F). Follow the marker to the next group.";
+ if(o.type==="streak")return "Defeat the next Hunter before the timer runs out.";
+ if(o.type==="ambush"&&o.requiredTaskPower==="gravity")return "At each marked Hunter, use Gravity Pull (B), then Arc Strike (F). Follow the marker to the next group.";
  if(o.type==="ambush")return "Follow the marker. Defeat the enemies that attack together, then follow the next marker.";
  if(o.type==="breach")return o.requiredTaskPower?"Follow the arrow and break each barrier with "+campaignRewindPowerName(o.requiredTaskPower)+".":"Follow the arrow and break each marked barrier with an attack.";
  if(o.type==="survey")return "Stand inside each marked ring until its scan finishes.";
@@ -2415,46 +2415,46 @@ function taskHint(o){
  if(o.type==="sequence")return "Activate each switch in number order. Press G near it.";
  if(o.type==="salvage")return o.step?"Carry the core to marker 2 and press G to deliver it.":"Go to the core and press G to pick it up.";
  if(o.type==="scan")return "Stand inside the marked ring until the scan finishes.";
- if(o.type==="hunt")return "Follow the marker and defeat each marked enemy.";
+  if(o.type==="hunt")return "Follow the marker and defeat each marked Hunter.";
  if(o.type==="sync")return o.step?"Switch 1 is active. Reach switch 2 and press G within "+Math.ceil(Math.max(0,o.deadline))+" seconds.":"Press G at switch 1, then reach switch 2.";
  if(o.type==="surge")return o.started?"Stay inside the ring until its bar fills.":"Reach the ring. Build 25% charge, then press G.";
  return ""
 }
 function campaignRewindAction(o){
  let m=o?.rewindMission;if(!m?.active||m.done)return "";
- if(m.type==="echoHold"&&m.echoPlateHeld&&m.echoPlateUntil>total)return "Your clone is holding violet. Reach the cyan switch before the timer ends.";
+ if(m.type==="echoHold"&&m.echoPlateHeld&&m.echoPlateUntil>total)return "Your Echo is holding violet. Reach the cyan switch before the timer ends.";
  if(m.awaitingEcho){
-  if(m.type==="strike")return "Your clone is replaying the route. When it distracts the enemy, use Arc Strike.";
-  if(m.type==="echoStrike")return "Your clone is replaying your route and Arc Strike. Watch it defeat the marked Echo.";
-  if(m.type==="echoBreak")return "Your clone is replaying your route and Arc Strike. Watch it break the marked barrier.";
+  if(m.type==="strike")return "Your Echo is replaying the route. When it distracts the Hunter, use Arc Strike.";
+  if(m.type==="echoStrike")return "Your Echo is replaying your route and Arc Strike. Watch it defeat the marked Hunter.";
+  if(m.type==="echoBreak")return "Your Echo is replaying your route and Arc Strike. Watch it break the marked barrier.";
   if(m.type==="echoHold")return m.echoPlateHeld?"Your Echo is holding the violet switch. Reach the cyan switch before it fades.":"Your Echo is replaying the route to the violet switch.";
-  if(m.type==="echoVolley")return "Your clone is replaying Arc Strike against the marked Echo group.";
-  return "Watch your clone repeat the route through the markers."
+  if(m.type==="echoVolley")return "Your Echo is replaying Arc Strike against the marked Hunter group.";
+  return "Watch your Echo repeat the route through the markers."
  }
- if(m.type==="echoStrike"){let arc=touchDevice?"tap Arc Strike":"use Arc Strike (F)",rewind=touchDevice?"tap Rewind":"rewind (C)";return m.playerProgress<m.gates.length?"Run through the cyan marker. Get close to the gold Echo and "+arc+", then "+rewind+".":"Get close to the gold Echo and "+arc+", then "+rewind+". Your clone repeats the hit."}
- if(m.type==="echoBreak"){let arc=touchDevice?"tap Arc Strike":"use Arc Strike (F)",rewind=touchDevice?"tap Rewind":"rewind (C)";return m.playerProgress<m.gates.length?"Run through the cyan marker. Get close to the violet barrier and "+arc+", then "+rewind+".":"Get close to the violet barrier and "+arc+", then "+rewind+". Your clone repeats the hit."}
- if(m.type==="echoHold")return m.playerProgress<m.gates.length?"Run through the violet switch, then rewind. Your clone will hold it while you reach the cyan switch.":"Rewind now. When your clone reaches violet, run to the cyan switch before the timer ends.";
- if(m.type==="echoVolley"){let arc=touchDevice?"tap Arc Strike":"use Arc Strike (F)",rewind=touchDevice?"tap Rewind":"rewind (C)";return (m.playerProgress<m.gates.length?"Cross the cyan marker. ":"")+"Get close enough to hit the marked Echo group with one "+arc+", then "+rewind+". Your clone repeats that attack."}
- if(m.type==="strike"&&m.echoProgress>=m.gates.length&&!m.targetDefeated)return touchDevice?"The clone distracted the enemy. Tap Arc Strike now.":"The clone distracted the enemy. Press F or click Arc Strike now.";
+ if(m.type==="echoStrike"){let arc=touchDevice?"tap Arc Strike":"use Arc Strike (F)",rewind=touchDevice?"tap Rewind":"rewind (C)";return m.playerProgress<m.gates.length?"Run through the cyan marker. Get close to the gold Hunter and "+arc+", then "+rewind+".":"Get close to the gold Hunter and "+arc+", then "+rewind+". Your Echo repeats the hit."}
+ if(m.type==="echoBreak"){let arc=touchDevice?"tap Arc Strike":"use Arc Strike (F)",rewind=touchDevice?"tap Rewind":"rewind (C)";return m.playerProgress<m.gates.length?"Run through the cyan marker. Get close to the violet barrier and "+arc+", then "+rewind+".":"Get close to the violet barrier and "+arc+", then "+rewind+". Your Echo repeats the hit."}
+ if(m.type==="echoHold")return m.playerProgress<m.gates.length?"Run through the violet switch, then rewind. Your Echo will hold it while you reach the cyan switch.":"Rewind now. When your Echo reaches violet, run to the cyan switch before the timer ends.";
+ if(m.type==="echoVolley"){let arc=touchDevice?"tap Arc Strike":"use Arc Strike (F)",rewind=touchDevice?"tap Rewind":"rewind (C)";return (m.playerProgress<m.gates.length?"Cross the cyan marker. ":"")+"Get close enough to hit the marked Hunter group with one "+arc+", then "+rewind+". Your Echo repeats that attack."}
+ if(m.type==="strike"&&m.echoProgress>=m.gates.length&&!m.targetDefeated)return touchDevice?"Your Echo distracted the Hunter. Tap Arc Strike now.":"Your Echo distracted the Hunter. Press F or click Arc Strike now.";
  let powerHint=m.power&&!m.powerUsedAt?" Use "+campaignRewindPowerName(m.power)+" once along the way.":"";
- if(m.playerProgress<m.gates.length)return "Go through marker "+(m.playerProgress+1)+" of "+m.gates.length+"."+powerHint+(m.type==="route"?" Return to the blue ring, then rewind.":" Then rewind to send your clone.");
+ if(m.playerProgress<m.gates.length)return "Go through marker "+(m.playerProgress+1)+" of "+m.gates.length+"."+powerHint+(m.type==="route"?" Return to the blue ring, then rewind.":" Then rewind to send your Echo.");
  if(m.power&&!m.powerUsedAt)return "Use "+campaignRewindPowerName(m.power)+" once, then return to the blue ring.";
  if(m.type==="route"&&dist(player,m.home)>2.6)return "Route recorded. Return to the blue ring, then rewind.";
- return touchDevice?"Tap Rewind to send your clone along the route.":"Press C to send your clone along the route."
+ return touchDevice?"Tap Rewind to send your Echo along the route.":"Press C to send your Echo along the route."
 }
 function counterhuntAction(o){
  let target=enemies.find(e=>!e.dead&&e.taskExpectedPower),key=target?.taskExpectedPower;
- if(!target)return "Follow the marker to an enemy. Match the symbol above it with a power, then use Arc Strike.";
- if(target.taskPowerBroken)return touchDevice?"Good. Tap Arc Strike to defeat this enemy.":"Good. Press F or click Arc Strike to defeat this enemy.";
+ if(!target)return "Follow the marker to a Hunter. Match the symbol above it with a power, then use Arc Strike.";
+ if(target.taskPowerBroken)return touchDevice?"Good. Tap Arc Strike to defeat this Hunter.":"Good. Press F or click Arc Strike to defeat this Hunter.";
  let power=shieldPowerLabel(key);
- return touchDevice?"Get close. Tap "+power+" (shown above the enemy), then tap Arc Strike.":"Get close. Use "+power+" (shown above the enemy), then press F or click Arc Strike."
+ return touchDevice?"Get close. Tap "+power+" (shown above the Hunter), then tap Arc Strike.":"Get close. Use "+power+" (shown above the Hunter), then press F or click Arc Strike."
 }
 function cloneLessonAction(o){
- if(o.replayTriggered)return touchDevice?"Enemy distracted. Tap Arc Strike now.":"Enemy distracted. Press F or click Arc Strike now.";
- if(o.linkArmed)return "Your clone is replaying. Wait for it to distract the Hunter.";
+ if(o.replayTriggered)return touchDevice?"Hunter distracted. Tap Arc Strike now.":"Hunter distracted. Press F or click Arc Strike now.";
+ if(o.linkArmed)return "Your Echo is replaying. Wait for it to distract the Hunter.";
  let ready=adv.history.length>=30&&reality?.record?.length>=30&&dist(player,reality.record[reality.record.length-30])>=2;
- if(ready)return touchDevice?"Tap Rewind to send your clone toward the Hunter.":"Press C to send your clone toward the Hunter.";
- return "Move away from the Hunter to record a route for your clone.";
+ if(ready)return touchDevice?"Tap Rewind to send your Echo toward the Hunter.":"Press C to send your Echo toward the Hunter.";
+ return "Move away from the Hunter to record a route for your Echo.";
 }
 function taskInteractionLabel(o){
  if(o.type==="sequence")return "G · Activate switch "+(o.step+1);
@@ -2481,7 +2481,7 @@ function quickObjectiveAction(o){
  if(o.rewindMission?.active&&!o.rewindMission.done)return campaignRewindAction(o);
  if(o.cloneLesson)return cloneLessonAction(o);
  if(runType==="staged"&&o.type==="evade"&&campaignPendingManeuverLesson(o))return powerLessonInstruction(o);
- if(o.type==="echoLink"&&(!o.q||!o.p))return touchDevice?"Move through the marked trap. Return to the blue ring and tap Rewind. Strike when your clone distracts the enemy.":"Move through the marked trap. Return to the blue ring and press C. Strike when your clone distracts the enemy.";
+ if(o.type==="echoLink"&&(!o.q||!o.p))return touchDevice?"Run through the marked trap. Return to the blue ring and tap Rewind. Strike the Hunter when your Echo distracts it.":"Run through the marked trap. Return to the blue ring and press C. Strike the Hunter when your Echo distracts it.";
  if(o.type==="reality")return reality?.open?(touchDevice?"Follow the marker to the rift and tap the prompt.":"Follow the marker to the rift and press G."):"Dodge enemies and hazards until the rift opens.";
  let line=({
   capture:"Stand in the blue ring. Keep enemies out until the bar fills.",
@@ -2493,7 +2493,7 @@ function quickObjectiveAction(o){
   sequence:"Activate each switch in number order. Press G near it.",
   salvage:o.step?"Carry the core to marker 2 and press G to deliver it.":"Go to the core and press G to pick it up.",
   scan:"Stand in the marked ring until the scan finishes.",
-  hunt:"Follow the marker and defeat each marked enemy.",
+   hunt:"Follow the marker and defeat each marked Hunter.",
   sync:o.step?"Reach switch 2 and press G before time runs out.":"Press G at switch 1, then follow the arrow to switch 2.",
   surge:o.started?"Stay in the ring until its bar fills.":"Reach the ring. Build 25% charge, then press G.",
   eliminate:"Defeat the marked enemies. Use Arc Strike (F) or tap Arc Strike.",
@@ -2510,15 +2510,15 @@ function quickObjectiveAction(o){
   evade:"Move out of the orange warning zones. Jump or dash when they flash.",
   hold:"Reach the marked ring and stay inside until the bar fills.",
   counterhunt:counterhuntAction(o),
-  echoLink:!o.q||!o.p?(touchDevice?"Move through the marked trap. Return to the blue ring and tap Rewind. Strike when your clone distracts the enemy.":"Move through the marked trap. Return to the blue ring and press C. Strike when your clone distracts the enemy."):o.replayTriggered?(touchDevice?"Your clone distracted the enemy. Tap Arc Strike now.":"Your clone distracted the enemy. Press F or click Arc Strike now."):o.linkArmed?(touchDevice?"Your clone is replaying. Wait for it to distract the enemy, then tap Arc Strike.":"Your clone is replaying. Wait for it to distract the enemy, then use Arc Strike."):(adv.history.length<40?"Move through the marked trap, then return to the blue ring.":!reality?.record?.slice(-40).some(p=>Math.hypot(p.x-o.q.x,p.z-o.q.z)<1.9)?"Move through the marked trap before rewinding.":dist(player,o.p)>2.8?"Return to the blue ring, then rewind.":(touchDevice?"Tap Rewind. Your clone will repeat the route.":"Press C to rewind. Your clone will repeat the route."))
+  echoLink:!o.q||!o.p?(touchDevice?"Run through the marked trap. Return to the blue ring and tap Rewind. Strike the Hunter when your Echo distracts it.":"Run through the marked trap. Return to the blue ring and press C. Strike the Hunter when your Echo distracts it."):o.replayTriggered?(touchDevice?"Your Echo distracted the Hunter. Tap Arc Strike now.":"Your Echo distracted the Hunter. Press F or click Arc Strike now."):o.linkArmed?(touchDevice?"Your Echo is replaying. Wait for it to distract the Hunter, then tap Arc Strike.":"Your Echo is replaying. Wait for it to distract the Hunter, then use Arc Strike."):(adv.history.length<40?"Run through the marked trap, then return to the blue ring.":!reality?.record?.slice(-40).some(p=>Math.hypot(p.x-o.q.x,p.z-o.q.z)<1.9)?"Run through the marked trap before rewinding.":dist(player,o.p)>2.8?"Return to the blue ring, then rewind.":(touchDevice?"Tap Rewind. Your Echo repeats the route.":"Press C to rewind. Your Echo repeats the route."))
  })[o.type]||"Follow the arrow to your next task.";
  let lesson=o.progress>=o.goal?powerLessonInstruction(o):"";if(lesson)line=lesson;
  return touchDevice?line.replace(/tap G/gi,"tap the prompt"):line.replace(/tap G/gi,"press G")
 }
 function objectiveProgressText(o){
- if(o.rewindMission?.active&&!o.rewindMission.done){let m=o.rewindMission;if(m.type==="echoStrike")return "Clone strikes: "+(m.targetDefeated?"Echo defeated":"record a hit · rewind");if(m.type==="echoBreak")return "Clone breach: "+(m.targetDefeated?"barrier broken":"record a hit · rewind");if(m.type==="echoHold")return "Clone switch: "+(m.targetDefeated?"both plates active":"reach cyan as Echo holds violet");if(m.type==="echoVolley")return "Clone volley: "+(m.targetDefeated?"group cleared":"record Arc · rewind");return "CLONE MARKERS: "+m.echoProgress+" / "+m.gates.length}
- if(runType==="staged"&&o.progress>=o.goal){let trial=o.lessonTrial,id=trial?.power||(o.powerLessons||[]).find(v=>v!=="rewind"&&!o.powerLessonUsed?.[v]);if(id){let name=({arc:"Arc Strike",dash:"Dash",jump:"Jump",slide:"Slide",pulse:"Stun Pulse",slow:"Time Field",nova:"Nova Burst",gravity:"Gravity Pull",ultimateSkill:"Timeline Break"})[id]||id;if(trial?.hit)return trial.type==="echo"?name+" landed · finish the marked Echo":"Good dodge · "+name+" lesson complete";return trial?.type==="hazard"?"Power practice · use "+name+" when the blast reaches you":"Power practice · use "+name+" on the marked Echo"}}
- if(o.cloneLesson)return o.replayTriggered?"ENEMY DISTRACTED · STRIKE NOW":o.linkArmed?"CLONE REPLAYING":"MOVE → REWIND → STRIKE";
+ if(o.rewindMission?.active&&!o.rewindMission.done){let m=o.rewindMission;if(m.type==="echoStrike")return "Hunter takedown: "+(m.targetDefeated?"Hunter defeated":"record Arc Strike · Rewind");if(m.type==="echoBreak")return "Echo breach: "+(m.targetDefeated?"barrier broken":"record Arc Strike · Rewind");if(m.type==="echoHold")return "Echo switch: "+(m.targetDefeated?"both switches active":"reach cyan while your Echo holds violet");if(m.type==="echoVolley")return "Echo attack: "+(m.targetDefeated?"Hunter group defeated":"record Arc Strike · Rewind");return "Route markers: "+m.echoProgress+" / "+m.gates.length}
+ if(runType==="staged"&&o.progress>=o.goal){let trial=o.lessonTrial,id=trial?.power||(o.powerLessons||[]).find(v=>v!=="rewind"&&!o.powerLessonUsed?.[v]);if(id){let name=({arc:"Arc Strike",dash:"Dash",jump:"Jump",slide:"Slide",pulse:"Stun Pulse",slow:"Time Field",nova:"Nova Burst",gravity:"Gravity Pull",ultimateSkill:"Timeline Break"})[id]||id;if(trial?.hit)return trial.type==="echo"?name+" landed · finish the marked Hunter":"Good dodge · "+name+" lesson complete";return trial?.type==="hazard"?"Power practice · use "+name+" when the blast reaches you":"Power practice · use "+name+" on the marked Hunter"}}
+ if(o.cloneLesson)return o.replayTriggered?"HUNTER DISTRACTED · STRIKE NOW":o.linkArmed?"YOUR ECHO REPLAYING":"MOVE → REWIND → STRIKE";
  if(o.type==="challenge")return "Enemies defeated: "+Math.max(0,defeated-o.kills)+" / "+o.goal;
  if(o.type==="defense")return "Relay health: "+Math.ceil(o.integrity)+"% · hold progress "+Math.floor(o.progress)+" / "+Math.floor(o.goal);
  if(o.type==="capture")return "Ring filled: "+Math.floor(o.progress)+" / "+Math.floor(o.goal);
@@ -2534,16 +2534,16 @@ function objectiveProgressText(o){
   let target=enemies.find(v=>!v.dead&&v.taskExpectedPower),key=target?.taskExpectedPower;
  return "Enemies defeated: "+Math.floor(o.progress)+" / "+o.goal+(key?" · use "+shieldPowerLabel(key)+", then Arc Strike":" · next enemy incoming")
  }
- if(o.type==="echoLink")return "Enemies defeated: "+Math.floor(o.progress)+" / "+o.goal+" · "+(o.replayTriggered?"enemy distracted · Arc Strike now":o.linkArmed?"clone is replaying":"record route, rewind, then strike");
+ if(o.type==="echoLink")return "Hunters defeated: "+Math.floor(o.progress)+" / "+o.goal+" · "+(o.replayTriggered?"Hunter distracted · Arc Strike now":o.linkArmed?"your Echo is replaying":"record route, rewind, then strike");
  if(o.type==="streak")return "Enemies defeated: "+Math.floor(o.progress)+" / "+o.goal+(o.progress>0&&o.streakT>0?" · "+Math.ceil(o.streakT)+"s left":"");
  if(o.type==="evade"){let lesson=runType==="staged"?campaignPendingManeuverLesson(o):null;let name=({dash:"Dash",jump:"Jump",slide:"Slide"})[lesson];return "Blasts dodged: "+Math.floor(o.progress)+" / "+o.goal+(name?" · use "+name+" on the next flash":"")}
  if(o.type==="gates")return "Markers passed: "+Math.floor(o.progress)+" / "+o.goal;
  if(o.type==="breach")return "Barriers broken: "+Math.floor(o.progress)+" / "+o.goal;
- if(o.type==="ambush")return o.started?"Group "+(o.ambushWave||0)+" · enemies defeated: "+Math.floor(o.progress)+" / "+o.goal:"Reach the marker to start the fight.";
+ if(o.type==="ambush")return o.started?"Group "+(o.ambushWave||0)+" · Hunters defeated: "+Math.floor(o.progress)+" / "+o.goal:"Reach the marker to start the fight.";
  if(o.type==="sync")return "Switches active: "+Math.floor(o.progress)+" / "+o.goal+(o.step===1?" · "+Math.ceil(Math.max(0,o.deadline))+"s left":"");
  if(o.type==="salvage")return "Core steps: "+Math.floor(o.progress)+" / "+o.goal;
- if(o.type==="hunt")return "Marked enemies defeated: "+Math.floor(o.progress||0)+" / "+Math.floor(o.goal||1);
- if(o.type==="eliminate")return "Enemies defeated: "+Math.floor(o.progress)+" / "+o.goal;
+ if(o.type==="hunt")return "Marked Hunters defeated: "+Math.floor(o.progress||0)+" / "+Math.floor(o.goal||1);
+ if(o.type==="eliminate")return "Hunters defeated: "+Math.floor(o.progress)+" / "+o.goal;
  if(o.type==="surge")return "Ring filled: "+Math.floor(o.progress)+" / "+o.goal+"s";
  if(o.type==="hold")return "Time in ring: "+Math.floor(o.progress)+" / "+o.goal+"s";
  if(o.type==="scan")return "Scan complete: "+Math.floor(o.progress)+" / "+o.goal+"s";
@@ -2551,8 +2551,8 @@ function objectiveProgressText(o){
 }
 function hudObjectiveProgress(o){
  if(!touchDevice)return objectiveProgressText(o);
- if(o.rewindMission?.active&&!o.rewindMission.done){let m=o.rewindMission;if(m.type==="echoStrike")return m.targetDefeated?"ECHO DEFEATED":"RECORD ARC STRIKE · REWIND";if(m.type==="echoBreak")return m.targetDefeated?"BARRIER BROKEN":"RECORD ARC STRIKE · REWIND";if(m.type==="echoHold")return m.targetDefeated?"SWITCHES ACTIVE":"CLONE HOLDS VIOLET · REACH CYAN";if(m.type==="echoVolley")return m.targetDefeated?"GROUP CLEARED":"RECORD ARC · REWIND";return "CLONE MARKERS "+m.echoProgress+" / "+m.gates.length}
- if(runType==="staged"&&o.progress>=o.goal){let trial=o.lessonTrial,id=trial?.power||(o.powerLessons||[]).find(v=>v!=="rewind"&&!o.powerLessonUsed?.[v]);if(id){let name=({arc:"ARC STRIKE",dash:"DASH",jump:"JUMP",slide:"SLIDE",pulse:"STUN PULSE",slow:"TIME FIELD",nova:"NOVA BURST",gravity:"GRAVITY PULL",ultimateSkill:"TIMELINE BREAK"})[id]||String(id).toUpperCase();if(trial?.hit)return trial.type==="echo"?name+" HIT · FINISH ECHO":"DODGE COMPLETE · "+name;return trial?.type==="hazard"?"USE "+name+" WHEN THE BLAST REACHES YOU":"USE "+name+" ON THE MARKED ECHO"}}
+ if(o.rewindMission?.active&&!o.rewindMission.done){let m=o.rewindMission;if(m.type==="echoStrike")return m.targetDefeated?"HUNTER DEFEATED":"RECORD ARC STRIKE · REWIND";if(m.type==="echoBreak")return m.targetDefeated?"BARRIER BROKEN":"RECORD ARC STRIKE · REWIND";if(m.type==="echoHold")return m.targetDefeated?"SWITCHES ACTIVE":"YOUR ECHO HOLDS VIOLET · REACH CYAN";if(m.type==="echoVolley")return m.targetDefeated?"HUNTER GROUP DEFEATED":"RECORD ARC · REWIND";return "ROUTE MARKERS "+m.echoProgress+" / "+m.gates.length}
+ if(runType==="staged"&&o.progress>=o.goal){let trial=o.lessonTrial,id=trial?.power||(o.powerLessons||[]).find(v=>v!=="rewind"&&!o.powerLessonUsed?.[v]);if(id){let name=({arc:"ARC STRIKE",dash:"DASH",jump:"JUMP",slide:"SLIDE",pulse:"STUN PULSE",slow:"TIME FIELD",nova:"NOVA BURST",gravity:"GRAVITY PULL",ultimateSkill:"TIMELINE BREAK"})[id]||String(id).toUpperCase();if(trial?.hit)return trial.type==="echo"?name+" HIT · FINISH HUNTER":"DODGE COMPLETE · "+name;return trial?.type==="hazard"?"USE "+name+" WHEN THE BLAST REACHES YOU":"USE "+name+" ON THE MARKED HUNTER"}}
  if(o.cloneLesson||o.type==="ambush"&&!o.started)return "";
  if(o.type==="counterhunt"){
   let key=enemies.find(e=>!e.dead&&e.taskExpectedPower)?.taskExpectedPower;
@@ -2634,9 +2634,9 @@ function recordTaskKill(kind,e){
   if(rewindMission.type==="strike"&&rewindMission.echoHit&&kind==="arc"){
    rewindMission.targetDefeated=true;flowNotice("ECHO TAG CONFIRMED · TARGET DEFEATED",1.8)
   }else if(rewindMission.type==="echoStrike"&&rewindMission.echoDamageWindow&&kind==="arc"){
-   rewindMission.targetDefeated=true;flowNotice("YOUR CLONE'S ARC STRIKE DEFEATED THE ECHO",1.8)
+   rewindMission.targetDefeated=true;flowNotice("YOUR ECHO'S ARC STRIKE DEFEATED THE HUNTER",1.8)
   }else if(rewindMission.type==="echoVolley"&&rewindMission.echoDamageWindow&&kind==="arc"){
-   rewindMission.targetDefeated=rewindMission.targets.every(target=>target.dead);if(rewindMission.targetDefeated)flowNotice("YOUR CLONE'S ARC CLEARED THE GROUP",1.8)
+   rewindMission.targetDefeated=rewindMission.targets.every(target=>target.dead);if(rewindMission.targetDefeated)flowNotice("YOUR ECHO'S ARC CLEARED THE GROUP",1.8)
   }
   // Signature targets count only toward their Rewind mission, never the side task.
   return
@@ -2692,13 +2692,13 @@ function tickCombatTask(o,dt){
     let e=campaignSpawnEcho(false,o.p,slot);if(!e)continue;
     e.shield=null;e.marked=true;e.taskGroup=o.taskId;e.gravityPulled=false;e.stun=2.4;e.attackCD=9;e.specialCD=14;o.group.push(e);spawned++
    }
-   if(spawned){o.ambushWave++;o.ambushWait=null;o.ambushSpawnFailures=0;banner("AMBUSH WAVE "+o.ambushWave+" · "+spawned+" MARKED ECHOES");sfx("danger")}
+   if(spawned){o.ambushWave++;o.ambushWait=null;o.ambushSpawnFailures=0;banner("AMBUSH WAVE "+o.ambushWave+" · "+spawned+" MARKED HUNTERS");sfx("danger")}
    else{
     o.ambushSpawnFailures=(o.ambushSpawnFailures||0)+1;o.ambushWait=.45;
     // A stale non-boss actor must never leave a required ambush wave waiting forever.
     if(o.ambushSpawnFailures>=3){
      let reusable=enemies.find(e=>!e.dead&&!e.boss&&!e.taskGroup&&!e.lessonEcho&&!e.taskEchoId);
-     if(reusable){reusable.taskGroup=o.taskId;reusable.marked=true;reusable.shield=null;o.group.push(reusable);o.ambushWave++;o.ambushWait=null;o.ambushSpawnFailures=0;banner("AMBUSH WAVE "+o.ambushWave+" · ECHOES MARKED")}
+     if(reusable){reusable.taskGroup=o.taskId;reusable.marked=true;reusable.shield=null;o.group.push(reusable);o.ambushWave++;o.ambushWait=null;o.ambushSpawnFailures=0;banner("AMBUSH WAVE "+o.ambushWave+" · HUNTERS MARKED")}
     }
    }
   }
@@ -2898,9 +2898,9 @@ function arenaTick(dt){
 }
 function objectiveText(o){
  if(o.cloneLesson)return "Distract the Hunter, then strike";
- if(o.type==="echoLink"&&o.rewindMission){let names={route:"Copy the Echo route",strike:"Distract and strike",echoStrike:"Defeat an Echo with your clone",echoBreak:"Break a barrier with your clone",echoHold:"Use your clone to hold the switch",echoVolley:"Clear the Echo group with your clone"};return names[o.rewindMission.type]||"Use rewind and your Echo clone"}
+ if(o.type==="echoLink"&&o.rewindMission){let names={route:"Copy the route with your Echo",strike:"Distract the Hunter, then strike",echoStrike:"Defeat a Hunter with your Echo",echoBreak:"Break the barrier with your Echo",echoHold:"Hold a switch with your Echo",echoVolley:"Defeat the Hunter group with your Echo"};return names[o.rewindMission.type]||"Rewind to send your Echo"}
  if(o.type==="ambush"&&o.requiredTaskPower==="gravity")return "Pull and strike the marked enemies";
- return ({capture:"Fill the relay ring",escort:"Guide the core to the marker",defense:"Protect the relay",escape:"Reach the exit",survive:"Dodge until time runs out",challenge:"Defeat enemies, then reach the exit",sequence:"Activate switches in order",salvage:"Carry the core to the marker",scan:"Scan the marked ring",hunt:"Defeat the marked enemy",sync:"Activate both switches",surge:"Fill the relay ring",eliminate:"Defeat the marked enemies",powerhunt:"Defeat enemies with different attacks",streak:"Defeat each enemy before time runs out",ambush:"Defeat the attack group",breach:"Break the marked barriers",survey:"Scan each marked ring",supply:"Collect the supplies",patrol:"Visit each relay",intercept:"Catch the moving beacon",branch:"Choose a route",gates:"Run through each marker",evade:"Dodge the warning blasts",hold:"Stay inside the marked ring",counterhunt:"Match the enemy symbol, then strike",echoLink:"Distract an enemy with your clone"})[o.type]||"Complete the marked task"
+ return ({capture:"Fill the relay ring",escort:"Guide the core to the marker",defense:"Protect the relay",escape:"Reach the exit",survive:"Dodge until time runs out",challenge:"Defeat Hunters, then reach the exit",sequence:"Activate switches in order",salvage:"Carry the core to the marker",scan:"Scan the marked ring",hunt:"Defeat the marked Hunter",sync:"Activate both switches",surge:"Fill the relay ring",eliminate:"Defeat the marked Hunters",powerhunt:"Defeat Hunters with different attacks",streak:"Defeat each Hunter before time runs out",ambush:"Defeat the Hunter group",breach:"Break the marked barriers",survey:"Scan each marked ring",supply:"Collect the supplies",patrol:"Visit each relay",intercept:"Catch the moving beacon",branch:"Choose a route",gates:"Run through each marker",evade:"Dodge the warning blasts",hold:"Stay inside the marked ring",counterhunt:"Match the Hunter symbol, then strike",echoLink:"Distract a Hunter with your Echo"})[o.type]||"Complete the marked task"
 }
 function expInteract(){
  if(mode!=="playing")return;
@@ -2944,7 +2944,7 @@ function expInteract(){
   let dest=safePoint(-36,0);player.x=dest.x;player.z=dest.z;moveVelocity={x:0,z:0};
   e.risk.kills=defeated;e.risk.p={x:player.x,z:player.z};
   for(let i=0;i<4;i++)addEnemy(enemies.length);
-  banner("RISK TRIAL · DEFEAT 4 ECHOES OR G TO RETURN")
+  banner("RISK TRIAL · DEFEAT 4 HUNTERS OR G TO RETURN")
  }
 }
 function riskPortal(){return runType==="endless"&&expState?.portal?expState.portal:safePoint(10,8)}
@@ -3035,12 +3035,12 @@ function expTick(dt){
    checkpointMark=0;captureCheckpoint();
    if(isEndlessRun())startEndlessTaskBreak(taskHeal)
   }
-  saveMeta();if(runType==="endless"){flowPlay.notice="";flowPlay.noticeT=0;lastFlowHudNotice=""}else banner("OBJECTIVE COMPLETE · +"+reward+" XP");sfx("stage")
+  saveMeta();if(runType==="endless"){flowPlay.notice="";flowPlay.noticeT=0;lastFlowHudNotice=""}else banner("TASK COMPLETE · +"+reward+" XP");sfx("stage")
  }
 }
 function expStageTimeout(){
  if(runType!=="staged")return;
- failCampaignLevel("The mission clock ran out.")
+ failCampaignLevel("The level timer ran out.")
 }
 function failCampaignLevel(reason){
  showResultTransition("fail","LEVEL "+String(stage).padStart(2,"0")+" FAILED",reason,()=>showCampaignFailureOptions(reason))
@@ -3080,7 +3080,7 @@ function usePower(slot){
  let id=meta.equipped[slot];if(id!==undefined&&meta.xp<powerXP[id]){setCue("Power unlocks at "+powerXP[id]+" XP");return}
  if(id===undefined||(!isEndlessRun()&&expCooldowns[id]>0)){setCue("Power recharging · "+Math.ceil(expCooldowns[id]||0)+"s");return}
  let near=enemies.filter(e=>!e.dead&&dist(e,player)<12&&!coverBetween(player,e)).sort((a,b)=>dist(a,player)-dist(b,player));
- if([0,3,5].includes(id)&&!near.length){setCue("No visible Echo within 12m · power not spent");return}
+ if([0,3,5].includes(id)&&!near.length){setCue("No Hunter in range · power not spent");return}
  expCooldowns[id]=isEndlessRun()?0:1;
  if(id===0){for(let e of near){let d=dist(e,player)||1;move(e,(player.x-e.x)/d*2,(player.z-e.z)/d*2,.42);e.stun=1.5}}
  if(id===1)phaseT=2.5;
@@ -3347,9 +3347,9 @@ function syncTaskNavigation(){
  if(p){
   let angle=Math.atan2(p.x-player.x,-(p.z-player.z))-camYaw;
   $("expNavArrow").style.transform="rotate("+angle+"rad)";
-  let routeLabel=["survive","evade"].includes(o.type)?"SAFE ROUTE · ":"DESTINATION · ";
+  let routeLabel="DESTINATION · ";
   $("expNavDist").textContent=(expState.arena&&reality?.open?p.name+" · ":routeLabel)+Math.round(dist(player,p))+"m";
- if(expState.arena&&reality?.open)$("expDetail").textContent=touchDevice?"At a glowing rift choose one: Safe heals 20 HP; Power adds 45 charge and boosts damage for 8s; Chaos fills charge and boosts damage for 8s, but sends tougher threats. Tap a rift.":"At a glowing rift choose one: Safe heals 20 HP; Power adds 45 charge and boosts damage for 8s; Chaos fills charge and boosts damage for 8s, but sends tougher threats. Press G at a rift."
+ if(expState.arena&&reality?.open)$("expDetail").textContent=touchDevice?"At a glowing rift, choose a bonus: Recovery restores 20 health; Charge adds 45 and boosts damage; Risk Bonus fills charge and brings tougher Hunters. Tap a rift.":"At a glowing rift, choose a bonus: Recovery restores 20 health; Charge adds 45 and boosts damage; Risk Bonus fills charge and brings tougher Hunters. Press G at a rift."
  }
 }
 function renderGuidance(){
@@ -3484,8 +3484,8 @@ function syncCoreRewindButton(){
  button.textContent=prefix+(status?"Rewind · "+status:"Rewind + Echo");
  button.classList.toggle("cool",remaining>0);
  button.disabled=!!trial?.awaitingEcho;
- button.title=trial?trial.type==="strike"?"Cross the marker, rewind, then Arc Strike the Echo your clone distracts.":trial.type==="echoStrike"?"Cross the cyan marker, record an Arc Strike near the gold Echo, then rewind. Your clone repeats the attack.":trial.type==="echoBreak"?"Cross the cyan marker, Arc Strike the violet barrier, then rewind. Your clone repeats the hit.":trial.type==="echoHold"?"Record a path through violet, rewind, then reach cyan while your clone holds violet.":trial.type==="echoVolley"?"Cross the marker, Arc Strike the marked group, then rewind. Your clone repeats the attack.":"Cross the markers, return to the blue ring, then rewind. Your Echo repeats the route.":"Rewind "+seconds+" seconds. Your clone repeats your recent route and distracts enemies.";
- button.setAttribute("aria-label","Rewind and send your Echo clone"+(remaining>0?"; ready in "+remaining+" seconds":next==="Rewind + Echo"?"":"; "+next));
+ button.title=trial?trial.type==="strike"?"Cross the marker, rewind, then Arc Strike the Hunter your Echo distracts.":trial.type==="echoStrike"?"Cross the cyan marker, record an Arc Strike near the gold Hunter, then rewind. Your Echo repeats the attack.":trial.type==="echoBreak"?"Cross the cyan marker, Arc Strike the violet barrier, then rewind. Your Echo repeats the hit.":trial.type==="echoHold"?"Record a path through violet, rewind, then reach cyan while your Echo holds violet.":trial.type==="echoVolley"?"Cross the marker, Arc Strike the marked group, then rewind. Your Echo repeats the attack.":"Cross the markers, return to the blue ring, then rewind. Your Echo repeats the route.":"Rewind "+seconds+" seconds. Your Echo repeats your recent route and distracts enemies.";
+ button.setAttribute("aria-label","Rewind and send your Echo"+(remaining>0?"; ready in "+remaining+" seconds":next==="Rewind + Echo"?"":"; "+next));
 }
 function expHud(){
  let show=mode==="playing"&&!practiceActive&&!!expState;
@@ -3530,7 +3530,7 @@ function expHud(){
  $("expDetail").textContent=quickObjectiveAction(o);
  $("expProgress").textContent=hudObjectiveProgress(o);
  if(o.modifier==="timed")$("expProgress").textContent+=" · "+Math.ceil(Math.max(0,o.timeLeft))+"s left";
- if(o.modifier==="contested")$("expProgress").textContent+=taskContested(o)?" · Echoes blocking this task":" · Clear Echoes at the marker";
+ if(o.modifier==="contested")$("expProgress").textContent+=taskContested(o)?" · Hunters blocking this task":" · Clear Hunters at the marker";
  let taskNearby=taskCanInteract(o),cacheNearby=!e.secretFound&&e.secret&&dist(player,e.secret)<2.2;
  let riskNearby=runType==="endless"&&e.rest<=0&&dist(player,riskPortal())<2.2;
  $("expInteract").hidden=!(taskNearby||e.risk||e.secretRoom||cacheNearby||riskNearby);
@@ -3565,7 +3565,7 @@ function showExpMenu(){
  navigation.onchange=()=>{meta.showNavigation=navigation.checked;saveMeta()};
  row(sound,"Show navigation line",navigation);
  let gameplay=group("Gameplay options");
- let intro=document.createElement("p");intro.className="settingNote";intro.textContent="These choices change your character or how hard Campaign missions feel.";gameplay.append(intro);
+ let intro=document.createElement("p");intro.className="settingNote";intro.textContent="These options change your character and Campaign difficulty.";gameplay.append(intro);
  row(gameplay,"Class",select(classes.map((c,i)=>[i,c[0]+" · "+c[1]]),meta.playerClass,v=>{meta.playerClass=v;saveMeta()}),"Choose a specialty: speed, extra health, longer time fields, or stronger powers.");
  row(gameplay,"Difficulty",select([[0,"Relaxed"],[1,"Standard"],[2,"Intense"]],meta.modifier,v=>{meta.modifier=v;saveMeta()}),"Relaxed slows threats and lowers damage; Intense makes threats faster and hits harder.");
  row(gameplay,"Campaign replay rule",select([[0,"Standard"],[1,"Faster hazards"]],meta.challenge,v=>{meta.challenge=v;saveMeta()}),"Faster hazards affects Campaign levels you have already cleared.");
@@ -3719,7 +3719,7 @@ function offerCheckpoint(){
   $("upgrade").hidden=false;$("upgrade").append(retry);
   $("modes").hidden=true;$("controlSelect").hidden=true;return
  }
- if(runType==="staged"){failCampaignLevel(hp<=0?"Your integrity reached zero.":"The mission ended before its goal was complete.");return}
+ if(runType==="staged"){failCampaignLevel(hp<=0?"Your health reached zero.":"The level ended before you finished the task.");return}
  if(!runCheckpoint){endRun(false,true);return}
  let failed=hp<=0;
  if(failed){showResultTransition("fail","RUN FAILED","Your health reached zero. Your checkpoint is ready.",()=>showCheckpointOptions(true));return}
@@ -3766,9 +3766,9 @@ function showBriefing(o){
   if(o.bossGate)goal+="\nBOSS: Defeat "+reality.boss+".";
   let title="LEVEL "+String(stage).padStart(2,"0")+" · "+objectiveText(o).toUpperCase();
   if(touchDevice){mobileBrief(title,goal);return}
-  panel("briefing",title,goal,"Begin mission →");return
+  panel("briefing",title,goal,"Begin level →");return
  }
- let goal="GOAL: "+objectiveText(o)+"\nDO THIS: "+quickObjectiveAction(o);
+ let goal="TASK: "+objectiveText(o)+"\nDO THIS: "+quickObjectiveAction(o);
  if(touchDevice){mobileBrief("NEXT GOAL",goal);return}
  panel("briefing","Next<br><em>goal</em>",goal,"Start task →")
 }
