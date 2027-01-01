@@ -2430,6 +2430,10 @@ body:not(.uiCursor) canvas {cursor:none}
  color:#e3f7ff;font:600 13px/1.2 Segoe UI,Arial,sans-serif;cursor:pointer;
 }
 
+/* Keep the task card's label in sync with the active Echo or power lesson. */
+#expHud[data-focus="echo"] #expDetail::before {content:"ECHO MISSION · "}
+#expHud[data-focus="power"] #expDetail::before {content:"POWER LESSON · "}
+
 /* Desktop home: use the open right half for mode selection and the two actions. */
 @media (pointer:fine) and (min-width:1100px) {
  body:not(.touchDevice):is([data-overlay="menu"],[data-overlay="end"]) #overlay .panel {

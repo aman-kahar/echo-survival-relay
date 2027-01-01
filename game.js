@@ -547,6 +547,7 @@ function returnToMenu(){
  cancelEndlessTaskBreak();
  cancelResultTransition();
  document.body.classList.remove("campaignFailResult","campaignWinResult","runFailResult","runWinResult");
+ document.body.classList.remove("demoActive");
  cancelRunEntry();
  if($("demoIntro").open)$("demoIntro").close();
  if($("relayDialog").open)$("relayDialog").close();
@@ -852,7 +853,15 @@ const tutorialPages=[
 ];
 let tutorialIndex=0,tutorialReturn="menu",tutorialOpen=false;
 function showTutorialPage(){
- let p=tutorialPages[tutorialIndex];$("tutorialTitle").textContent=p.title;$("tutorialBody").innerHTML=p.body;
+ let p=tutorialPages[tutorialIndex],body=p.body;
+ if(touchDevice){
+  if(p.title==="Powers")body="<ul><li>Tap or hold <b>Arc Strike</b> to hit the Hunter in front. Tap <b>Stun Pulse</b> to interrupt nearby Hunters, <b>Nova Burst</b> to damage nearby Hunters, <b>Time Field</b> to slow Hunters and hazards, or <b>Gravity Pull</b> to pull a visible Hunter closer.</li><li>Tap <b>Rewind</b> to send an Echo along your recent route. Use it to distract a Hunter or replay an attack. Tap <b>Timeline Break</b> when its charge is full. Tap Stun Pulse in the air for a landing pulse.</li></ul>";
+  body=body.replace("Hold <b>F</b> for Arc Strike.","Tap or hold <b>Arc Strike</b>.")
+   .replace("Press <b>G</b> only when an interaction prompt appears.","Tap the on-screen <b>Interact</b> prompt when it appears.")
+   .replace("Arc Strike (F/click), Stun Pulse (E), or Nova Burst (R).","Arc Strike, Stun Pulse, or Nova Burst.")
+   .replace("then press C (or tap Rewind)","then tap Rewind");
+ }else body=body.replace("press C (or tap Rewind)","press C");
+ $("tutorialTitle").textContent=p.title;$("tutorialBody").innerHTML=body;
  $("guidedDemo").hidden=tutorialReturn!=="menu"&&tutorialReturn!=="end";
  $("tutorialStep").textContent="STEP "+(tutorialIndex+1)+" / "+tutorialPages.length;
  $("tutorialBar").style.width=((tutorialIndex+1)/tutorialPages.length*100)+"%";
@@ -999,7 +1008,7 @@ function startPractice(){
  practiceReturn=tutorialReturn;
  // Clone the live simulation together so shared references in Sets stay intact.
  practiceSnapshot=structuredClone({relayMode,mirrorRun,reality,deckLayout:decks,flowPlay,endlessDirector,peakCombo,nextRoute,expState,expCooldowns,phaseT,cloneT,evolution,expRunSaved,campaignStart,endlessGate,steerYaw,steerRate,moveVelocity,keyLookVelocity,keyPitchVelocity,lookInputT,player,enemies,hazards,particles,keys,cool,jumpT,jumpDuration,airBase,doubleUsed,dashT,slideT,slideCooldown,dashDir,facing,inv,slowT,charge,mods,spawnT,eventT,flowT,flow,visualT,stage,score,best,stageTime,total,hp,combo,comboTime,camYaw,lookYaw,moveBasis,inputSig,camMotion,playerFace,playerTurn,boom,cameraDt,stride,walkBlend,travel,footprints,footT,tryingMove,cue,cueT,milestones,milestoneT,collected,reinforceT,lookPitch,camPitch,pressure,cycleT,relocations,relocateCount,shiftPlanned,defeated,dashHits,attackFx,floaters,layout:blocks,adv,overlayKind,runRecord,recordCelebrated,manualView,buttonLookWasActive,practiceWalls,practiceBeacon,practiceHazardIndex,practiceHazardT,practiceSpawnT,practiceGates,practiceGateIndex,practicePlatform,practiceRewindMission,selectedSupportPowers});
- practiceUI={banner:$("banner").textContent,overlayHidden:$("overlay").hidden,title:$("title").innerHTML,desc:$("desc").textContent,primary:$("primary").textContent,primaryHidden:$("primary").hidden,modesHidden:$("modes").hidden,controlsHidden:$("controlSelect").hidden,upgradeHidden:$("upgrade").hidden,upgradeNodes:Array.from($("upgrade").childNodes||[]),record:$("record").textContent};
+ practiceUI={banner:$("banner").textContent,overlayKind:document.body.dataset.overlay||"menu",overlayHidden:$("overlay").hidden,title:$("title").innerHTML,desc:$("desc").textContent,primary:$("primary").textContent,primaryHidden:$("primary").hidden,modesHidden:$("modes").hidden,controlsHidden:$("controlSelect").hidden,upgradeHidden:$("upgrade").hidden,upgradeNodes:Array.from($("upgrade").childNodes||[]),record:$("record").textContent};
  tutorialOpen=false;$("tutorialDialog").close();
  startRun();practiceActive=true;realityStart();practiceGoals=new Set();practiceSpawnT=2;practiceHazardT=4;practiceHazardIndex=0;
  // Staged mode setup can show its mission briefing; practice always enters the live arena.
@@ -1031,7 +1040,7 @@ function exitPractice(){
  document.body.classList.toggle("practiceMode",false);document.body.classList.toggle("relayActive",!!relayMode);$("practicePanel").hidden=true;applySelectedSupportPowers();
  $("title").innerHTML=ui.title;$("desc").textContent=ui.desc;$("primary").textContent=ui.primary;$("primary").hidden=ui.primaryHidden;
  $("modes").hidden=ui.modesHidden;$("controlSelect").hidden=ui.controlsHidden;$("upgrade").hidden=ui.upgradeHidden;$("upgrade").replaceChildren(...ui.upgradeNodes);$("record").textContent=ui.record;
- $("banner").textContent=ui.banner;$("overlay").hidden=ui.overlayHidden;mode=practiceReturn;$("hud").hidden=mode!=="playing";$("pause").hidden=mode!=="playing";$("expHud").hidden=true;
+ $("banner").textContent=ui.banner;document.body.dataset.overlay=ui.overlayKind||"menu";$("overlay").hidden=ui.overlayHidden;mode=practiceReturn;$("hud").hidden=mode!=="playing";$("pause").hidden=mode!=="playing";$("expHud").hidden=true;
  if(mode==="playing"){hud();relayHud();captureMouse()}else document.body.classList.remove("compactPlay")
 }
 $("startPractice").onclick=startPractice;
@@ -1612,7 +1621,7 @@ function tick(dt){
  }
   camYaw=turnAngle(camYaw,lookYaw,camMotion,dt,touchDevice?9:7,touchDevice?5.8:4.2);
  camPitch+=(lookPitch-camPitch)*(1-Math.exp(-9*dt));
- let sliding=slideT>0||!!(mirrorRun?.slideT>0&&!practiceActive);
+ let sliding=slideT>0;
  let speed=5*(1+Math.min(1.2,mods.speed*.12))*(adv.over>0?1.35:1);
  if(sliding)speed*=1.75;
  if(zone?.type==="heavy")speed*=.8;
@@ -1736,7 +1745,7 @@ function coaching(){
  if(hazards.some(h=>h.age>=h.warn&&h.type!=="burst"&&Math.abs(hazardGap(h,player))<1.6))return "Incoming wave. Press Space to jump.";
   if(expState?.arena&&reality)return reality.open?"Follow the cyan arrow to the rift. Tap G to enter.":"Move, dodge, and defeat Hunters. The rift opens soon.";
  if(expState&&!expState.arena)return quickObjectiveAction(expState.risk||expState.main);
- if(mirrorRun)return mirrorPhases[mirrorRun.phase]?.[1]||"Follow the marker.";
+ if(mirrorRun){if(touchDevice&&mirrorRun.phase===2)return "Choose a colored rift and tap it to select your route.";if(touchDevice&&mirrorRun.phase===1&&mirrorRun.phaseT>=15)return "Stand on the cyan switch and tap Interact to sync with your Echo.";return mirrorPhases[mirrorRun.phase]?.[1]||"Follow the marker."}
  if(milestones.length)return "Survive until the wave timer reaches zero. Follow the arrow for bonus milestones.";
  return "Stay alive until the wave timer ends. Move with WASD or arrow keys."
 }
@@ -2002,7 +2011,7 @@ function render(){
  }
  let floor=terrainY(player.x,player.z);
  let backStep=pressed("KeyS")||pressed("ArrowDown")||(touchDevice&&isTouchBack(touchSteer.x,touchSteer.z));
- bot(player.x,player.z,terrainY(player.x,player.z)+height+adv.wallY+.05,skins[meta.skin][1],1,playerFace,Math.min(1,walkBlend+Math.abs(playerTurn.v)*.045),backStep?-stride:stride,!practiceActive&&reality?.floatY>3.3,slideT>0||mirrorRun?.slideT>0?"slide":dashT>0?"dash":jumpT>0?"air":arcFiring||arcHeld?"strike":"");
+ bot(player.x,player.z,terrainY(player.x,player.z)+height+adv.wallY+.05,skins[meta.skin][1],1,playerFace,Math.min(1,walkBlend+Math.abs(playerTurn.v)*.045),backStep?-stride:stride,!practiceActive&&reality?.floatY>3.3,slideT>0?"slide":dashT>0?"dash":jumpT>0?"air":arcFiring||arcHeld?"strike":"");
  if(dashT>0&&fxBudget>.5){
   let dashAngle=Math.atan2(dashDir.x,dashDir.z);
   for(let i=1;i<=4;i++){
@@ -2473,33 +2482,33 @@ function tickFieldTask(o,dt){
 function taskHint(o){
  if(o.rewindMission?.active&&!o.rewindMission.done)return campaignRewindAction(o);
  if(o.cloneLesson)return cloneLessonAction(o);
-  if(o.type==="echoLink")return o.replayTriggered?"Your Echo distracted the Hunter. Face it and use Arc Strike now.":o.linkArmed?"Your Echo is replaying. Wait for it to distract the Hunter, then use Arc Strike.":"Run through the marked trap, return to the blue ring, then Rewind. Your Echo repeats your route.";
+  if(o.type==="echoLink")return o.replayTriggered?(touchDevice?"Your Echo distracted the Hunter. Tap Arc Strike now.":"Your Echo distracted the Hunter. Face it and use Arc Strike now."):o.linkArmed?(touchDevice?"Your Echo is replaying. Wait for it to distract the Hunter, then tap Arc Strike.":"Your Echo is replaying. Wait for it to distract the Hunter, then use Arc Strike."):(touchDevice?"Run through the marked trap, return to the blue ring, then tap Rewind. Your Echo repeats your route.":"Run through the marked trap, return to the blue ring, then press C. Your Echo repeats your route.");
  if(o.type==="counterhunt")return counterhuntAction(o);
  if(o.type==="gates")return "Follow the arrow and run through every marker.";
  if(o.type==="hold")return "Reach the marked ring and stay inside until the bar fills.";
  if(o.type==="evade"){let lesson=runType==="staged"?campaignPendingManeuverLesson(o):null;return lesson?powerLessonInstruction(o):"Move out of the orange warning zones. Jump or dash when they flash."}
- if(o.type==="branch")return o.sub?taskHint(o.sub):"Choose the fight marker or the scan marker. Press G when you reach it.";
- if(o.requiredTaskPower==="nova")return "Use Nova Burst (R) on each marked Hunter.";
-  if(o.type==="eliminate")return "Defeat the marked Hunters. Press F or click to strike; E stuns; R bursts; Shift dashes.";
+ if(o.type==="branch")return o.sub?taskHint(o.sub):touchDevice?"Choose the fight or scan marker, then tap the Interact prompt.":"Choose the fight or scan marker, then press G when you reach it.";
+ if(o.requiredTaskPower==="nova")return touchDevice?"Defeat the marked Hunters with Nova Burst.":"Use Nova Burst (R) on each marked Hunter.";
+  if(o.type==="eliminate")return touchDevice?"Defeat the marked Hunters. Tap Arc Strike, Stun Pulse, or Nova Burst.":"Defeat the marked Hunters. Press F or click to strike; E stuns; R bursts; Shift dashes.";
  if(o.type==="powerhunt"){
   let available=runType==="staged"?campaignPowerAttackKinds(stage):campaignPowerAttackKinds(100);
-  let labels={arc:"Arc (F)",pulse:"Pulse (E)",nova:"Nova (R)",dash:"Dash (Shift)",ultimate:"Timeline Break (X)"};
-  return "Defeat one Hunter with each attack: "+available.map(id=>labels[id]).join(", ")+"."
+  let labels=touchDevice?{arc:"Arc Strike",pulse:"Stun Pulse",nova:"Nova Burst",dash:"Dash",ultimate:"Timeline Break"}:{arc:"Arc (F)",pulse:"Pulse (E)",nova:"Nova (R)",dash:"Dash (Shift)",ultimate:"Timeline Break (X)"};
+  return "Defeat "+o.goal+" Hunters with different attacks. Choose from: "+available.map(id=>labels[id]).join(", ")+"."
  }
  if(o.type==="streak")return "Defeat the next Hunter before the timer runs out.";
- if(o.type==="ambush"&&o.requiredTaskPower==="gravity")return "At each marked Hunter, use Gravity Pull (B), then Arc Strike (F). Follow the marker to the next group.";
+ if(o.type==="ambush"&&o.requiredTaskPower==="gravity")return touchDevice?"At each marked Hunter, tap Gravity Pull, then Arc Strike. Follow the marker to the next group.":"At each marked Hunter, use Gravity Pull (B), then Arc Strike (F). Follow the marker to the next group.";
  if(o.type==="ambush")return "Follow the marker. Defeat the enemies that attack together, then follow the next marker.";
  if(o.type==="breach")return o.requiredTaskPower?"Follow the arrow and break each barrier with "+campaignRewindPowerName(o.requiredTaskPower)+".":"Follow the arrow and break each marked barrier with an attack.";
  if(o.type==="survey")return "Stand inside each marked ring until its scan finishes.";
  if(o.type==="patrol")return "Visit each marked relay. Defeat nearby enemies before moving on.";
- if(o.type==="supply")return "Go to each cache and press G to collect it.";
- if(o.type==="intercept")return "Follow the moving beacon. Press G when you reach it.";
- if(o.type==="sequence")return "Activate each switch in number order. Press G near it.";
- if(o.type==="salvage")return o.step?"Carry the core to marker 2 and press G to deliver it.":"Go to the core and press G to pick it up.";
+ if(o.type==="supply")return touchDevice?"Go to each cache and tap the Interact prompt to collect it.":"Go to each cache and press G to collect it.";
+ if(o.type==="intercept")return touchDevice?"Follow the moving beacon and tap the Interact prompt when you reach it.":"Follow the moving beacon. Press G when you reach it.";
+ if(o.type==="sequence")return touchDevice?"Activate each switch in number order. Tap the Interact prompt at each one.":"Activate each switch in number order. Press G near it.";
+ if(o.type==="salvage")return o.step?(touchDevice?"Carry the core to marker 2 and tap the Interact prompt to deliver it.":"Carry the core to marker 2 and press G to deliver it."):(touchDevice?"Go to the core and tap the Interact prompt to pick it up.":"Go to the core and press G to pick it up.");
  if(o.type==="scan")return "Stand inside the marked ring until the scan finishes.";
   if(o.type==="hunt")return "Follow the marker and defeat each marked Hunter.";
- if(o.type==="sync")return o.step?"Switch 1 is active. Reach switch 2 and press G within "+Math.ceil(Math.max(0,o.deadline))+" seconds.":"Press G at switch 1, then reach switch 2.";
- if(o.type==="surge")return o.started?"Stay inside the ring until its bar fills.":"Reach the ring. Build 25% charge, then press G.";
+ if(o.type==="sync")return o.step?(touchDevice?"Switch 1 is active. Reach switch 2 and tap the Interact prompt within "+Math.ceil(Math.max(0,o.deadline))+" seconds.":"Switch 1 is active. Reach switch 2 and press G within "+Math.ceil(Math.max(0,o.deadline))+" seconds."):(touchDevice?"Tap the Interact prompt at switch 1, then reach switch 2.":"Press G at switch 1, then reach switch 2.");
+ if(o.type==="surge")return o.started?"Stay inside the ring until its bar fills.":touchDevice?"Reach the ring, build 25% charge, then tap the Interact prompt.":"Reach the ring. Build 25% charge, then press G.";
  return ""
 }
 function campaignRewindAction(o){
@@ -2572,22 +2581,22 @@ function quickObjectiveAction(o){
   escape:"Follow the arrow to the exit.",
   survive:"Dodge the warning blasts until the timer ends.",
   challenge:"Defeat the marked enemies, then reach the exit.",
-  sequence:"Activate each switch in number order. Press G near it.",
-  salvage:o.step?"Carry the core to marker 2 and press G to deliver it.":"Go to the core and press G to pick it up.",
+  sequence:touchDevice?"Activate each switch in number order. Tap the Interact prompt at each one.":"Activate each switch in number order. Press G near it.",
+  salvage:o.step?(touchDevice?"Carry the core to marker 2 and tap the Interact prompt to deliver it.":"Carry the core to marker 2 and press G to deliver it."):(touchDevice?"Go to the core and tap the Interact prompt to pick it up.":"Go to the core and press G to pick it up."),
   scan:"Stand in the marked ring until the scan finishes.",
    hunt:"Follow the marker and defeat each marked Hunter.",
-  sync:o.step?"Reach switch 2 and press G before time runs out.":"Press G at switch 1, then follow the arrow to switch 2.",
-  surge:o.started?"Stay in the ring until its bar fills.":"Reach the ring. Build 25% charge, then press G.",
-  eliminate:"Defeat the marked enemies. Use Arc Strike (F) or tap Arc Strike.",
-  powerhunt:"Defeat one enemy with each: "+campaignPowerAttackKinds(runType==="staged"?stage:100).map(id=>({arc:"Arc Strike",pulse:"Stun Pulse",nova:"Nova Burst",dash:"Dash",ultimate:"Timeline Break"})[id]||id).join(", ")+".",
+  sync:o.step?(touchDevice?"Reach switch 2 and tap the Interact prompt before time runs out.":"Reach switch 2 and press G before time runs out."):(touchDevice?"Tap the Interact prompt at switch 1, then follow the arrow to switch 2.":"Press G at switch 1, then follow the arrow to switch 2."),
+  surge:o.started?"Stay in the ring until its bar fills.":touchDevice?"Reach the ring, build 25% charge, then tap the Interact prompt.":"Reach the ring. Build 25% charge, then press G.",
+  eliminate:touchDevice?"Defeat the marked enemies. Tap Arc Strike, Stun Pulse, or Nova Burst.":"Defeat the marked enemies. Use Arc Strike (F) or click Arc Strike.",
+  powerhunt:"Defeat "+o.goal+" enemies with different attacks. Choose from: "+campaignPowerAttackKinds(runType==="staged"?stage:100).map(id=>({arc:"Arc Strike",pulse:"Stun Pulse",nova:"Nova Burst",dash:"Dash",ultimate:"Timeline Break"})[id]||id).join(", ")+".",
   streak:"Defeat the next enemy before the timer ends.",
-  ambush:o.requiredTaskPower==="gravity"?"At each marked enemy, use Gravity Pull (B), then Arc Strike (F). Follow the marker to the next group.":"Follow the marker. Defeat the group, then follow the next marker.",
+  ambush:o.requiredTaskPower==="gravity"?(touchDevice?"At each marked enemy, tap Gravity Pull, then Arc Strike. Follow the marker to the next group.":"At each marked enemy, use Gravity Pull (B), then Arc Strike (F). Follow the marker to the next group."):"Follow the marker. Defeat the group, then follow the next marker.",
   breach:o.requiredTaskPower?"Follow the arrow and break each barrier with "+shieldPowerLabel(o.requiredTaskPower)+".":"Follow the arrow and break each marked barrier with an attack.",
   survey:"Stand in each marked ring until the scan finishes.",
-  supply:"Go to each cache and press G to collect it.",
+  supply:touchDevice?"Go to each cache and tap the Interact prompt to collect it.":"Go to each cache and press G to collect it.",
   patrol:"Visit each marked relay. Defeat nearby enemies before moving on.",
-  intercept:"Follow the moving beacon. Press G when you reach it.",
-  branch:"Choose the fight marker or scan marker. Press G when you reach it.",
+  intercept:touchDevice?"Follow the moving beacon and tap the Interact prompt when you reach it.":"Follow the moving beacon. Press G when you reach it.",
+  branch:touchDevice?"Choose the fight or scan marker, then tap the Interact prompt.":"Choose the fight or scan marker. Press G when you reach it.",
   gates:"Follow the arrow and run through every marker.",
   evade:"Move out of the orange warning zones. Jump or dash when they flash.",
   hold:"Reach the marked ring and stay inside until the bar fills.",
@@ -2595,10 +2604,10 @@ function quickObjectiveAction(o){
   echoLink:!o.q||!o.p?(touchDevice?"Run through the marked trap. Return to the blue ring and tap Rewind. Strike the Hunter when your Echo distracts it.":"Run through the marked trap. Return to the blue ring and press C. Strike the Hunter when your Echo distracts it."):o.replayTriggered?(touchDevice?"Your Echo distracted the Hunter. Tap Arc Strike now.":"Your Echo distracted the Hunter. Press F or click Arc Strike now."):o.linkArmed?(touchDevice?"Your Echo is replaying. Wait for it to distract the Hunter, then tap Arc Strike.":"Your Echo is replaying. Wait for it to distract the Hunter, then use Arc Strike."):(adv.history.length<40?"Run through the marked trap, then return to the blue ring.":!reality?.record?.slice(-40).some(p=>Math.hypot(p.x-o.q.x,p.z-o.q.z)<1.9)?"Run through the marked trap before rewinding.":dist(player,o.p)>2.8?"Return to the blue ring, then rewind.":(touchDevice?"Tap Rewind. Your Echo repeats the route.":"Press C to rewind. Your Echo repeats the route."))
  })[o.type]||"Follow the arrow to your next task.";
  let lesson=o.progress>=o.goal?powerLessonInstruction(o):"";if(lesson)line=lesson;
- return touchDevice?line.replace(/tap G/gi,"tap the prompt"):line.replace(/tap G/gi,"press G")
+ return touchDevice?line.replace(/\b(?:press|tap)\s+G\b/gi,"tap the Interact prompt"):line.replace(/\btap\s+G\b/gi,"press G")
 }
 function objectiveProgressText(o){
- if(o.rewindMission?.active&&!o.rewindMission.done){let m=o.rewindMission;if(m.type==="echoStrike")return "Hunter takedown: "+(m.targetDefeated?"Hunter defeated":"record Arc Strike · Rewind");if(m.type==="echoBreak")return "Echo breach: "+(m.targetDefeated?"barrier broken":"record Arc Strike · Rewind");if(m.type==="echoHold")return "Echo switch: "+(m.targetDefeated?"both switches active":"reach cyan while your Echo holds violet");if(m.type==="echoVolley")return "Echo attack: "+(m.targetDefeated?"Hunter group defeated":"record Arc Strike · Rewind");return "Route markers: "+m.echoProgress+" / "+m.gates.length}
+ if(o.rewindMission?.active&&!o.rewindMission.done){let m=o.rewindMission,taskSuffix=runType==="staged"&&o.type!=="echoLink"?" · Task "+Math.floor(o.progress||0)+" / "+Math.floor(o.goal||1):"";if(m.type==="echoStrike")return "Hunter takedown: "+(m.targetDefeated?"Hunter defeated":"record Arc Strike · Rewind")+taskSuffix;if(m.type==="echoBreak")return "Echo breach: "+(m.targetDefeated?"barrier broken":"record Arc Strike · Rewind")+taskSuffix;if(m.type==="echoHold")return "Echo switch: "+(m.targetDefeated?"both switches active":"reach cyan while your Echo holds violet")+taskSuffix;if(m.type==="echoVolley")return "Echo attack: "+(m.targetDefeated?"Hunter group defeated":"record Arc Strike · Rewind")+taskSuffix;return "Route markers: "+m.echoProgress+" / "+m.gates.length+taskSuffix}
  if(runType==="staged"&&o.progress>=o.goal){let trial=o.lessonTrial,id=trial?.power||(o.powerLessons||[]).find(v=>v!=="rewind"&&!o.powerLessonUsed?.[v]);if(id){let name=({arc:"Arc Strike",dash:"Dash",jump:"Jump",slide:"Slide",pulse:"Stun Pulse",slow:"Time Field",nova:"Nova Burst",gravity:"Gravity Pull",ultimateSkill:"Timeline Break"})[id]||id;if(trial?.hit)return trial.type==="echo"?name+" landed · finish the marked Hunter":"Good dodge · "+name+" lesson complete";return trial?.type==="hazard"?"Power practice · use "+name+" when the blast reaches you":"Power practice · use "+name+" on the marked Hunter"}}
  if(o.cloneLesson)return o.replayTriggered?"HUNTER DISTRACTED · STRIKE NOW":o.linkArmed?"YOUR ECHO REPLAYING":"MOVE → REWIND → STRIKE";
  if(o.type==="challenge")return "Enemies defeated: "+Math.max(0,defeated-o.kills)+" / "+o.goal;
@@ -2633,7 +2642,7 @@ function objectiveProgressText(o){
 }
 function hudObjectiveProgress(o){
  if(!touchDevice)return objectiveProgressText(o);
- if(o.rewindMission?.active&&!o.rewindMission.done){let m=o.rewindMission;if(m.type==="echoStrike")return m.targetDefeated?"HUNTER DEFEATED":"RECORD ARC STRIKE · REWIND";if(m.type==="echoBreak")return m.targetDefeated?"BARRIER BROKEN":"RECORD ARC STRIKE · REWIND";if(m.type==="echoHold")return m.targetDefeated?"SWITCHES ACTIVE":"YOUR ECHO HOLDS VIOLET · REACH CYAN";if(m.type==="echoVolley")return m.targetDefeated?"HUNTER GROUP DEFEATED":"RECORD ARC · REWIND";return "ROUTE MARKERS "+m.echoProgress+" / "+m.gates.length}
+ if(o.rewindMission?.active&&!o.rewindMission.done){let m=o.rewindMission,taskSuffix=runType==="staged"&&o.type!=="echoLink"?" · TASK "+Math.floor(o.progress||0)+" / "+Math.floor(o.goal||1):"";if(m.type==="echoStrike")return (m.targetDefeated?"HUNTER DEFEATED":"RECORD ARC STRIKE · REWIND")+taskSuffix;if(m.type==="echoBreak")return (m.targetDefeated?"BARRIER BROKEN":"RECORD ARC STRIKE · REWIND")+taskSuffix;if(m.type==="echoHold")return (m.targetDefeated?"SWITCHES ACTIVE":"YOUR ECHO HOLDS VIOLET · REACH CYAN")+taskSuffix;if(m.type==="echoVolley")return (m.targetDefeated?"HUNTER GROUP DEFEATED":"RECORD ARC · REWIND")+taskSuffix;return "ROUTE MARKERS "+m.echoProgress+" / "+m.gates.length+taskSuffix}
  if(runType==="staged"&&o.progress>=o.goal){let trial=o.lessonTrial,id=trial?.power||(o.powerLessons||[]).find(v=>v!=="rewind"&&!o.powerLessonUsed?.[v]);if(id){let name=({arc:"ARC STRIKE",dash:"DASH",jump:"JUMP",slide:"SLIDE",pulse:"STUN PULSE",slow:"TIME FIELD",nova:"NOVA BURST",gravity:"GRAVITY PULL",ultimateSkill:"TIMELINE BREAK"})[id]||String(id).toUpperCase();if(trial?.hit)return trial.type==="echo"?name+" HIT · FINISH HUNTER":"DODGE COMPLETE · "+name;return trial?.type==="hazard"?"USE "+name+" WHEN THE BLAST REACHES YOU":"USE "+name+" ON THE MARKED HUNTER"}}
  if(o.cloneLesson||o.type==="ambush"&&!o.started)return "";
  if(o.type==="counterhunt"){
@@ -2981,8 +2990,10 @@ function arenaTick(dt){
 function objectiveText(o){
  if(o.cloneLesson)return "Distract the Hunter, then strike";
  if(o.type==="echoLink"&&o.rewindMission){let names={route:"Copy the route with your Echo",strike:"Distract the Hunter, then strike",echoStrike:"Defeat a Hunter with your Echo",echoBreak:"Break the barrier with your Echo",echoHold:"Hold a switch with your Echo",echoVolley:"Defeat the Hunter group with your Echo"};return names[o.rewindMission.type]||"Rewind to send your Echo"}
- if(o.type==="ambush"&&o.requiredTaskPower==="gravity")return "Pull and strike the marked enemies";
- return ({capture:"Fill the relay ring",escort:"Guide the core to the marker",defense:"Protect the relay",escape:"Reach the exit",survive:"Dodge until time runs out",challenge:"Defeat Hunters, then reach the exit",sequence:"Activate switches in order",salvage:"Carry the core to the marker",scan:"Scan the marked ring",hunt:"Defeat the marked Hunter",sync:"Activate both switches",surge:"Fill the relay ring",eliminate:"Defeat the marked Hunters",powerhunt:"Defeat Hunters with different attacks",streak:"Defeat each Hunter before time runs out",ambush:"Defeat the Hunter group",breach:"Break the marked barriers",survey:"Scan each marked ring",supply:"Collect the supplies",patrol:"Visit each relay",intercept:"Catch the moving beacon",branch:"Choose a route",gates:"Run through each marker",evade:"Dodge the warning blasts",hold:"Stay inside the marked ring",counterhunt:"Match the Hunter symbol, then strike",echoLink:"Distract a Hunter with your Echo"})[o.type]||"Complete the marked task"
+ let title=o.type==="ambush"&&o.requiredTaskPower==="gravity"?"Pull and strike the marked enemies":({capture:"Fill the relay ring",escort:"Guide the core to the marker",defense:"Protect the relay",escape:"Reach the exit",survive:"Dodge until time runs out",challenge:"Defeat Hunters, then reach the exit",sequence:"Activate switches in order",salvage:"Carry the core to the marker",scan:"Scan the marked ring",hunt:"Defeat the marked Hunter",sync:"Activate both switches",surge:"Fill the relay ring",eliminate:"Defeat the marked Hunters",powerhunt:"Defeat Hunters with different attacks",streak:"Defeat each Hunter before time runs out",ambush:"Defeat the Hunter group",breach:"Break the marked barriers",survey:"Scan each marked ring",supply:"Collect the supplies",patrol:"Visit each relay",intercept:"Catch the moving beacon",branch:"Choose a route",gates:"Run through each marker",evade:"Dodge the warning blasts",hold:"Stay inside the marked ring",counterhunt:"Match the Hunter symbol, then strike",echoLink:"Distract a Hunter with your Echo"})[o.type]||"Complete the marked task";
+ if(runType==="staged"&&o.rewindMission?.active&&!o.rewindMission.done)return title+" · Echo mission";
+ if(runType==="staged"&&o.progress>=o.goal){let id=o.lessonTrial?.power||(o.powerLessons||[]).find(v=>v!=="rewind"&&!o.powerLessonUsed?.[v]);if(id){let names={arc:"Arc Strike",dash:"Dash",jump:"Jump",slide:"Slide",pulse:"Stun Pulse",slow:"Time Field",nova:"Nova Burst",gravity:"Gravity Pull",ultimateSkill:"Timeline Break"};return "Power lesson · "+(names[id]||id)}}
+ return title
 }
 function expInteract(){
  if(mode!=="playing")return;
@@ -3611,6 +3622,8 @@ function expHud(){
  }
  $("expHud").hidden=!show;if(!show)return;
  let e=expState,o=e.risk||e.main;
+ let lessonPending=runType==="staged"&&o.progress>=o.goal&&(o.lessonTrial?.power||(o.powerLessons||[]).find(v=>v!=="rewind"&&!o.powerLessonUsed?.[v]));
+ $("expHud").dataset.focus=runType==="staged"&&o.rewindMission?.active&&!o.rewindMission.done?"echo":lessonPending?"power":"task";
  $("expObjective").textContent=objectiveText(o).toUpperCase();
  let nav=$("expNav"),point=o.type==="survive"?null:isFieldTask(o)?taskPoint(o):o.p;
  nav.hidden=!point;

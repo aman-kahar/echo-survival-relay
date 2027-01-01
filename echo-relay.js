@@ -62,14 +62,14 @@ function relayStart(index=0){
  }
  document.body.classList.add("relayActive");
  relayMode.frames.push(relayFrame());
- relayHud();setCue("Relay Trials · Stand on the pink pad, then press C");
+ relayHud();setCue(touchDevice?"Relay Trials · stand on the pink pad, then tap Rewind":"Relay Trials · stand on the pink pad, then press C");
  captureMouse();
 }
 function relayFrame(){return {x:player.x,z:player.z,face:playerFace,y:jumpHeight()+(relayMode?.height||0)}}
 function relayRewind(){
  let r=relayMode;if(!r||r.completed)return;
  if(r.convergence){convergenceRewind();return}
- if(dist(player,relayTrial(r.index).pad)>1.7){setCue("Stand on the pink pad to rewind");return}
+ if(dist(player,relayTrial(r.index).pad)>1.7){setCue(touchDevice?"Stand on the pink pad to rewind":"Stand on the pink pad to rewind (C)");return}
  if(r.frames.length<3){setCue("Move for a moment before rewinding");return}
  let frames=r.frames.concat([relayFrame()]);
  r.echo={frames,t:0,p:frames[0]};

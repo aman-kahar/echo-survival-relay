@@ -36,7 +36,11 @@ function demoStageStart(){
 }
 function demoTraining(){return !!demoRun&&demoRun.stage===0&&!demoRun.trained}
 function demoTrainingFinish(){
- demoRun.lessonTime=mirrorRun.time;demoRun.trained=true;
+ demoRun.lessonTime=mirrorRun?.time||0;demoRun.trained=true;
+ // The final training gate may be cleared during Slide. End the training
+ // movement state before switching into Relay so it cannot keep applying
+ // slide speed or pose after Mirror Run stops ticking.
+ mirrorRun=null;slideT=0;slideCooldown=0;moveVelocity={x:0,z:0};
  demoStageStart();setCue("Training complete · record at the pink switch");
 }
 function demoHud(){

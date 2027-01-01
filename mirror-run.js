@@ -5,7 +5,7 @@ function mirrorStart(){
  mirrorRun={time:0,phase:0,phaseT:0,visited:false,echoSeen:false,
   boss:null,won:false,escape:null,split:[],best,
   scoreStart:0,lastMark:0,trail:[],noticeT:0,held:0,link:0,bonus:false,
-  initialized:false,slideT:0,slideCD:0,bossPhase:0,route:"safe"};
+  initialized:false,slideCD:0,bossPhase:0,route:"safe"};
  mirrorSites()
 }
 const mirrorPhases=[
@@ -58,7 +58,7 @@ function mirrorNext(){
 function mirrorTick(dt){
  let m=mirrorRun;if(!m||practiceActive||mode!=="playing"||m.won)return;
  m.time+=dt;m.phaseT+=dt;
- m.slideT=Math.max(0,m.slideT-dt);m.slideCD=Math.max(0,m.slideCD-dt);
+ m.slideCD=Math.max(0,m.slideCD-dt);
  if(!m.initialized){
   m.initialized=true;enemies=[];hazards=[];
   mirrorSites();
@@ -68,7 +68,7 @@ function mirrorTick(dt){
  if(!m.rings)mirrorSites();
  if(m.phase===0){
   let need=m.ring%4,ready=need===0||need===1&&jumpT>0||
-   need===2&&dashT>0||need===3&&m.slideT>0;
+   need===2&&dashT>0||need===3&&slideT>0;
   if(dist(player,m.rings[m.ring])<2&&ready){
    m.ring++;sfx("near");score+=150;
    if(m.ring>=m.rings.length)mirrorNext()
@@ -105,9 +105,8 @@ function mirrorTick(dt){
  }
 }
 function mirrorSlide(){
- let m=mirrorRun;if(!m||practiceActive||m.slideCD>0||mode!=="playing")return;
- m.slideT=.65;m.slideCD=1;setCue("Slide");sfx("dash");
- burst(player.x,player.z,cyan,10)
+ let m=mirrorRun;if(!m||practiceActive||m.slideCD>0||slideT>0||mode!=="playing")return;
+ playerSlide();m.slideCD=slideCooldown
 }
 function mirrorBossMove(e,dt){
  let m=mirrorRun;if(!m||m.phase!==3||e!==m.boss||e.stun>0||!reality?.record.length)return false;
@@ -183,7 +182,7 @@ function mirrorRender(){
  }
  if(m.phase===2)for(let p of m.routes){ring(p,p.color);box(p.x,1,p.z,.3,1.7,.3,p.color,1)}
  if(m.phase===3)ring(m.escape,gold)
- if(m.slideT>0){
+ if(slideT>0){
   for(let i=1;i<=5;i++)box(player.x-facing.x*i*.35,.12,player.z-facing.z*i*.35,
    .18,.05,.18,cyan,.8)
  }
@@ -212,7 +211,7 @@ function mirrorHud(){
  let m=mirrorRun,active=!!m&&!practiceActive&&mode==="playing";
  $("expHud").classList.toggle("mirrorActive",active);
  if(!active)return false;
- $("expHud").hidden=false;$("expNav").hidden=true;$("expInteract").hidden=true;
+ $("expHud").hidden=false;$("expNav").hidden=true;
  $("expObjective").textContent="MIRROR RUN · "+(m.phase+1)+"/4 · "+mirrorPhases[m.phase][0];
  $("expProgress").textContent=m.phase===0?"GATE "+Math.min(m.rings.length,(m.ring||0)+1)+" / "+m.rings.length:"SECTION "+(m.phase+1)+" / 4";
  for(let i=0;i<4;i++){
@@ -222,6 +221,10 @@ function mirrorHud(){
   m.phase===1?(m.phaseT>=15?(touchDevice?"Tap Sync when close.":"Press G at cyan switch to sync"):"Stay on the cyan switch; wait for your Echo"):
   m.phase===2?(touchDevice?"Choose a rift and tap it.":"Choose a rift and press G."):
   m.escape?"Follow the gold arrow to exit.":"Defeat Mirror with Arc, Pulse, or Nova.";
+ let interact=null,interactText="";
+ if(m.phase===1&&m.phaseT>=15&&dist(player,m.switch)<2.5){interact=m.switch;interactText=touchDevice?"TAP · SYNC":"G · SYNC"}
+ if(m.phase===2){interact=m.routes?.slice().sort((a,b)=>dist(a,player)-dist(b,player))[0]||null;if(interact&&dist(player,interact)<2.5)interactText=(touchDevice?"TAP · ":"G · ")+interact.name.toUpperCase();else interact=null}
+ $("expInteract").hidden=!interact;$("expInteract").textContent=interactText;
  let p=m.phase===0?m.rings?.[m.ring]:m.phase===1?m.switch:m.phase===2?m.routes?.slice().sort((a,b)=>dist(a,player)-dist(b,player))[0]:m.escape||m.boss;
  if(p){$("expNav").hidden=false;$("expNavArrow").style.transform="rotate("+(Math.atan2(p.x-player.x,-(p.z-player.z))-camYaw)+"rad)";$("expNavDist").textContent=Math.round(dist(p,player))+"m"}
  if(m.phase===1&&m.phaseT>=15&&dist(player,m.switch)<2.5){

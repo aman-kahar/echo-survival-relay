@@ -85,7 +85,7 @@ function convergenceTarget(){
 }
 function convergenceHud(){
  let r=relayMode;if(!r||mode!=="playing")return;
- let hint=r.phase==="record"?"Stand on the pink switch and press C to record your Echo.":
+ let hint=r.phase==="record"?(touchDevice?"Stand on the pink switch and tap Rewind to send your Echo.":"Stand on the pink switch and press C to send your Echo."):
   r.phase==="sync"?(r.holding?"Reach the blue switch · Echo signal "+r.hold.toFixed(1)+"s":"Reach the blue switch while your Echo activates the pink one."):
   r.open<1?"The switches are linked. The wall is opening.":"Pass the sliding barriers and reach the gold exit.";
  $("expHud").hidden=false;$("expObjective").textContent="ECHO CONVERGENCE · "+(r.phase==="record"?"RECORD":r.phase==="sync"?"COOPERATE":"ESCAPE");
