@@ -2178,6 +2178,14 @@ function rewindTime(){
  if(routeTrial)distance=Math.round(routeTrial.recordSeconds*10);
  if(routeTrial?.awaitingEcho){setCue("Your Echo is already replaying");return}
  if(routeTrial&&routeTrial.type==="strike"&&routeTrial.echoProgress>=routeTrial.gates.length&&!routeTrial.targetDefeated){setCue("Your Echo tagged the target · Arc Strike it");return}
+ // Arc Strike can be followed by Rewind faster than the next 0.1s recorder
+ // sample. Flush the pending action into the Echo tape first so quick F→C
+ // inputs still replay the attack instead of failing the mission silently.
+ if(reality?.lastAction){
+  reality.record.push({x:player.x,z:player.z,hp,jump:jumpHeight(),face:playerFace,action:reality.lastAction,t:total});
+  reality.lastAction=null;
+  if(reality.record.length>320)reality.record.shift()
+ }
  if(!reality||adv.history.length<distance||reality.record.length<distance){setCue("Rewind is recording your last "+(distance/10)+" seconds");return}
  let frames=reality.record.slice(-distance);
  if(lessonActive&&dist(player,frames[0])<2){setCue("Move a little farther before rewinding");return}
@@ -2192,7 +2200,7 @@ function rewindTime(){
   if(["echoStrike","echoBreak"].includes(routeTrial.type)){
    let target=routeTrial.type==="echoStrike"?routeTrial.target:routeTrial.wall;
    if(crossed<routeTrial.gates.length){setCue("Record the route through the cyan marker, then attack the marked target");routeTrial.playerProgress=0;routeTrial.startedAt=total;return}
-   if(!target||!freshFrames.some(frame=>frame.action==="KeyF"&&Math.hypot(frame.x-target.x,frame.z-target.z)<10.8&&!coverBetween(frame,target))){
+   if(!target||!freshFrames.some(frame=>frame.action==="KeyF"&&Math.hypot(frame.x-target.x,frame.z-target.z)<10.8&&!coverBetween(frame,target,1,1,routeTrial.type==="echoBreak"?target.block:null))){
     setCue(routeTrial.type==="echoStrike"?"Get close to the marked Hunter and use Arc Strike before rewinding":"Get close to the marked barrier and use Arc Strike before rewinding");return
    }
   }else if(routeTrial.type==="echoVolley"){
@@ -3581,7 +3589,7 @@ function syncCoreRewindButton(){
   else if(!ready)next="Record route";
   else {
    let frames=reality.record.slice(-distance),fresh=frames.every(p=>Number.isFinite(p.t)&&p.t>=trial.startedAt),powerCode=({dash:"ShiftLeft",jump:"Space",slide:"KeyZ",arc:"KeyF"})[trial.power];
-   let target=trial.type==="echoBreak"?trial.wall:trial.target,arcRecorded=frames.some(frame=>frame.action==="KeyF"&&target&&Math.hypot(frame.x-target.x,frame.z-target.z)<10.8&&!coverBetween(frame,target));
+   let target=trial.type==="echoBreak"?trial.wall:trial.target,arcRecorded=frames.some(frame=>frame.action==="KeyF"&&target&&Math.hypot(frame.x-target.x,frame.z-target.z)<10.8&&!coverBetween(frame,target,1,1,trial.type==="echoBreak"?target.block:null));
    let volleyRecorded=frames.some(frame=>frame.action==="KeyF"&&(trial.targets||[]).filter(target=>!target.dead).every(target=>Math.hypot(frame.x-target.x,frame.z-target.z)<10.8&&!coverBetween(frame,target)));
    next=!fresh||campaignRecordedGateCount(frames,trial.gates)<trial.gates.length?"Record gates":["echoStrike","echoBreak"].includes(trial.type)&&!arcRecorded?"Record Arc near target":trial.type==="echoVolley"&&!volleyRecorded?"Record Arc near group":powerCode&&!frames.some(frame=>frame.action===powerCode&&frame.t>=trial.startedAt)?"Use "+campaignRewindPowerName(trial.power):"Rewind + Echo"
   }
