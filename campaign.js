@@ -463,6 +463,7 @@ function campaignBeginLevel(level){
  campaignStartRewindMission(o,level);
  if(o.type==="evade")o.hazardT=12;
  campaignDecorateLayout();campaignCheckpointT=9;
+ if(level===10){let ward=safePoint(player.x+facing.x*6,player.z+facing.z*6);adv.drops.push({x:ward.x,z:ward.z,type:"echoWard",life:75,campaignWard:true});flowNotice("OPTIONAL PICKUP · ECHO WARD PROTECTS YOUR NEXT REWIND",3.4)}
   banner(o.bossGate?"BOSS · "+objectiveText(o).toUpperCase()+" · "+reality.boss.toUpperCase():objectiveText(o).toUpperCase());sfx("stage");
  meta.campaignResume=Math.max(meta.campaignResume,level);
  saveMeta();

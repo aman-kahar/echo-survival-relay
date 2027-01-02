@@ -121,7 +121,7 @@ let practiceActive=false,practiceSnapshot=null,practiceUI=null,practiceReturn="m
 let practiceWalls=[],practiceBeacon=null,practiceHazardIndex=0,practiceHazardT=0,practiceGates=[],practiceGateIndex=0,practicePlatform=null,practiceRewindMission=null;
 let runRecord=0,recordCelebrated=false;
 let adv=null;
-function resetAdvanced(){adv={kills:0,chainT:0,over:0,combos:0,comboT:0,wallT:0,wallY:0,wallLock:0,wallKick:false,portalT:0,portalInside:false,zone:"",drops:[],history:[],histT:0,usage:{arc:0,pulse:0,nova:0},rare:0,shieldT:0,rewindFx:0}}
+function resetAdvanced(){adv={kills:0,chainT:0,over:0,combos:0,comboT:0,wallT:0,wallY:0,wallLock:0,wallKick:false,portalT:0,portalInside:false,zone:"",drops:[],history:[],histT:0,usage:{arc:0,pulse:0,nova:0},rare:0,shieldT:0,echoWardT:0,echoWardSpawnAt:0,rewindFx:0}}
 resetAdvanced();
 let defeated=0,dashHits=new Set(),attackFx=[],floaters=[];
 let endlessGate=25,hudPanel="",mouseUiReleased=false;
@@ -288,11 +288,25 @@ function coverBetween(a,b,ay=1,by=1,ignore=null){
 // Keep Arc replay validation identical in Campaign, Endless, and Practice.
 // A mission barrier must not count as cover against the attack recorded for
 // that same barrier; unrelated arena cover still blocks the replay.
-function echoArcFrameHitsTarget(frame,target,range=10.8){
- if(!frame||!target||frame.action!=="KeyF")return false;
- return Math.hypot(frame.x-target.x,frame.z-target.z)<range&&!coverBetween(frame,target,1,1,target.echoMissionWall?target.block:null)
+const arcStrikeRange=8,arcStrikeMinDot=Math.cos(Math.PI*40/180);
+function arcFrameAim(frame){
+ if(Number.isFinite(frame?.aimX)&&Number.isFinite(frame?.aimZ)){
+  let n=Math.hypot(frame.aimX,frame.aimZ)||1;return {x:frame.aimX/n,z:frame.aimZ/n}
+ }
+ if(Number.isFinite(frame?.face))return {x:Math.cos(frame.face),z:Math.sin(frame.face)};
+ return null
 }
-function echoArcFrameHitsTargets(frame,targets,range=10.8){
+function arcFrameFacingTarget(frame,target,range=arcStrikeRange){
+ let dx=target.x-frame.x,dz=target.z-frame.z,d=Math.hypot(dx,dz);
+ if(d<1.15)return true;
+ if(d>=range)return false;
+ let aim=arcFrameAim(frame);return !!aim&&(dx*aim.x+dz*aim.z)/d>=arcStrikeMinDot
+}
+function echoArcFrameHitsTarget(frame,target,range=arcStrikeRange){
+ if(!frame||!target||frame.action!=="KeyF"||!arcFrameFacingTarget(frame,target,range))return false;
+ return !coverBetween(frame,target,1,1,target.echoMissionWall?target.block:null)
+}
+function echoArcFrameHitsTargets(frame,targets,range=arcStrikeRange){
  let live=(targets||[]).filter(target=>!target.dead);
  return live.length>0&&live.every(target=>echoArcFrameHitsTarget(frame,target,range))
 }
@@ -344,9 +358,11 @@ function desiredHunters(){
 }
 function progressEndless(dt){}
 function advanceEndlessTask(){
- stage++;pressure=stage;cycleT=Infinity;shiftPlanned=false;relocations=[];
+ let before=endlessPhase();stage++;pressure=stage;cycleT=Infinity;shiftPlanned=false;relocations=[];
  if(stage%5===0)endlessDirector.bossPending=true;
- banner("ENDLESS LEVEL "+stage+" · NEW TASK");sfx("stage")
+ let after=endlessPhase();banner("ENDLESS LEVEL "+stage+" · NEW TASK");
+ if(after!==before)flowNotice("ENDLESS PHASE · "+after.name.toUpperCase()+" TASKS",2.2);
+ sfx("stage")
 }
 function addEnemy(i){
  let pts=[];
@@ -469,7 +485,7 @@ function showResultTransition(kind,title,detail,next){
  let reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
  resultTransitionTimer=setTimeout(()=>{if(token!==resultTransitionToken)return;resultTransitionTimer=0;screen.hidden=true;screen.classList.remove("resultWin","resultFail");next()},reduced?220:1350)
 }
-function startRun(){if(runType==="endless")clearEndlessCheckpoint();cancelEndlessTaskBreak();cancelResultTransition();document.body.classList.remove("campaignFailResult","campaignWinResult","runFailResult","runWinResult");selectedSupportPowers=[];applySelectedSupportPowers();relayClear();mirrorRun=null;realityClearEvent();reality=null;resetFlowPlay();arcFiring=false;runCheckpoint=null;checkpointMark=0;campaignCheckpointT=9;arcHeld=false;arcRepeat=0;arcPointerId=null;endlessDirector=newDirector();resetHudPanel();peakCombo=1;nextRoute=null;expRunSaved=false;expState=null;phaseT=0;cloneT=0;evolution=false;steerYaw=Math.atan2(-12,22);steerRate=0;moveVelocity={x:0,z:0};keyLookVelocity=0;keyPitchVelocity=0;lookInputT=0;resetAdvanced();initAudio();runRecord=best;recordCelebrated=false;blocks.splice(0,blocks.length,...initialBlocks.map(b=>b.slice()));navDirty=true;pressure=1;endlessGate=25;cycleT=runType==="endless"?Infinity:11;relocations=[];relocateCount=0;shiftPlanned=false;camYaw=Math.atan2(-12,22);lookYaw=camYaw;moveBasis=camYaw;inputSig="";camMotion={v:0,dir:1};playerFace=lookYaw-Math.PI/2;steerYaw=playerFace;playerTurn={v:0,dir:1};boom=1;stride=0;walkBlend=0;travel=0;footprints=[];footT=0;tryingMove=false;cue="";cueT=0;milestones=[];milestoneT=0;collected=0;reinforceT=12;facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};orbiting=false;manualView=controlStyle==="buttons";buttonLookWasActive=false;virtualKeys.clear();clearTouchControls();lookPitch=.4;camPitch=.4;stage=runType==="staged"?campaignStart:1;score=0;total=0;defeated=0;dashHits.clear();attackFx=[];floaters=[];hp=100;combo=1;comboTime=0;charge=0;inv=3.5;slowT=0;jumpT=0;jumpDuration=.9;airBase=0;doubleUsed=false;dashT=0;slideT=0;slideCooldown=0;player={x:0,z:8};enemies=[];hazards=[];particles=[];keys={};cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0,gravity:0,rewind:0};mods={speed:0,armor:0,dash:0,pulse:0,field:0,score:0,power:0};mods[classes[meta.playerClass][2]]++;hp=maxHealth();charge=isEndlessRun()?100:0;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;beginStage();if(runType==="mirror")setTaskSupportPowers({type:"eliminate"},stage);if(runType==="mirror")mirrorStart();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);if(isEndlessRun())saveEndlessCheckpoint(runCheckpoint);milestoneT=Infinity;hud();if(runType==="staged")showBriefing(expState.main)}
+function startRun(){if(runType==="endless")clearEndlessCheckpoint();cancelEndlessTaskBreak();cancelResultTransition();document.body.classList.remove("campaignFailResult","campaignWinResult","runFailResult","runWinResult");selectedSupportPowers=[];applySelectedSupportPowers();relayClear();mirrorRun=null;realityClearEvent();reality=null;resetFlowPlay();arcFiring=false;runCheckpoint=null;checkpointMark=0;campaignCheckpointT=9;arcHeld=false;arcRepeat=0;arcPointerId=null;endlessDirector=newDirector();resetHudPanel();peakCombo=1;nextRoute=null;expRunSaved=false;expState=null;phaseT=0;cloneT=0;evolution=false;steerYaw=Math.atan2(-12,22);steerRate=0;moveVelocity={x:0,z:0};keyLookVelocity=0;keyPitchVelocity=0;lookInputT=0;resetAdvanced();initAudio();runRecord=best;recordCelebrated=false;blocks.splice(0,blocks.length,...initialBlocks.map(b=>b.slice()));navDirty=true;pressure=1;endlessGate=25;cycleT=runType==="endless"?Infinity:11;relocations=[];relocateCount=0;shiftPlanned=false;camYaw=Math.atan2(-12,22);lookYaw=camYaw;moveBasis=camYaw;inputSig="";camMotion={v:0,dir:1};playerFace=lookYaw-Math.PI/2;steerYaw=playerFace;playerTurn={v:0,dir:1};boom=1;stride=0;walkBlend=0;travel=0;footprints=[];footT=0;tryingMove=false;cue="";cueT=0;milestones=[];milestoneT=0;collected=0;reinforceT=12;facing={x:Math.cos(playerFace),z:Math.sin(playerFace)};orbiting=false;manualView=controlStyle==="buttons";buttonLookWasActive=false;virtualKeys.clear();clearTouchControls();lookPitch=.4;camPitch=.4;stage=runType==="staged"?campaignStart:1;score=0;total=0;defeated=0;dashHits.clear();attackFx=[];floaters=[];hp=100;combo=1;comboTime=0;charge=0;inv=3.5;slowT=0;jumpT=0;jumpDuration=.9;airBase=0;doubleUsed=false;dashT=0;slideT=0;slideCooldown=0;player={x:0,z:8};enemies=[];hazards=[];particles=[];keys={};cool={dash:0,jump:0,pulse:0,slow:0,arc:0,nova:0,gravity:0,rewind:0};mods={speed:0,armor:0,dash:0,pulse:0,field:0,score:0,power:0};mods[classes[meta.playerClass][2]]++;hp=maxHealth();charge=isEndlessRun()?100:0;mode="playing";$("overlay").hidden=true;$("hud").hidden=false;beginStage();if(runType==="mirror")setTaskSupportPowers({type:"eliminate"},stage);if(runType==="mirror")mirrorStart();captureCheckpoint();campaignSaveCheckpoint(runCheckpoint);if(isEndlessRun())saveEndlessCheckpoint(runCheckpoint);milestoneT=runType==="endless"?18:Infinity;hud();if(runType==="staged")showBriefing(expState.main)}
 const endlessCheckpointKey="echo-endless-checkpoint";
 function clearEndlessCheckpoint(){try{localStorage.removeItem(endlessCheckpointKey)}catch{}}
 function saveEndlessCheckpoint(state){
@@ -816,7 +832,7 @@ function damageEcho(e,amount,kind){
   e.dead=true;defeated++;recordTaskKill(kind,e);adv.kills++;adv.chainT=4;
   if(adv.kills>=3){adv.over=6;adv.kills=0;banner("OVERDRIVE · SPEED + POWER");sfx("nova")}
   if(e.rival)adv.drops.push({x:e.x,z:e.z,type:"fury",life:25});
-  if(e.boss||Math.random()<.12)adv.drops.push({x:e.x,z:e.z,type:e.boss?"legacy":["over","shield","charge","fury"][Math.floor(rand(0,4))],life:35});
+  if(e.boss||Math.random()<.12)adv.drops.push({x:e.x,z:e.z,type:e.boss?"legacy":["over","shield","charge","fury","echoWard"][Math.floor(rand(0,5))],life:35});
   combo=Math.min(8,combo+1);comboTime=4;
   let reward=Math.floor(120*combo*(1+mods.score*.2)*(e.boss?4:1));score+=reward;charge=Math.min(100,charge+12);
   burst(e.x,e.z,e.boss?gold:violet,e.boss?40:18);
@@ -835,21 +851,22 @@ function attackDirection(){
  return controlStyle==="mouse"?{x:Math.sin(lookYaw),z:-Math.cos(lookYaw)}:{x:Math.cos(playerFace),z:Math.sin(playerFace)}
 }
 function arcStrike(sustained=false){
- if(reality)reality.lastAction="KeyF";
+ let aim=attackDirection();
+ if(reality){reality.lastAction="KeyF";reality.lastAim=aim}
  if(expState?.main?.rewindMission?.active&&expState.main.rewindMission.power==="arc")markPowerLessonUsed("arc");
- let aim=attackDirection();adv.usage.arc++;let wallHit=hitTaskWalls("arc",12,sustained?24:40,true,aim);
+ adv.usage.arc++;let wallHit=hitTaskWalls("arc",arcStrikeRange,sustained?24:40,true,aim);
  let fx=aim.x,fz=aim.z,hits=0;
  for(let e of enemies){
   let d=dist(e,player),dot=((e.x-player.x)*fx+(e.z-player.z)*fz)/(d||1);
-  if(!e.dead&&d<12&&dot>.35&&!coverBetween(player,e)){
+  if(!e.dead&&d<arcStrikeRange&&(d<1.15||dot>=arcStrikeMinDot)&&!coverBetween(player,e)){
    if(damageEcho(e,sustained?30:55,"arc"))hits++
   }
  }
- attackFx.push({kind:"arc",x:player.x,z:player.z,face:playerFace,life:.3,max:.3});
- let covered=enemies.some(e=>!e.dead&&dist(e,player)<12&&dotTo(player,e,fx,fz)>.35&&coverBetween(player,e));
+ attackFx.push({kind:"arc",x:player.x,z:player.z,face:playerFace,aimX:aim.x,aimZ:aim.z,range:arcStrikeRange,halfAngle:Math.PI*50/180,life:.3,max:.3});
+ let covered=enemies.some(e=>!e.dead&&dist(e,player)<arcStrikeRange&&dotTo(player,e,fx,fz)>=arcStrikeMinDot&&coverBetween(player,e));
  if((hits||wallHit)&&!expState?.main?.cloneLesson)markPowerLessonUsed("arc");
  let activeEchoBreach=expState?.main?.rewindMission?.active&&expState.main.rewindMission.type==="echoBreak";
- setCue(activeEchoBreach?"Violet barrier · record Arc Strike, then Rewind (C)":expState?.main?.requiredTaskPower&&expState.main.requiredTaskPower!=="arc"?"Orange task barriers need Stun Pulse (E)":hits?"Arc strike · "+hits+" hit":wallHit?"Arc strike · barrier hit":covered?"Obstacle blocks Arc · move around it":enemies.some(e=>!e.dead&&dist(e,player)<12)?"Turn view toward a Hunter · F / click":"No Hunter in Arc range");
+ setCue(activeEchoBreach?"Violet barrier · record Arc Strike, then Rewind (C)":expState?.main?.requiredTaskPower&&expState.main.requiredTaskPower!=="arc"?"Orange task barriers need Stun Pulse (E)":hits?"Arc strike · "+hits+" hit":wallHit?"Arc strike · barrier hit":covered?"Obstacle blocks Arc · move around it":enemies.some(e=>!e.dead&&dist(e,player)<arcStrikeRange)?"Turn view toward a Hunter · F / click":"No Hunter in Arc range");
  if(!sustained||Math.random()<.5)sfx("arc");clearDefeated()
 }
 function dotTo(a,b,fx,fz){let d=dist(a,b)||1;return ((b.x-a.x)*fx+(b.z-a.z)*fz)/d}
@@ -976,7 +993,7 @@ function practiceRewindTick(dt){
 }
 function updatePractice(dt){
  charge=100;for(let k in cool)cool[k]=Math.min(cool[k],.8);
- if(reality){reality.sampleT=(reality.sampleT||0)-dt;if(reality.sampleT<=0){reality.record.push({x:player.x,z:player.z,hp,jump:jumpHeight(),face:playerFace,action:reality.lastAction,t:total});reality.lastAction=null;if(reality.record.length>320)reality.record.shift();reality.sampleT=.1}}
+ if(reality){reality.sampleT=(reality.sampleT||0)-dt;if(reality.sampleT<=0){reality.record.push({x:player.x,z:player.z,hp,jump:jumpHeight(),face:playerFace,aimX:reality.lastAim?.x,aimZ:reality.lastAim?.z,action:reality.lastAction,t:total});reality.lastAction=null;reality.lastAim=null;if(reality.record.length>320)reality.record.shift();reality.sampleT=.1}}
  practiceRewindTick(dt);
  $("practiceInteract").hidden=dist(player,practiceBeacon)>=2.5;
  practiceSpawnT-=dt;
@@ -1010,6 +1027,8 @@ function practiceLoadEchoDrill(level=3){
  let old=practiceRewindMission,oldTargets=new Set([old?.target,...(old?.targets||[])].filter(Boolean));
  enemies=enemies.filter(e=>!oldTargets.has(e)&&!e.rewindMissionTarget);
  if(old?.wall?.block){let i=blocks.indexOf(old.wall.block);if(i>=0)blocks.splice(i,1);navDirty=true}
+ adv.drops=adv.drops.filter(drop=>!drop.practiceWard);
+ let wardPoint=practiceSpot(4.2,-5.5);adv.drops.push({...wardPoint,type:"echoWard",life:Infinity,practiceWard:true});
  reality.friend=null;reality.record=[];adv.history=[];adv.histT=0;
  let lesson={type:"echoLink",goal:1,progress:0,taskId:++endlessDirector.serial};
  let drill=Math.max(1,Math.min(6,Number(level)||3)),campaignDrillLevel=drill===1?2:drill===2?1:drill;
@@ -1205,18 +1224,19 @@ function steer(e,dt){
  }
  if(e.stun>0){e.stun-=dt;e.wind=0;e.lunge=0;return}
  if(expeditionEnemy(e,dt))return;
- let boss=e.boss,charger=e.role===2||boss;
+ let boss=e.boss,charger=e.kind==="hunter"||boss;
  if(boss&&adv.usage.pulse>adv.usage.arc&&dist(e,player)<5&&e.stun<=0){
   let a=Math.atan2(e.z-player.z,e.x-player.x);move(e,Math.cos(a)*dt*2,Math.sin(a)*dt*2,.42)
  }
  if(charger){
   e.attackCD-=dt;
-  if(e.wind>0){e.wind-=dt;if(e.wind<=0)e.lunge=.48;return}
-  if(e.lunge>0){e.lunge-=dt;move(e,e.chargeX*13*dt,e.chargeZ*13*dt,.42);return}
-  if(e.attackCD<=0&&dist(e,player)<11&&!coverBetween(e,player)){
-   let d=dist(e,player)||1;e.chargeX=(player.x-e.x)/d;e.chargeZ=(player.z-e.z)/d;
-   e.faceTarget=Math.atan2(e.chargeZ,e.chargeX);e.wind=runType==="staged"?1.8:1;
-   e.attackCD=boss?(runType==="staged"?14:adv.usage.nova>adv.usage.arc?2.8:4):6;sfx("danger");return
+  if(e.wind>0){e.wind-=dt;if(e.wind<=0){e.lunge=.48;e.lungeHit=false}return}
+  if(e.lunge>0){e.lunge-=dt;move(e,e.chargeX*13*dt,e.chargeZ*13*dt,.42);e.lungeHitCheck=true;return}
+  let target=enemyAttackTarget(e),distance=dist(e,target);
+  if(e.attackCD<=0&&distance>=5&&distance<12&&!coverBetween(e,target)){
+   let d=distance||1;e.chargeX=(target.x-e.x)/d;e.chargeZ=(target.z-e.z)/d;e.chargeRange=Math.min(11,d);e.attackTargetEcho=target.echo;
+   e.faceTarget=Math.atan2(e.chargeZ,e.chargeX);e.windDuration=boss?(runType==="staged"?1.6:1.15):(runType==="staged"?1.35:1.05);e.wind=e.windDuration;
+   e.attackCD=boss?(runType==="staged"?14:adv.usage.nova>adv.usage.arc?2.8:4):6.5;sfx("danger");return
   }
  }
  let field=flow[e.role]||flow[0];if(!field)return;
@@ -1241,6 +1261,11 @@ function steer(e,dt){
   if(d>0&&d<1.05){let k=(1.05-d)*Math.min(1,dt*3)/d;
    move(e,(e.x-other.x)*k,(e.z-other.z)*k,.42);break}
  }
+ let playerGap=dist(e,player);
+ if(playerGap<1.05&&e.lunge<=0){
+  let dx=e.x-player.x,dz=e.z-player.z;if(playerGap<.01){dx=Math.cos(e.face||0);dz=Math.sin(e.face||0);playerGap=1}
+  let push=(1.05-playerGap)/(playerGap||1);move(e,dx*push,dz*push,.42)
+ }
  e.faceTarget=a;
 }
 function spawnMilestone(){
@@ -1248,7 +1273,9 @@ function spawnMilestone(){
  for(let i=0;i<60;i++){
   let a=rand(0,Math.PI*2),r=rand(4,11),x=clamp(player.x+Math.cos(a)*r,-limit+2,limit-2),z=clamp(player.z+Math.sin(a)*r,-limit+2,limit-2);
   if(blocked(x,z,1.2)||milestones.some(m=>dist(m,{x,z})<4)||relocations.some(r=>Math.abs(r.destination[0]-x)<r.destination[2]/2+1&&Math.abs(r.destination[1]-z)<r.destination[4]/2+1))continue;
-  milestones.push({x,z,type:Math.floor(rand(0,3)),life:25});break
+  let wardDue=isEndlessRun()&&adv.echoWardT<=0&&total-(adv.echoWardSpawnAt||0)>=50&&!milestones.some(m=>m.type===3),type=wardDue?3:Math.floor(rand(0,3));
+  if(type===3)adv.echoWardSpawnAt=total;
+  milestones.push({x,z,type,life:25});break
  }
 }
 function updateMilestones(dt){
@@ -1257,17 +1284,18 @@ function updateMilestones(dt){
   let m=milestones[i];m.life-=dt;
   if(dist(player,m)<1.15&&jumpT<.65){
    collected++;setCue("Milestone collected");score+=250*(1+mods.score*.2);charge=Math.min(100,charge+20);
+   if(m.type===3){adv.echoWardT=22;flowNotice("ECHO WARD READY · NEXT REWIND",2.4);setCue("Echo Ward ready for your next rewind")}
    hp=Math.min(maxHealth(),hp+5+(m.type===1?(isEndlessRun()?Math.ceil(maxHealth()*.15):20):0));
    if(m.type===2){cool.dash=0;cool.pulse=0}
    burst(m.x,m.z,gold,14);tone(620,.14,"triangle",.05,1050);
-   banner("MILESTONE +250"+(m.type===1?" · HEAL":m.type===2?" · COOLDOWNS READY":" · CHARGE"));
+   banner(m.type===3?"ECHO WARD · NEXT REWIND":"MILESTONE +250"+(m.type===1?" · HEAL":m.type===2?" · COOLDOWNS READY":" · CHARGE"));
    if(collected%3===0){score+=500;hp=Math.min(maxHealth(),hp+15);charge=Math.min(100,charge+25);sfx("stage");banner("TRIPLE MILESTONE · BONUS +500")}
    milestones.splice(i,1)
   }else if(m.life<=0)milestones.splice(i,1)
  }
  let nearest=milestones.slice().sort((a,b)=>dist(a,player)-dist(b,player))[0],guide=$("waypoint");
  if(nearest){
-  let angle=Math.atan2(nearest.x-player.x,-(nearest.z-player.z))-camYaw;
+   let angle=Math.atan2(nearest.x-player.x,-(nearest.z-player.z))-camYaw;
   guide.hidden=false;$("waypointArrow").style.transform="rotate("+angle+"rad)";
   $("waypointDist").textContent=Math.round(dist(nearest,player))+"m"
  }else guide.hidden=true
@@ -1345,7 +1373,7 @@ function drawMap(){
  for(let p of portals)dot(p.x,p.z,2.4/k,"#b778ff");
  for(let p of adv.drops)dot(p.x,p.z,2/k,"#ffda65");
  c.fillStyle="#426a7b";for(let p of decks)c.fillRect(p.x-p.w/2,p.z-p.d/2,p.w,p.d);
- for(let m of milestones)dot(m.x,m.z,2.3/k,"#ffda65");
+ for(let m of milestones)dot(m.x,m.z,2.3/k,m.type===3?"#b778ff":"#ffda65");
  if(relayMode){let p=relayTarget();dot(p.x,p.z,3/k,"#ffda65");if(relayMode.echo){let e=relayMode.echo.p;dot(e.x,e.z,2/k,"#d787ff")}}
  for(let h of hazards)if(h.type==="burst")dot(h.x,h.z,1.5/k,"#ff9b39");
  c.save();c.translate(player.x,player.z);c.rotate(playerFace+Math.PI/2);c.scale(1/k,1/k);
@@ -1543,6 +1571,15 @@ function hazardGap(h,p){
  let v=h.dir===1?-limit-1+t*h.speed:limit+1-t*h.speed;
  return Math.abs(p[h.axis]-v)-.5;
 }
+function disruptEchoReplay(friend,point,source=null){
+ if(!friend||friend.life<=0||(friend.echoHitCD||0)>0)return false;
+ friend.echoHitCD=1.1;
+ if(friend.echoWardHits>0){
+  friend.echoWardHits=0;burst(point.x,point.z,cyan,14);flowNotice("ECHO WARD BLOCKED THE HIT",1.5);sfx("shield");return true
+ }
+ friend.stagger=Math.max(friend.stagger||0,.48);friend.life+=.48;friend.t=0;
+ burst(point.x,point.z,violet,10);flowNotice("ECHO HIT · REPLAY STAGGERED",1.5);sfx("hit");return true
+}
 function damage(amount,source=null){if(inv>0||adv.shieldT>0)return;
  if(reality&&!practiceActive)reality.shake=.22;
  if(source?.type==="sweep")source=source.axis==="x"?{x:-source.dir*limit,z:player.z}:{x:player.x,z:-source.dir*limit};
@@ -1700,7 +1737,13 @@ function tick(dt){
   }
   if(e.dead||e.dummy)continue;
   if(e.rewindMissionStationary){e.stun=Math.max(e.stun||0,.15);continue}
-  steer(e,dt*timeScale);e.face=turnAngle(e.face,e.faceTarget,e.turnState,dt*timeScale,8,7);if(dist(e,player)<.85&&jumpT<.12&&!coverBetween(e,player))damage(16+Math.min(12,stage),e)}
+  steer(e,dt*timeScale);e.face=turnAngle(e.face,e.faceTarget,e.turnState,dt*timeScale,8,7);
+  let replay=reality?.friend,echoFrame=replay?.frames?.[replay.index||0];
+  if((e.lunge>0||e.lungeHitCheck)&&e.attackTargetEcho&&replay&&echoFrame&&!e.lungeHit&&dist(e,echoFrame)<1.1&&!coverBetween(e,echoFrame)){
+   e.lungeHit=true;disruptEchoReplay(replay,echoFrame,e)
+  }else if((e.lunge>0||e.lungeHitCheck)&&!e.attackTargetEcho&&!e.lungeHit&&dist(e,player)<1.1&&jumpT<.12&&!coverBetween(e,player)){e.lungeHit=true;damage(24+Math.min(8,Math.floor(stage/4)),e)}
+  e.lungeHitCheck=false
+ }
  clearDefeated();
  for(let f of floaters){f.life-=dt;f.y+=dt*.65}floaters=floaters.filter(f=>f.life>0).slice(-40);
  for(let f of attackFx)f.life-=dt;attackFx=attackFx.filter(f=>f.life>0);
@@ -1711,6 +1754,10 @@ function tick(dt){
   h.age+=dt*timeScale*(meta.challenge&&runType==="staged"&&meta.stars[stage]?1.2:1);
   if(h.age>=h.warn){
    let gap=hazardGap(h,player);
+   let replay=reality?.friend,echoFrame=replay?.frames?.[replay.index||0];
+   if(h.targetEcho&&!h.echoHit&&echoFrame&&hazardGap(h,echoFrame)<.38&&!hazardCovered(h,echoFrame)){
+    h.echoHit=true;disruptEchoReplay(replay,echoFrame,h)
+   }
    if(gap<1.1)h.near=true;
    if(gap<(h.taskEvade?.68:.38)&&!hazardCovered(h,player)){
     let lessonPower=h.lessonPower,lessonAction=lessonPower==="dash"?dashT>0:lessonPower==="jump"?jumpT>0:lessonPower==="slide"?slideT>0:false;
@@ -1721,7 +1768,7 @@ function tick(dt){
      }
     }else if(dashT>0||jumpT>0||slideT>0)h.perfect=true
    }
-   if(gap<.38&&!h.hit&&jumpT<.12&&slideT<=0&&inv<=0&&!hazardCovered(h,player)){h.hit=true;damage(22+Math.min(12,stage),h)}
+   if(gap<.38&&!h.hit&&jumpT<.12&&slideT<=0&&inv<=0&&!hazardCovered(h,player)){h.hit=true;damage(h.damage??22+Math.min(12,stage),h)}
   }
  }
  if(mode!=="playing")return;
@@ -2012,14 +2059,15 @@ function render(){
   if(e.menuPreview&&e.kind==="blink")circle(e.x,e.z,1.45,violet,terrainY(e.x,e.z)+.11,18);
   if(e.menuPreview&&e.kind==="ranged")circle(e.x,e.z,1.35,orange,terrainY(e.x,e.z)+.11,20);
   if(e.rival)circle(e.x,e.z,1.5,gold,terrainY(e.x,e.z)+.14,24);
+  if(e.blinkTarget){let p=e.blinkTarget,y=terrainY(p.x,p.z),pulse=.5+.5*Math.sin(visualT*14+e.phase);circle(p.x,p.z,1.25+.18*pulse,violet,y+.11,24);box(p.x,y+.65,p.z,.2,1.1,.2,violet,.8+pulse*.2)}
   if(e.wind>0){
-   let windDuration=runType==="staged"?1.8:1,urgency=1-clamp(e.wind/windDuration,0,1),pulse=.5+.5*Math.sin(visualT*15+e.phase),aimAngle=Math.atan2(e.chargeX,e.chargeZ);
+   let windDuration=e.windDuration|| (runType==="staged"?1.8:1),urgency=1-clamp(e.wind/windDuration,0,1),pulse=.5+.5*Math.sin(visualT*15+e.phase),aimAngle=Math.atan2(e.chargeX,e.chargeZ),lane=e.chargeRange||7.5;
    circle(e.x,e.z,1.08+.13*pulse,orange,.1,16);
    for(let j=1;j<=10;j++){
-    let distance=j*.72,glow=.72+.25*pulse;
+    let distance=j*lane/10,glow=.72+.25*pulse;
     box(e.x+e.chargeX*distance,.09,e.z+e.chargeZ*distance,.16,.07,.46,orange,glow,0,aimAngle)
    }
-   let tipX=e.x+e.chargeX*7.5,tipZ=e.z+e.chargeZ*7.5,sideX=-e.chargeZ*.38,sideZ=e.chargeX*.38;
+   let tipX=e.x+e.chargeX*lane,tipZ=e.z+e.chargeZ*lane,sideX=-e.chargeZ*.38,sideZ=e.chargeX*.38;
    for(let side of [-1,1])box(tipX-e.chargeX*.38+sideX*side,.1,tipZ-e.chargeZ*.38+sideZ*side,.13,.07,.58,urgency>.7?gold:orange,1,0,aimAngle+side*.72)
   }
  }
@@ -2058,8 +2106,8 @@ function render(){
   let progress=1-f.life/f.max;
   if(f.kind==="ring"){circle(f.x,f.z,Math.max(.5,f.r*progress),f.c||cyan,.14,48)}
   else{
-   let r=1+progress*9;
-   for(let j=-7;j<=7;j++){let a=f.face+j/7*.74,x=f.x+Math.cos(a)*r,z=f.z+Math.sin(a)*r;
+   let r=1+progress*(f.range||arcStrikeRange),aimAngle=Number.isFinite(f.aimX)&&Number.isFinite(f.aimZ)?Math.atan2(f.aimZ,f.aimX):f.face,halfAngle=f.halfAngle||Math.PI*50/180;
+   for(let j=-7;j<=7;j++){let a=aimAngle+j/7*halfAngle,x=f.x+Math.cos(a)*r,z=f.z+Math.sin(a)*r;
     box(x,1,z,.16,.5,.85,cyan,1,0,-a)
    }
   }
@@ -2167,6 +2215,7 @@ function advancedStatus(){
  if(adv.over>0)a.push("OVERDRIVE "+Math.ceil(adv.over)+"s");
  if(adv.rare>0)a.push("FURY "+Math.ceil(adv.rare)+"s");
  if(adv.shieldT>0)a.push("BARRIER "+Math.ceil(adv.shieldT)+"s");
+ if(adv.echoWardT>0)a.push("ECHO WARD "+Math.ceil(adv.echoWardT)+"s");
  if(adv.wallT>0)a.push("WALL RUN");
  if(adv.zone)a.push(adv.zone.toUpperCase()+" GRAVITY");
  if(adv.combos)a.push("COMBOS "+adv.combos+"/3");
@@ -2198,8 +2247,8 @@ function rewindTime(){
  // sample. Flush the pending action into the Echo tape first so quick F→C
  // inputs still replay the attack instead of failing the mission silently.
  if(reality?.lastAction){
-  reality.record.push({x:player.x,z:player.z,hp,jump:jumpHeight(),face:playerFace,action:reality.lastAction,t:total});
-  reality.lastAction=null;
+  reality.record.push({x:player.x,z:player.z,hp,jump:jumpHeight(),face:playerFace,aimX:reality.lastAim?.x,aimZ:reality.lastAim?.z,action:reality.lastAction,t:total});
+  reality.lastAction=null;reality.lastAim=null;
   if(reality.record.length>320)reality.record.shift()
  }
  if(!reality||adv.history.length<distance||reality.record.length<distance){setCue("Rewind is recording your last "+(distance/10)+" seconds");return}
@@ -2238,7 +2287,9 @@ function rewindTime(){
  let h=adv.history[Math.max(0,adv.history.length-distance)];
  if(blocked(h.x,h.z)){setCue("Rewind path blocked");return}
  if(routeTrial){routeTrial.awaitingEcho=true;routeTrial.echoProgress=0;if(practiceTrial){$("practicePrompt").textContent="Your Echo is replaying. Watch for the tag, then Arc Strike the Hunter."}}
- reality.friend={frames,index:0,t:0,life:frames.length*.1+.6,hitT:0};
+ let echoWardReady=adv.echoWardT>0;
+ reality.friend={frames,index:0,t:0,life:frames.length*.1+.6,hitT:0,echoWardHits:echoWardReady?1:0,stagger:0,echoHitCD:0};
+ if(echoWardReady){adv.echoWardT=0;flowNotice("ECHO WARD · ECHO SHIELDED",2.2)}
  if(!practiceTrial)practiceMark("rewind");
  if(echoLink){
   mission.linkArmed=true;mission.replayTriggered=false;mission.linkHold=0;
@@ -2252,7 +2303,7 @@ function rewindTime(){
  burst(player.x,player.z,violet,24);setCue("Echo sent");sfx("clone")
 }
 function updateAdvanced(dt,moved){
- for(let k of ["over","chainT","comboT","wallLock","portalT","rare","shieldT","rewindFx"])adv[k]=Math.max(0,adv[k]-dt);
+ for(let k of ["over","chainT","comboT","wallLock","portalT","rare","shieldT","echoWardT","rewindFx"])adv[k]=Math.max(0,adv[k]-dt);
  if(!adv.chainT)adv.kills=0;
  let near=blocks.some(([x,z,w,h,d])=>
   (Math.abs(Math.abs(player.x-x)-w/2)<.75&&Math.abs(player.z-z)<d/2+.3)||
@@ -2275,6 +2326,7 @@ function updateAdvanced(dt,moved){
   if(dist(player,d)<1.2){
    if(d.type==="over")adv.over=9;
    if(d.type==="shield")adv.shieldT=7;
+   if(d.type==="echoWard"){adv.echoWardT=22;flowNotice("ECHO WARD READY · NEXT REWIND",2.4);setCue("Echo Ward ready for your next rewind")}
    if(d.type==="charge")charge=100;
    if(d.type==="rewind"){hp=Math.min(maxHealth(),hp+35);cool.rewind=0}
    if(d.type==="fury")adv.rare=8;
@@ -2334,7 +2386,8 @@ function renderAdvancedObjects(){
   box(p.x,3,p.z,2.4,.17,.24,violet,1)
  }
  for(let d of adv.drops){
-  circle(d.x,d.z,.8,gold,.08,16);box(d.x,1.1+Math.sin(visualT*3)*.15,d.z,.5,.8,.5,gold,1.3)
+  let color=d.type==="echoWard"?violet:d.type==="shield"?cyan:gold;
+  circle(d.x,d.z,.8,color,.08,16);box(d.x,1.1+Math.sin(visualT*3)*.15,d.z,.5,.8,.5,color,1.3)
  }
 }
 
@@ -2727,7 +2780,7 @@ function hitTaskWalls(kind,range,amount,cone=false,aim=null){
  for(let w of walls){
   if(w.broken||kind==="dash"&&w.dashHit)continue;
   let direction=aim||{x:Math.cos(playerFace),z:Math.sin(playerFace)},d=dist(player,w),dot=((w.x-player.x)*direction.x+(w.z-player.z)*direction.z)/(d||1);
-  if(d>range+1.35||cone&&dot<.65||coverBetween(player,w,1,1,w.block))continue;
+  if(d>range+1.35||cone&&dot<arcStrikeMinDot||coverBetween(player,w,1,1,w.block))continue;
   hit=true;
   if(kind==="dash")w.dashHit=true;
   w.hp-=amount;
@@ -2841,6 +2894,15 @@ function tickCombatTask(o,dt){
 }
 
 const endlessTypes=["eliminate","breach","ambush","hunt","gates","hold","evade","powerhunt","streak","echoLink"];
+const endlessPhasePlan=[
+ {name:"Warm-up",until:3,tasks:["eliminate","breach","hunt","evade","gates"]},
+ {name:"Build",until:9,tasks:["eliminate","breach","hunt","evade","gates","hold"]},
+ {name:"Combine",until:18,tasks:["eliminate","breach","ambush","hunt","gates","hold","evade","powerhunt"]},
+ {name:"Pressure",until:30,tasks:["eliminate","breach","ambush","hunt","gates","hold","evade","powerhunt","streak"]},
+ {name:"Mastery",until:Infinity,tasks:endlessTypes.filter(type=>type!=="echoLink")}
+];
+function endlessPhase(completed=endlessDirector.completed){return endlessPhasePlan.find(phase=>completed<phase.until)||endlessPhasePlan.at(-1)}
+function endlessDifficulty(completed=endlessDirector.completed){return Math.min(12,1+Math.floor(Math.max(0,completed)/3))}
 function newDirector(){return {completed:0,issued:0,opening:["eliminate","breach"],combatDeck:[],fieldDeck:[],recent:["eliminate","breach"],visits:Array(16).fill(0),serial:0}}
 let endlessDirector=newDirector();
 function shuffleTasks(list){
@@ -2853,7 +2915,7 @@ function nextTaskType(){
  if(d.opening.length)type=d.opening.shift();
  else if(d.completed===2||d.completed>2&&(d.completed-2)%4===0)type="echoLink";
  else{
-  let pool=endlessTypes.filter(t=>!d.recent.slice(-3).includes(t));
+  let pool=endlessPhase(d.completed).tasks.filter(t=>!d.recent.slice(-3).includes(t));
   let preferred=pool.filter(t=>combatTasks.includes(t)!==combatTasks.includes(d.recent.at(-1)));
   let choices=preferred.length?preferred:pool;
   type=choices[Math.floor(rand(0,choices.length))]
@@ -2881,7 +2943,7 @@ function fieldSite(from=player,used=[]){
 }
 function nextEndlessObjective(forcedType=null,forcedDifficulty=null,forcedCampaignWithin=null){
  let type=forcedType||nextTaskType(),o=newObjective(type),d=endlessDirector;
- let diff=forcedDifficulty??Math.min(12,1+Math.floor(d.completed/3));
+ let diff=forcedDifficulty??endlessDifficulty(d.completed);
  let a=rand(0,Math.PI*2);
  function nearby(angle,r,used=[]){
   for(let i=0;i<36;i++){
@@ -3513,7 +3575,10 @@ function practiceNavigationTarget(){
 function drawMilestoneToken(m,c){
  let y=terrainY(m.x,m.z),bob=Math.sin(visualT*3+m.x)*.1;
  circle(m.x,m.z,1,c,y+.08,20);
- if(m.type===1){
+ if(m.type===3){
+  for(let j=0;j<4;j++){let a=j*Math.PI/2;box(m.x+Math.cos(a)*.34,y+.95+bob,m.z+Math.sin(a)*.34,.24,.7,.24,cyan,1,0,a)}
+  box(m.x,y+1.25+bob,m.z,.28,.85,.28,violet,1,0,Math.PI/4)
+ }else if(m.type===1){
   box(m.x,y+1.05+bob,m.z,.25,1,.25,c,1);box(m.x,y+1.05+bob,m.z,.9,.25,.25,c,1);box(m.x,y+1.05+bob,m.z,.25,.25,.9,c,1)
  }else if(m.type===2){
   for(let j=0;j<3;j++)box(m.x,y+.45+j*.4+bob,m.z,.85-j*.18,.16,.85-j*.18,c,1,0,visualT)
@@ -3719,6 +3784,14 @@ function decorateEnemy(e,i){
  e.specialCD=rand(4,8);
  if(e.kind==="tank"){e.hp=135;e.maxHp=135;e.shield="arc"}
 }
+function enemyAttackTarget(e){
+ let friend=reality?.friend;
+ if(friend&&friend.life>0&&friend.frames?.length){
+  let frame=friend.frames[friend.index||0];
+  if(frame&&dist(e,frame)<14&&dist(e,frame)+1.5<dist(e,player)&&!coverBetween(e,frame))return {x:frame.x,z:frame.z,echo:true}
+ }
+ return {x:player.x,z:player.z,echo:false}
+}
 function expeditionEnemy(e,dt){
  if(practiceActive)return false;
  e.specialCD=(e.specialCD??5)-dt;
@@ -3726,7 +3799,7 @@ function expeditionEnemy(e,dt){
   if(e.bossName&&realityBossAttack(e)){e.specialCD=runType==="staged"?14:5;return false}
   let w=worldIndex(),pattern=(w+Math.floor(stage/4))%4;
   for(let j=0;j<(runType==="staged"?1:1+w%3);j++){
-   let h={type:pattern===1?"ring":pattern===3?"sweep":"burst",x:player.x+rand(-2.5,2.5),z:player.z+rand(-2.5,2.5),age:0,hit:false,near:false,warn:runType==="staged"?3:1.25+w*.035};
+   let h={type:pattern===1?"ring":pattern===3?"sweep":"burst",x:player.x+rand(-2.5,2.5),z:player.z+rand(-2.5,2.5),age:0,hit:false,near:false,warn:runType==="staged"?3:1.25+w*.035,damage:28,sourceKind:"boss"};
    if(h.type==="ring"){h.speed=4+w*.3;h.life=5.5}
    else if(h.type==="sweep"){h.axis=(w%2)?"x":"z";h.dir=j%2?1:-1;h.speed=9+w*.3;h.life=h.warn+(2*limit+2)/h.speed}
    else{h.r=1.6+w*.12;h.life=h.warn+.55}
@@ -3734,19 +3807,37 @@ function expeditionEnemy(e,dt){
   }
   e.specialCD=runType==="staged"?14:Math.max(3,7-worldIndex()*.3);return false
  }
- if(e.kind==="blink"&&e.specialCD<=0&&dist(e,player)>5){
-  let p=safePoint(player.x+rand(-6,6),player.z+rand(-6,6));
-  if(dist(p,player)>3){e.x=p.x;e.z=p.z;burst(e.x,e.z,violet,12)}
-  e.specialCD=9
+ let target=enemyAttackTarget(e),d=dist(e,target)||.001,clear=!coverBetween(e,target);
+ if(e.kind==="blink"){
+  if(e.blinkWind>0){
+   e.blinkWind=Math.max(0,e.blinkWind-dt);
+   if(e.blinkWind<=0&&e.blinkTarget){
+    e.x=e.blinkTarget.x;e.z=e.blinkTarget.z;burst(e.x,e.z,violet,12);
+   if(hazards.length<16)hazards.push({type:"burst",x:e.x,z:e.z,r:1.55,age:0,warn:.55,life:1.05,hit:false,near:false,damage:24,sourceKind:"blink",targetEcho:!!e.attackTargetEcho});
+    e.blinkTarget=null
+   }
+   return true
+  }
+  if(e.specialCD<=0&&d>5&&d<18&&clear){
+   let p=safePoint(target.x+rand(-3.2,3.2),target.z+rand(-3.2,3.2));
+   if(dist(p,target)<2.1)p=safePoint(target.x+Math.sign(e.x-target.x||1)*3.1,target.z+Math.sign(e.z-target.z||1)*3.1);
+   e.blinkTarget=p;e.blinkWind=.85;e.attackTargetEcho=target.echo;e.specialCD=8.5;
+   return true
+  }
  }
- if(e.kind==="ranged"&&e.specialCD<=0&&dist(e,player)<15&&!coverBetween(e,player)){
-  let warn=runType==="staged"?2.2:1.5;
-  if(hazards.length<16)hazards.push({type:"burst",x:player.x,z:player.z,r:1.65,age:0,warn,life:warn+1,hit:false,near:false});
-  e.specialCD=runType==="staged"?9:7
+ if(e.kind==="tank"&&e.specialCD<=0&&d>5&&d<16&&clear&&hazards.length<16){
+  let warn=runType==="staged"?1.5:1.2,speed=8;
+  hazards.push({type:"ring",x:e.x,z:e.z,age:0,warn,life:warn+d/speed+.65,speed,hit:false,near:false,damage:28,sourceKind:"tank",targetEcho:!!target.echo});
+  e.specialCD=runType==="staged"?8:6.5;e.attackTargetEcho=target.echo;setCue("Tank shockwave · jump or get clear");return true
  }
- if(e.kind==="ranged"&&dist(e,player)<8){
-  let d=dist(e,player)||1;move(e,(e.x-player.x)/d*dt*1.6,(e.z-player.z)/d*dt*1.6,.42);
-  e.faceTarget=Math.atan2(player.z-e.z,player.x-e.x);return true
+ if(e.kind==="ranged"&&e.specialCD<=0&&d<18&&clear&&hazards.length<16){
+  let warn=runType==="staged"?2:1.55;
+  hazards.push({type:"burst",x:target.x,z:target.z,r:1.65,age:0,warn,life:warn+1,hit:false,near:false,damage:24,sourceKind:"ranged",targetEcho:!!target.echo});
+  e.specialCD=runType==="staged"?9:7;e.attackTargetEcho=target.echo;setCue(target.echo?"Ranged Hunter marked your Echo · break line or protect it":"Ranged Hunter marked the ground · move before it flashes");return true
+ }
+ if(e.kind==="ranged"&&d<8){
+  let gap=d||1;move(e,(e.x-target.x)/gap*dt*1.6,(e.z-target.z)/gap*dt*1.6,.42);
+  e.faceTarget=Math.atan2(target.z-e.z,target.x-e.x);return true
  }
  return false
 }

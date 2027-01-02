@@ -14,7 +14,7 @@ function realityStart(){
   perfect:0,focusT:0,lastGround:true,wasAir:false,landingPulse:false,
   boss:runType==="staged"?(stage%10===0?realityBosses[(Math.floor(stage/10)-1)%realityBosses.length]:null):(stage%4===0?realityBosses[(Math.floor(stage/4)-1)%realityBosses.length]:null),
   eventOrder:[],routeT:0,beatT:0,beat:0,decoys:[],shake:0,
-  memory:null,memoryT:30,lastAction:null,plates:null,spawnT:12,
+  memory:null,memoryT:30,lastAction:null,lastAim:null,plates:null,spawnT:12,
   openAt:18,floatY:0,floatV:0,echoTask:false};
  reality.eventOrder=route==="power"?["bridge","gravity"]:route==="chaos"?["invasion","collapse","rift"]:["bridge"];
  if(reality.boss)reality.eventT=4;
@@ -133,8 +133,8 @@ function realityTick(dt){
   charge=Math.min(100,charge+15);flowNotice("RIFT LEVEL "+stage,3);
  }
  if(r.sampleT<=0){
-  r.record.push({x:player.x,z:player.z,face:playerFace,y:jumpHeight(),action:r.lastAction,t:total});
-  r.lastAction=null;
+  r.record.push({x:player.x,z:player.z,face:playerFace,aimX:r.lastAim?.x,aimZ:r.lastAim?.z,y:jumpHeight(),action:r.lastAction,t:total});
+  r.lastAction=null;r.lastAim=null;
   if(r.record.length>320)r.record.shift();r.sampleT=.1;
  }
  if(r.eventT<=0)realityEvent();
@@ -176,10 +176,13 @@ function realityTick(dt){
   }
  }
  if(r.friend){
-  let friend=r.friend;friend.life-=dt;friend.t+=dt;
+  let friend=r.friend;friend.life-=dt;friend.echoHitCD=Math.max(0,(friend.echoHitCD||0)-dt);
+  let paused=Math.min(dt,Math.max(0,friend.stagger||0));friend.stagger=Math.max(0,(friend.stagger||0)-dt);friend.life+=paused;friend.t+=dt-paused;
   if(friend.t>=.1){friend.t=0;friend.index=(friend.index+1)%friend.frames.length}
-   let p=friend.frames[friend.index];
-   let rewindTrial=["staged","endless"].includes(runType)?expState?.main?.rewindMission:null;
+  let p=friend.frames[friend.index],rewindTrial=["staged","endless"].includes(runType)?expState?.main?.rewindMission:null;
+  let task=["staged","endless"].includes(runType)&&expState?.main?.type==="echoLink"?expState.main:null;
+  let baitTarget=task?echoBaitTarget(task):null;
+  if(friend.stagger<=0){
   if(rewindTrial?.active&&rewindTrial.awaitingEcho&&rewindTrial.type==="echoStrike"&&rewindTrial.target&&!rewindTrial.target.dead&&!rewindTrial.echoHit&&echoArcFrameHitsTarget(p,rewindTrial.target)){
    rewindTrial.echoHit=true;rewindTrial.echoDamageWindow=true;
    damageEcho(rewindTrial.target,Math.max(60,rewindTrial.target.hp||0),"arc");
@@ -202,8 +205,6 @@ function realityTick(dt){
      if(rewindTrial.type==="echoHold"){rewindTrial.echoPlateHeld=true;rewindTrial.echoPlateUntil=total+(rewindTrial.plateSeconds||4.5);flowNotice("ECHO HOLDING VIOLET · REACH CYAN",1.8);banner("YOUR ECHO IS HOLDING THE SWITCH")}
     }
    }
-   let task=["staged","endless"].includes(runType)&&expState?.main?.type==="echoLink"?expState.main:null;
-   let baitTarget=task?echoBaitTarget(task):null;
    if(task?.cloneLesson&&task.linkArmed&&baitTarget){
     // The marked Hunter follows the replay so its distraction is visible.
     let d=dist(baitTarget,p)||.001;
@@ -233,6 +234,7 @@ function realityTick(dt){
     banner("TRAP SPRUNG · ARC STRIKE THE VIOLET HUNTER");sfx("shield");
     r.friend=null
    }
+  }
   if(r.friend&&r.friend.life<=0){
     if(task?.linkArmed){task.linkArmed=false;task.linkHold=0;banner(task.cloneLesson?"HUNTER LOST SIGHT OF YOUR ECHO · REWIND AGAIN":"ECHO MISSED THE TRAP · RECORD THE ROUTE AGAIN")}
    if(rewindTrial?.active&&rewindTrial.awaitingEcho){
@@ -377,6 +379,8 @@ function realityRender(){
  if(r.friend){
   let p=r.friend.frames[r.friend.index];
   circle(p.x,p.z,.95,violet,.11,20);
+  if(r.friend.echoWardHits>0)circle(p.x,p.z,1.35,cyan,.16,28);
+  else if(r.friend.stagger>0)circle(p.x,p.z,1.3,pink,.16,24);
   if(fxBudget>.5)for(let i=1;i<=6;i++){
    let q=r.friend.frames[Math.max(0,r.friend.index-i*3)];
    box(q.x,terrainY(q.x,q.z)+q.y+.09,q.z,.17,.08,.17,i%2?cyan:violet,.9-i*.1)

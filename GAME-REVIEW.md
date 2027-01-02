@@ -30,6 +30,10 @@ Automated flow checks cover all 100 starts, objective preview/runtime goal parit
 - Echo targets no longer inherit shield requirements from a simultaneous Campaign task. Those requirements could leave Echo targets at 1 HP even when the recorded Arc replay landed.
 - Campaign, Endless, and Practice now share the same Arc replay validation. Fixed a Practice group replay reference that stopped its Echo Assault drill from completing.
 - Added regression coverage for Campaign Level 11's two-gate Dash route, cooldown state, and Echo replay.
+- Arc Strike reach is now 8 metres with an 80-degree aim cone. The action, Echo replay, and barrier-hit checks use the same limit.
+- Hunters now telegraph a distant charge; Tank, Blink, and Ranged enemies use distinct warnings and attacks. They can target a closer active Echo. A hit staggers the replay briefly; an Echo Ward blocks one hit.
+- Added the Echo Ward pickup to Campaign Level 10 as an optional reward, to regular Endless pickups, to rare enemy drops, and as a repeatable Practice pickup. It arms the next Rewind only and does not satisfy or bypass a task.
+- Endless tasks now progress through Warm-up, Build, Combine, Pressure, and Mastery pools. Difficulty rises at fixed task-completion thresholds, and Echo missions remain on the repeating signature cadence.
 
 ## Checks completed
 
@@ -38,6 +42,7 @@ Automated flow checks cover all 100 starts, objective preview/runtime goal parit
 - Simulated all six Practice Echo drills through their recorded route and outcome.
 - Checked task text and destination routes for all 100 Campaign objectives and all 10 Endless task types.
 - Checked the immediate Arc Strike → Rewind sequence, own-barrier line of sight, unrelated cover, and level 11 cooldown case.
+- Checked Arc Strike's new range and cone, Endless phase boundaries and difficulty, each enemy's telegraph toward an active Echo, Echo Ward absorption and replay stagger, Endless Ward scheduling, rewind carry, and Practice pickup collection.
 - Desktop and mobile browser smoke checks passed in Edge for navigation, controls, Campaign Level 4, and result/upgrade flows. This is not a physical-device test.
 
 ## Remaining work
