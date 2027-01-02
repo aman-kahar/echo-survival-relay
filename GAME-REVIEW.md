@@ -1,34 +1,37 @@
 # Echo Survival · Current Review
 
-## What is working
+## Completed in this pass
 
-- The game has a clear hook: move, Rewind, send your Echo along that route, then use the opening it creates against a Hunter.
-- Campaign, Endless, and Practice give players different ways to learn and play. The Campaign tasks include route replay, distraction, recorded attacks, barriers, switches, and groups.
-- The current vocabulary separates the core mechanic from combat: **Echo** is your replay, **Hunter** is an enemy, and **Rewind** sends the replay.
-- The task card and destination marker give the player an immediate next step. Desktop and touch controls are documented in the game guide.
+- Rewind no longer rejects an Arc Strike pressed just before the next recording tick. The pending action is written to the Echo tape before Rewind validates it.
+- Echo Arc checks ignore the Echo mission's own barrier while still respecting unrelated arena cover.
+- Echo targets no longer inherit shield requirements from a simultaneous Campaign task. Those requirements could leave Echo targets at 1 HP even when the recorded Arc replay landed.
+- Campaign, Endless, and Practice now share the same Arc replay validation. Fixed a Practice group replay reference that stopped its Echo Assault drill from completing.
+- Added regression coverage for Campaign Level 11's two-gate Dash route, cooldown state, and Echo replay.
 
-## Honest concerns
+## Checks completed
 
-- The central mechanic is promising, but it still asks players to understand recording a route, rewinding, and timing an attack. Short, concrete prompts help; only first-time players can tell us whether that loop clicks without coaching.
-- A large number of powers and task types can compete with the Rewind idea. The opening levels should teach one action at a time and keep the Echo replay visible when it changes the outcome.
-- One hundred levels do not guarantee one hundred distinct experiences. Several task families repeat, so later levels need enough changes in enemy behavior, arena layout, and hazards to feel earned rather than padded.
-- HUD clarity, camera behavior, touch comfort, frame rate, and sound can vary by device. The current source review cannot confirm those in a real browser session.
+- Simulated all 100 Campaign level starts and each level's Rewind mission from recording through Echo outcome.
+- Simulated the six Echo mission types across Campaign and the corresponding Endless mission variants.
+- Simulated all six Practice Echo drills through their recorded route and outcome.
+- Checked task text and destination routes for all 100 Campaign objectives and all 10 Endless task types.
+- Checked the immediate Arc Strike → Rewind sequence, own-barrier line of sight, unrelated cover, and level 11 cooldown case.
+- Desktop and mobile browser smoke checks passed in Edge for navigation, controls, Campaign Level 4, and result/upgrade flows. This is not a physical-device test.
 
-## Wording used in the game
+## Remaining work
 
-- **Echo** — the replay of the player's recorded movement and actions.
+1. Test the public deployment after publishing this package, including a signed-out launch and one complete Campaign run. The currently published URL does not update from local files automatically.
+2. Play on a real phone and desktop to check touch feel, frame rate, sound, camera behavior, and screen sizes outside the simulated browsers.
+3. Ask new players to try Campaign levels 1–3 without coaching. Record where they hesitate or misunderstand the Echo loop.
+4. Do a full hands-on pass of ordinary combat, hazard, and progression objectives across the campaign. The automated pass exercised all Rewind missions and objective instructions/routes, but did not manually play every non-Rewind objective end to end.
+
+## Honest release status
+
+The Rewind failure class found in Levels 4, 11, and Endless 28 has been fixed and regression checked across the shared modes. The local build is ready for deployment testing. It is not verified bug-free: a live signed-out check, real-device checks, new-player playtesting, and hands-on completion of non-Rewind objectives remain.
+
+## Core wording
+
+- **Echo** — a replay of the player's recorded movement and actions.
+- **Rewind** — sends that Echo along the recorded route.
 - **Hunter** — an enemy in the arena.
-- **Rewind** — the ability that sends the Echo along the recorded route.
-- **Level** — a Campaign stage. **Task** — the current objective in play.
+- **Level** — a Campaign stage. **Task** — the current objective.
 - **Recovery**, **Charge**, and **Risk Bonus** — the three rift rewards, named by their effects.
-
-## Recommended next steps
-
-1. Ask new players to try Campaign levels 1–3 without explaining the controls. Note where they stop, what they press, and whether they can explain what the Echo did.
-2. Play the first ten Campaign levels on desktop and a real phone. Confirm that every task is completable, the required power is available, and the next level unlocks only after success.
-3. Check the small-screen layout in landscape and portrait, including the task card, four main powers, support powers, menus, and pause/result screens.
-4. After those checks, fix the specific blockers players hit and recheck the public URL while signed out.
-
-## Release judgment
-
-The concept and presentation are ready for a focused playtest. I would not call the game verified bug-free or deployment-ready based on this wording and source review alone: no fresh level-by-level browser play-through was performed for this update. A short device check with new players is the most valuable remaining step.

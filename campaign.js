@@ -589,7 +589,10 @@ function campaignStartRewindMission(o,level){
  flowNotice("REWIND TASK · "+hint,4);banner(mission.kind.toUpperCase()+" · RECORD YOUR MOVE")
 }
 function campaignConfigureRewindTarget(target,mission,hp){
- target.kind="hunter";target.shield=null;target.maxHp=hp;target.hp=hp;target.marked=true;target.rewindMissionTarget=true;target.rewindMissionId=mission.level;target.stun=30;target.attackCD=30;target.specialCD=30;
+ // Echo targets follow the Echo mission's recorded action. They must not keep
+ // a shield requirement inherited from a simultaneous Campaign power task,
+ // which would cap the replayed Arc at 1 HP and make the Echo mission stall.
+ target.kind="hunter";target.shield=null;target.taskExpectedPower=null;target.taskPowerBroken=false;target.maxHp=hp;target.hp=hp;target.marked=true;target.rewindMissionTarget=true;target.rewindMissionId=mission.level;target.stun=30;target.attackCD=30;target.specialCD=30;
  if(mission.type==="echoStrike")target.rewindMissionStationary=true
 }
 function campaignCreateEchoMissionWall(point,mission){

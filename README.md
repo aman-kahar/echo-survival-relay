@@ -52,4 +52,4 @@ Score comes from actions such as defeating Hunters, collecting milestones, landi
 
 ## Current review note
 
-The game has a distinct central mechanic and clear desktop/mobile controls. Human playtesting is still needed to confirm that every level’s instructions and difficulty feel clear and fair.
+The Rewind mission flow has automated coverage across all 100 Campaign levels, the Endless Echo variants, and all six Practice drills. See [GAME-REVIEW.md](GAME-REVIEW.md) for what passed and the release checks still remaining. Human playtesting and a signed-out check of the deployed URL are still required before calling the public release verified.

@@ -949,7 +949,7 @@ function practiceRewindTick(dt){
   if(mission.type==="echoStrike"&&mission.target&&!mission.target.dead&&!mission.echoHit&&echoArcFrameHitsTarget(frame,mission.target)){mission.echoHit=true;mission.echoDamageWindow=true;damageEcho(mission.target,Math.max(60,mission.target.hp||0),"arc");mission.echoDamageWindow=false;flowNotice("YOUR ECHO REPLAYED ARC STRIKE",1.6);banner("ECHO STRIKE · YOUR PAST ATTACKS");sfx("clone")}
   if(mission.type==="echoVolley"&&!mission.echoHit&&frame.action==="KeyF"){
    let inRange=echoArcFrameHitsTargets(frame,mission.targets);
-  if(inRange){mission.echoHit=true;mission.echoDamageWindow=true;for(let target of targets)damageEcho(target,Math.max(62,target.hp||0),"arc");mission.echoDamageWindow=false;mission.targetDefeated=mission.targets.every(target=>target.dead);flowNotice(mission.targetDefeated?"YOUR ECHO'S ARC CLEARED THE GROUP":"YOUR ECHO HIT THE HUNTER GROUP",1.8);banner(mission.targetDefeated?"ECHO ATTACK · GROUP DEFEATED":"ECHO ATTACK · REPLAYED ARC");sfx("clone")}
+  if(inRange){mission.echoHit=true;mission.echoDamageWindow=true;for(let target of mission.targets)damageEcho(target,Math.max(62,target.hp||0),"arc");mission.echoDamageWindow=false;mission.targetDefeated=mission.targets.every(target=>target.dead);flowNotice(mission.targetDefeated?"YOUR ECHO'S ARC CLEARED THE GROUP":"YOUR ECHO HIT THE HUNTER GROUP",1.8);banner(mission.targetDefeated?"ECHO ATTACK · GROUP DEFEATED":"ECHO ATTACK · REPLAYED ARC");sfx("clone")}
   }
   if(mission.type==="echoBreak")campaignEchoMissionWallHit(mission,frame);
   let gate=mission.gates[mission.echoProgress];
@@ -2180,12 +2180,14 @@ function campaignRecordedGateCount(frames,gates){
  return index
 }
 function rewindTime(){
- if(!isEndlessRun()&&cool.rewind>0){setCue("Rewind recharging");return}
  let mission=!practiceActive&&["staged","endless"].includes(runType)?(expState?.risk||expState?.main):null;
  let lessonActive=!!mission?.cloneLesson&&!mission.replayTriggered;
  let echoLink=mission?.type==="echoLink"&&!mission.rewindMission?.active&&(!mission.cloneLesson||lessonActive),seconds=runType==="staged"?Math.max(campaignRewindSeconds(stage),echoLink&&!lessonActive?4:3):echoLink&&!lessonActive?4:3,distance=seconds*10;
  let rewindTrial=!practiceActive&&["staged","endless"].includes(runType)&&mission?.rewindMission?.active&&!mission.rewindMission.done?mission.rewindMission:null;
  let practiceTrial=practiceActive&&practiceRewindMission?.active&&!practiceRewindMission.done?practiceRewindMission:null,routeTrial=rewindTrial||practiceTrial;
+ // Do not let the general Rewind cooldown block a level's active Echo mission.
+ // Mission replay itself prevents duplicate sends while an Echo is in flight.
+ if(!isEndlessRun()&&cool.rewind>0&&!routeTrial){setCue("Rewind recharging");return}
  if(routeTrial)distance=Math.round(routeTrial.recordSeconds*10);
  if(routeTrial?.awaitingEcho){setCue("Your Echo is already replaying");return}
  if(routeTrial&&routeTrial.type==="strike"&&routeTrial.echoProgress>=routeTrial.gates.length&&!routeTrial.targetDefeated){setCue("Your Echo tagged the target · Arc Strike it");return}
