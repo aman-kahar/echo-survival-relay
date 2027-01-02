@@ -1859,7 +1859,7 @@ body[data-overlay="menu"] #title .titleLetter {
 #campaignDialog #campaignGrid {display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin:8px 0}
 #campaignGrid .campaignLevel {min-height:42px;padding:4px 0;font:700 15px/1 Segoe UI,Arial,sans-serif}
 #campaignDialog #campaignSelectedLabel {font:700 15px/1.2 Segoe UI,Arial,sans-serif;margin:8px 0 4px;color:#8deaff}
-#campaignDialog #campaignGoal {font:15px/1.35 Segoe UI,Arial,sans-serif;white-space:normal;padding:8px 10px;margin:4px 0}
+#campaignDialog #campaignGoal {font:15px/1.35 Segoe UI,Arial,sans-serif;white-space:pre-line;padding:8px 10px;margin:4px 0}
 #campaignDialog .startActions {display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
 #campaignDialog .startActions button {min-height:42px;padding:8px 14px;font:700 15px/1.2 Segoe UI,Arial,sans-serif}
 #endlessResumeDialog {width:min(440px,calc(100vw - 28px))!important;padding:clamp(16px,3vw,26px)!important;color:#dceefa;background:#0c1829;border:1px solid #426780;border-radius:12px;box-shadow:0 20px 80px #0009}

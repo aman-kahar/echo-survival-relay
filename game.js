@@ -1012,7 +1012,10 @@ function practiceLoadEchoDrill(level=3){
  if(old?.wall?.block){let i=blocks.indexOf(old.wall.block);if(i>=0)blocks.splice(i,1);navDirty=true}
  reality.friend=null;reality.record=[];adv.history=[];adv.histT=0;
  let lesson={type:"echoLink",goal:1,progress:0,taskId:++endlessDirector.serial};
- campaignStartRewindMission(lesson,Math.max(1,Math.min(6,Number(level)||3)));
+ let drill=Math.max(1,Math.min(6,Number(level)||3)),campaignDrillLevel=drill===1?2:drill===2?1:drill;
+ // Practice keeps its fixed beginner order even if Campaign's first level is
+ // tuned to combine the Echo feint and Arc Strike into its opening mission.
+ campaignStartRewindMission(lesson,campaignDrillLevel);
  practiceRewindMission=lesson.rewindMission;
  for(let target of [practiceRewindMission?.target,...(practiceRewindMission?.targets||[])])if(target){target.practiceTarget=true;target.rewindMissionStationary=true;target.stun=40;target.attackCD=60;target.specialCD=60}
  practiceGoals.delete("rewind");renderPracticeGoals();
@@ -2210,6 +2213,7 @@ function rewindTime(){
   if(routeTrial.playerProgress<routeTrial.gates.length){setCue("Go through marker "+(routeTrial.playerProgress+1)+" before rewinding");return}
   let freshFrames=frames.filter(frame=>Number.isFinite(frame.t)&&frame.t>=routeTrial.startedAt),crossed=campaignRecordedGateCount(freshFrames,routeTrial.gates);
   if(crossed<routeTrial.gates.length){setCue("Record a fresh route through the marked switch");routeTrial.playerProgress=0;routeTrial.startedAt=total;return}
+  if(routeTrial.type==="strike"&&dist(player,routeTrial.home)>2.6){setCue("Return to the blue ring before rewinding");return}
   if(["echoStrike","echoBreak"].includes(routeTrial.type)){
    let target=routeTrial.type==="echoStrike"?routeTrial.target:routeTrial.wall;
    if(crossed<routeTrial.gates.length){setCue("Record the route through the cyan marker, then attack the marked target");routeTrial.playerProgress=0;routeTrial.startedAt=total;return}
@@ -2555,9 +2559,9 @@ function campaignRewindAction(o){
  if(m.type==="echoVolley"){let arc=touchDevice?"tap Arc Strike":"use Arc Strike (F)",rewind=touchDevice?"tap Rewind":"rewind (C)";return (m.playerProgress<m.gates.length?"Cross the cyan marker. ":"")+"Get close enough to hit the marked Hunter group with one "+arc+", then "+rewind+". Your Echo repeats that attack."}
  if(m.type==="strike"&&m.echoProgress>=m.gates.length&&!m.targetDefeated)return touchDevice?"Your Echo distracted the Hunter. Tap Arc Strike now.":"Your Echo distracted the Hunter. Press F or click Arc Strike now.";
  let powerHint=m.power&&!m.powerUsedAt?" Use "+campaignRewindPowerName(m.power)+" once along the way.":"";
- if(m.playerProgress<m.gates.length)return "Go through marker "+(m.playerProgress+1)+" of "+m.gates.length+"."+powerHint+(m.type==="route"?" Return to the blue ring, then rewind.":" Then rewind to send your Echo.");
+ if(m.playerProgress<m.gates.length)return "Go through marker "+(m.playerProgress+1)+" of "+m.gates.length+"."+powerHint+(m.type==="route"||m.type==="strike"?" Return to the blue ring, then rewind.":" Then rewind to send your Echo.");
  if(m.power&&!m.powerUsedAt)return "Use "+campaignRewindPowerName(m.power)+" once, then return to the blue ring.";
- if(m.type==="route"&&dist(player,m.home)>2.6)return "Route recorded. Return to the blue ring, then rewind.";
+ if(["route","strike"].includes(m.type)&&dist(player,m.home)>2.6)return "Route recorded. Return to the blue ring, then rewind.";
  return touchDevice?"Tap Rewind to send your Echo along the route.":"Press C to send your Echo along the route."
 }
 function counterhuntAction(o){
@@ -2614,7 +2618,7 @@ function quickObjectiveAction(o){
    hunt:"Follow the marker and defeat each marked Hunter.",
   sync:o.step?(touchDevice?"Reach switch 2 and tap the Interact prompt before time runs out.":"Reach switch 2 and press G before time runs out."):(touchDevice?"Tap the Interact prompt at switch 1, then follow the arrow to switch 2.":"Press G at switch 1, then follow the arrow to switch 2."),
   surge:o.started?"Stay in the ring until its bar fills.":touchDevice?"Reach the ring, build 25% charge, then tap the Interact prompt.":"Reach the ring. Build 25% charge, then press G.",
-  eliminate:touchDevice?"Defeat the marked enemies. Tap Arc Strike, Stun Pulse, or Nova Burst.":"Defeat the marked enemies. Use Arc Strike (F) or click Arc Strike.",
+  eliminate:o.requiredTaskPower==="nova"?(touchDevice?"Defeat each marked Hunter with Nova Burst.":"Use Nova Burst (R) to defeat each marked Hunter."):touchDevice?"Defeat the marked enemies. Tap Arc Strike, Stun Pulse, or Nova Burst.":"Defeat the marked enemies. Use Arc Strike (F) or click Arc Strike.",
   powerhunt:"Defeat "+o.goal+" enemies with different attacks. Choose from: "+campaignPowerAttackKinds(runType==="staged"?stage:100).map(id=>({arc:"Arc Strike",pulse:"Stun Pulse",nova:"Nova Burst",dash:"Dash",ultimate:"Timeline Break"})[id]||id).join(", ")+".",
   streak:"Defeat the next enemy before the timer ends.",
   ambush:o.requiredTaskPower==="gravity"?(touchDevice?"At each marked enemy, tap Gravity Pull, then Arc Strike. Follow the marker to the next group.":"At each marked enemy, use Gravity Pull (B), then Arc Strike (F). Follow the marker to the next group."):"Follow the marker. Defeat the group, then follow the next marker.",

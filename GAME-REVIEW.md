@@ -1,5 +1,28 @@
 # Echo Survival · Current Review
 
+## Campaign progression pass · 100 levels
+
+Campaign now uses ten ten-level chapters with a planned learning curve:
+
+| Levels | Chapter | Skill focus |
+| --- | --- | --- |
+| 1–10 | Echo Foundations | Learn the Rewind → Echo → action loop, then introduce Dash, Jump, Slide, Time Field, Nova Burst, Gravity Pull, Stun Pulse, and Timeline Break one at a time. Level 10 combines the basics. |
+| 11–20 | Movement and Timing | Put recorded routes under pressure and introduce Dash as the chapter's Echo route action. |
+| 21–30 | Barriers and Routes | Practice safe approaches, barrier breaks, and Jump routes. |
+| 31–40 | Hunter Tracking | Read enemy markers and use Slide routes to reposition. |
+| 41–50 | Echo Switches | Use Arc Strike in recorded routes and combine Echoes with switches and Hunters. |
+| 51–60 | Group Combat | Chain Echo attacks through groups and reinforce Dash routes. |
+| 61–70 | Shield Counters | Match enemy tells to familiar counters and use Jump routes. |
+| 71–80 | Timed Pressure | Keep the Echo plan readable while objectives add time pressure and Slide routes. |
+| 81–90 | Ambush Routes | Combine enemy groups, hazards, and route choices with Arc Strike. |
+| 91–100 | Echo Mastery | Remix the learned skills and finish with a capstone that uses the full loop. |
+
+Every Campaign level keeps an Echo mission as a required objective, while its main task adds a separate goal. The Echo jobs rotate among route replay, distraction into an Arc Strike, repeated Echo takedowns, Echo barrier breaks, holding a switch with an Echo, and attacking a group with an Echo. The level selector now shows the Echo action and main-task instruction separately. The first ten levels have short, fixed counts; later counts follow the existing difficulty ramp. Endless remains locked until Campaign level 10 is cleared.
+
+The first-ten power lesson order is explicit: Rewind + Arc; Rewind + Dash; Rewind + Jump; Rewind + Slide; Rewind + Time Field; Rewind + Nova Burst; Rewind + Gravity Pull through its Hunter task; Rewind + Stun Pulse; Rewind + Timeline Break; then a Rewind capstone. Required-task powers and level instructions share one source so a level cannot advertise a different power from the one its objective checks.
+
+Automated flow checks cover all 100 starts, objective preview/runtime goal parity, every level's Echo mission completion, the first-ten lesson order, task-power wording, decade route powers, increasing difficulty, and the level-10 Endless gate. Critical objective interactions also have targeted simulations. This validates the implemented progression logic; it does not replace a complete human playthrough of all non-Echo tasks.
+
 ## Completed in this pass
 
 - Rewind no longer rejects an Arc Strike pressed just before the next recording tick. The pending action is written to the Echo tape before Rewind validates it.
