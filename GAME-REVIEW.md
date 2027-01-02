@@ -31,7 +31,8 @@ Automated flow checks cover all 100 starts, objective preview/runtime goal parit
 - Campaign, Endless, and Practice now share the same Arc replay validation. Fixed a Practice group replay reference that stopped its Echo Assault drill from completing.
 - Added regression coverage for Campaign Level 11's two-gate Dash route, cooldown state, and Echo replay.
 - Arc Strike reach is now 8 metres with an 80-degree aim cone. The action, Echo replay, and barrier-hit checks use the same limit.
-- Hunters now telegraph a distant charge; Tank, Blink, and Ranged enemies use distinct warnings and attacks. They can target a closer active Echo. A hit staggers the replay briefly; an Echo Ward blocks one hit.
+- Hunters now telegraph a distant charge and a marked ranged burst; Tank, Blink, and Ranged enemies use distinct ranged warnings and attacks. They can target a closer active Echo. A hit staggers the replay briefly; an Echo Ward blocks one hit.
+- Enemy spawn stun and special-attack cooldowns are short enough for players to see a ranged move early in the encounter. Enemy spacing holds at attack range when there is clear line of sight instead of letting enemies orbit at contact distance.
 - Added the Echo Ward pickup to Campaign Level 10 as an optional reward, to regular Endless pickups, to rare enemy drops, and as a repeatable Practice pickup. It arms the next Rewind only and does not satisfy or bypass a task.
 - Endless tasks now progress through Warm-up, Build, Combine, Pressure, and Mastery pools. Difficulty rises at fixed task-completion thresholds, and Echo missions remain on the repeating signature cadence.
 
@@ -43,6 +44,8 @@ Automated flow checks cover all 100 starts, objective preview/runtime goal parit
 - Checked task text and destination routes for all 100 Campaign objectives and all 10 Endless task types.
 - Checked the immediate Arc Strike → Rewind sequence, own-barrier line of sight, unrelated cover, and level 11 cooldown case.
 - Checked Arc Strike's new range and cone, Endless phase boundaries and difficulty, each enemy's telegraph toward an active Echo, Echo Ward absorption and replay stagger, Endless Ward scheduling, rewind carry, and Practice pickup collection.
+- Simulated naturally spawned Hunter, Tank, Blink, and Ranged enemies in Campaign and Endless: each used its distinct ranged attack within six seconds, and ignoring its warning reduced player health from beyond contact range.
+- Repeated the naturally spawned ranged-attack and player-damage check in Edge at desktop and mobile viewport sizes.
 - Desktop and mobile browser smoke checks passed in Edge for navigation, controls, Campaign Level 4, and result/upgrade flows. This is not a physical-device test.
 
 ## Remaining work

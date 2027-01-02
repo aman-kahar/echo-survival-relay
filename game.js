@@ -1230,15 +1230,16 @@ function steer(e,dt){
  }
  if(charger){
   e.attackCD-=dt;
-  if(e.wind>0){e.wind-=dt;if(e.wind<=0){e.lunge=.48;e.lungeHit=false}return}
-  if(e.lunge>0){e.lunge-=dt;move(e,e.chargeX*13*dt,e.chargeZ*13*dt,.42);e.lungeHitCheck=true;return}
+  if(e.wind>0){e.wind-=dt;if(e.wind<=0){e.lunge=.55;e.lungeHit=false}return}
+  if(e.lunge>0){e.lunge-=dt;move(e,e.chargeX*(e.chargeSpeed||13)*dt,e.chargeZ*(e.chargeSpeed||13)*dt,.42);e.lungeHitCheck=true;return}
   let target=enemyAttackTarget(e),distance=dist(e,target);
   if(e.attackCD<=0&&distance>=5&&distance<12&&!coverBetween(e,target)){
-   let d=distance||1;e.chargeX=(target.x-e.x)/d;e.chargeZ=(target.z-e.z)/d;e.chargeRange=Math.min(11,d);e.attackTargetEcho=target.echo;
+   let d=distance||1;e.chargeX=(target.x-e.x)/d;e.chargeZ=(target.z-e.z)/d;e.chargeRange=Math.min(11,d);e.chargeSpeed=clamp((e.chargeRange-.45)/.55,12,22);e.attackTargetEcho=target.echo;
    e.faceTarget=Math.atan2(e.chargeZ,e.chargeX);e.windDuration=boss?(runType==="staged"?1.6:1.15):(runType==="staged"?1.35:1.05);e.wind=e.windDuration;
    e.attackCD=boss?(runType==="staged"?14:adv.usage.nova>adv.usage.arc?2.8:4):6.5;sfx("danger");return
   }
  }
+ if(enemyMaintainAttackRange(e,dt))return;
  let field=flow[e.role]||flow[0];if(!field)return;
  let [gx,gz]=gridPos(e.x,e.z),best=field[gz*N+gx]??9999,tx=player.x,tz=player.z;
  for(let [dx,dz] of neighbors){let x=gx+dx,z=gz+dz;if(x<0||z<0||x>=N||z>=N)continue;
@@ -2865,7 +2866,7 @@ function tickCombatTask(o,dt){
    o.group||=[];
    for(let slot=0;slot<waveSize;slot++){
     let e=campaignSpawnEcho(false,o.p,slot);if(!e)continue;
-    e.shield=null;e.marked=true;e.taskGroup=o.taskId;e.gravityPulled=false;e.stun=2.4;e.attackCD=9;e.specialCD=14;o.group.push(e);spawned++
+    e.shield=null;e.marked=true;e.taskGroup=o.taskId;e.gravityPulled=false;e.stun=.8;e.attackCD=2.8;e.specialCD=2.5;o.group.push(e);spawned++
    }
    if(spawned){o.ambushWave++;o.ambushWait=null;o.ambushSpawnFailures=0;banner("AMBUSH WAVE "+o.ambushWave+" · "+spawned+" MARKED HUNTERS");sfx("danger")}
    else{
@@ -3781,7 +3782,9 @@ function decorateEnemy(e,i){
  if(runType==="staged")types=stage<5?["hunter"]:stage<11?["hunter","tank"]:stage<21?["hunter","tank","blink"]:["hunter","tank","blink","ranged"];
  else types=level<3?["hunter"]:level<5?["hunter","tank"]:level<8?["hunter","tank","blink"]:["hunter","tank","blink","ranged"];
  e.kind=types[(i+worldIndex())%types.length];
- e.specialCD=rand(4,8);
+ // Give every spawn a readable ranged attack early in the encounter. The old
+ // 4–8 second timer plus spawn stun often let Hunters crowd the player first.
+ e.specialCD=rand(1.8,3.1);
  if(e.kind==="tank"){e.hp=135;e.maxHp=135;e.shield="arc"}
 }
 function enemyAttackTarget(e){
@@ -3791,6 +3794,17 @@ function enemyAttackTarget(e){
   if(frame&&dist(e,frame)<14&&dist(e,frame)+1.5<dist(e,player)&&!coverBetween(e,frame))return {x:frame.x,z:frame.z,echo:true}
  }
  return {x:player.x,z:player.z,echo:false}
+}
+function enemyMaintainAttackRange(e,dt){
+ if(!["hunter","tank","blink","ranged"].includes(e.kind))return false;
+ let target=enemyAttackTarget(e),dx=e.x-target.x,dz=e.z-target.z,d=Math.hypot(dx,dz);
+ if(d<.001||coverBetween(e,target))return false;
+ let min=e.kind==="ranged"?8.5:e.kind==="hunter"?6.5:7.2;
+ let max=e.kind==="ranged"?18:e.kind==="hunter"?12:16;
+ if(d<min){let step=Math.min(min-d+.2,(e.kind==="tank"?3.2:2.7)*dt);move(e,dx/d*step,dz/d*step,.42)}
+ else if(d>max)return false;
+ e.faceTarget=Math.atan2(target.z-e.z,target.x-e.x);
+ return true
 }
 function expeditionEnemy(e,dt){
  if(practiceActive)return false;
@@ -3808,32 +3822,38 @@ function expeditionEnemy(e,dt){
   e.specialCD=runType==="staged"?14:Math.max(3,7-worldIndex()*.3);return false
  }
  let target=enemyAttackTarget(e),d=dist(e,target)||.001,clear=!coverBetween(e,target);
+ if(e.kind==="hunter"&&e.specialCD<=0&&d>=7.5&&d<18&&clear&&hazards.length<16){
+  let warn=runType==="staged"?1.65:1.2;
+  hazards.push({type:"burst",x:target.x,z:target.z,r:1.95,age:0,warn,life:warn+1.1,hit:false,near:false,damage:26+Math.min(12,Math.floor(stage/7)),sourceKind:"hunter",targetEcho:!!target.echo});
+  e.specialCD=runType==="staged"?8:6.2;e.faceTarget=Math.atan2(target.z-e.z,target.x-e.x);e.attackTargetEcho=!!target.echo;
+  setCue(target.echo?"Hunter marked your Echo · disrupt the marked strike":"Hunter marked your ground · move before it flashes");sfx("danger");return true
+ }
  if(e.kind==="blink"){
   if(e.blinkWind>0){
    e.blinkWind=Math.max(0,e.blinkWind-dt);
    if(e.blinkWind<=0&&e.blinkTarget){
     e.x=e.blinkTarget.x;e.z=e.blinkTarget.z;burst(e.x,e.z,violet,12);
-   if(hazards.length<16)hazards.push({type:"burst",x:e.x,z:e.z,r:1.55,age:0,warn:.55,life:1.05,hit:false,near:false,damage:24,sourceKind:"blink",targetEcho:!!e.attackTargetEcho});
+    if(hazards.length<16){let warn=runType==="staged"?1.05:.85;hazards.push({type:"burst",x:e.x,z:e.z,r:2.05,age:0,warn,life:warn+1.1,hit:false,near:false,damage:29+Math.min(10,Math.floor(stage/8)),sourceKind:"blink",targetEcho:!!e.attackTargetEcho})}
     e.blinkTarget=null
    }
    return true
   }
   if(e.specialCD<=0&&d>5&&d<18&&clear){
-   let p=safePoint(target.x+rand(-3.2,3.2),target.z+rand(-3.2,3.2));
-   if(dist(p,target)<2.1)p=safePoint(target.x+Math.sign(e.x-target.x||1)*3.1,target.z+Math.sign(e.z-target.z||1)*3.1);
-   e.blinkTarget=p;e.blinkWind=.85;e.attackTargetEcho=target.echo;e.specialCD=8.5;
+   let p=safePoint(target.x,target.z);
+   e.blinkTarget=p;e.blinkWind=.85;e.attackTargetEcho=target.echo;e.specialCD=runType==="staged"?8.5:6.8;
+   e.faceTarget=Math.atan2(target.z-e.z,target.x-e.x);setCue(target.echo?"Blink Hunter marked your Echo · move or protect it":"Violet mark · move before the Blink strike");sfx("blink");
    return true
   }
  }
  if(e.kind==="tank"&&e.specialCD<=0&&d>5&&d<16&&clear&&hazards.length<16){
-  let warn=runType==="staged"?1.5:1.2,speed=8;
-  hazards.push({type:"ring",x:e.x,z:e.z,age:0,warn,life:warn+d/speed+.65,speed,hit:false,near:false,damage:28,sourceKind:"tank",targetEcho:!!target.echo});
-  e.specialCD=runType==="staged"?8:6.5;e.attackTargetEcho=target.echo;setCue("Tank shockwave · jump or get clear");return true
+  let warn=runType==="staged"?1.5:1.2,speed=9;
+  hazards.push({type:"ring",x:e.x,z:e.z,age:0,warn,life:warn+d/speed+1,speed,hit:false,near:false,damage:31+Math.min(10,Math.floor(stage/8)),sourceKind:"tank",targetEcho:!!target.echo});
+  e.specialCD=runType==="staged"?8:6.5;e.attackTargetEcho=target.echo;setCue(target.echo?"Tank shockwave is chasing your Echo · break line":"Tank shockwave · jump or get clear");sfx("danger");return true
  }
  if(e.kind==="ranged"&&e.specialCD<=0&&d<18&&clear&&hazards.length<16){
-  let warn=runType==="staged"?2:1.55;
-  hazards.push({type:"burst",x:target.x,z:target.z,r:1.65,age:0,warn,life:warn+1,hit:false,near:false,damage:24,sourceKind:"ranged",targetEcho:!!target.echo});
-  e.specialCD=runType==="staged"?9:7;e.attackTargetEcho=target.echo;setCue(target.echo?"Ranged Hunter marked your Echo · break line or protect it":"Ranged Hunter marked the ground · move before it flashes");return true
+  let warn=runType==="staged"?1.8:1.35;
+  hazards.push({type:"burst",x:target.x,z:target.z,r:2.05,age:0,warn,life:warn+1.1,hit:false,near:false,damage:28+Math.min(10,Math.floor(stage/8)),sourceKind:"ranged",targetEcho:!!target.echo});
+  e.specialCD=runType==="staged"?8:6.5;e.attackTargetEcho=target.echo;setCue(target.echo?"Ranged Hunter marked your Echo · break line or protect it":"Ranged Hunter marked your ground · dodge the blast");sfx("danger");return true
  }
  if(e.kind==="ranged"&&d<8){
   let gap=d||1;move(e,(e.x-target.x)/gap*dt*1.6,(e.z-target.z)/gap*dt*1.6,.42);

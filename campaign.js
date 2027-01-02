@@ -773,7 +773,12 @@ function campaignSpawnEcho(opening=false,site=null,slot=0){
   e.taskPowerBroken=false;e.marked=true
  }
  let id=++expState.campaignThreatSerial;e.campaignThreatId=id;
- e.stun=Math.max(e.stun,opening?8:2.4);e.attackCD=Math.max(e.attackCD,opening?12:7);e.specialCD=Math.max(e.specialCD||0,opening?18:12);
+ // Leave a short read window, then let the enemy show its power before it
+ // spends the encounter closing into the player's space. Mission targets that
+ // must stay still add their own longer stun after this spawn setup.
+ e.stun=Math.max(e.stun,opening?2.8:.65);
+ e.attackCD=Math.min(e.attackCD||2.8,opening?3.8:2.7);
+ e.specialCD=Math.min(e.specialCD||2.5,opening?3.4:2.4);
  expState.campaignThreatActive={kind:"enemy",id};return e
 }
 function campaignTaskTarget(){
